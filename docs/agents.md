@@ -1395,7 +1395,10 @@ whole of it is in [the manual](manual/batched-releases.md).
 
 **Batched releases.** A board tree whose root sets `release_mode: batched`
 merges as above but doesn't deploy on a merge: a release is asked for, by
-a `critical` card merging, by **Release now** (`slipdock release <board>`,
+a `critical` card merging, by a card marked **Release when done** merging
+(`release_when_done: true` on the card: `slipdock add`/`edit
+--release-when-done`, MCP `create_card`/`update_card`, the card's
+*Release* checkbox), by **Release now** (`slipdock release <board>`,
 `POST /api/boards/:board/release`, MCP `release_now`, the button on the
 board and its Agentic Building page; the board owner's) or by the age cap
 (`release_age_cap_hours`). Releases run one at a time: a trigger during

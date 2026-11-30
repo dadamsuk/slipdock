@@ -102,6 +102,8 @@ defmodule SlipdockCLI do
     # A card's profile (#1951), and whether a board infers them.
     profile: :string,
     no_profile: :boolean,
+    # Release when done (#4182): --release-when-done / --no-release-when-done.
+    release_when_done: :boolean,
     profiles: :string,
     # The board's Agentic Building item and page in the web app (#2011).
     agentic_building: :string,

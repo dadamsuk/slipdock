@@ -358,6 +358,7 @@ defmodule Slipdock.Portable.Export do
       evidence_no_code: card.evidence_no_code,
       profile: card.profile,
       profile_source: card.profile_source,
+      release_when_done: card.release_when_done,
       paths: card.paths,
       # Minutes, whatever the unit; a running timer's time isn't spent yet.
       time_spent: card.time_spent,

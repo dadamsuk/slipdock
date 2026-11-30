@@ -595,6 +595,7 @@ WRITE
       --spent T  --estimate T  --unit minutes|hours|days|weeks|months   (time tracking; see edit)
       --bar TEXT  --paths "G1,G2"  its bar and the globs its work touches (see edit)
       --profile P                 what kind of change it is (see edit)
+      --release-when-done         its merge asks for a release on a batched board (see edit)
       --caused-by N  --missed-by L  file it as an incident (see edit)
       --origin sweep|findings     inside a runner job, the generator filing it (the server
                                   records every other origin itself)
@@ -623,6 +624,9 @@ WRITE
                                    agent claiming or starting a card with none gets one
                                    inferred; its human tier says whether an agent's
                                    acceptance merges or waits for a person
+      --release-when-done | --no-release-when-done   on a board that releases in
+                                   batches, this card's merge asks for a release, as a
+                                   critical card's does
       --spent T | --no-spent  --estimate T | --no-estimate   time spent and the estimate.
                                    A bare number is in the card's unit; or say 90m, 1.5h,
                                    2d, 1w, 1mo, "1h 30m" (a day is 8h, a week 5d, a month 4w)

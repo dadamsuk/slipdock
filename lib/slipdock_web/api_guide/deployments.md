@@ -46,15 +46,18 @@ it, then `released` with the environment and the time. A card is done
 when it merges: an agent neither waits for its release nor fires one,
 and *Release now* is how a person ships.
 
-A release is asked for, one at a time per tree. Three things ask: a
-card of priority `critical` merging; **Release now** (`POST
+A release is asked for, one at a time per tree. Four things ask: a
+card of priority `critical` merging; a card marked Release when done
+(`release_when_done: true`, set on `POST`/`PATCH` like any card field)
+merging; **Release now** (`POST
 /api/boards/:board/release`, `slipdock release B`, MCP `release_now`,
 the button on the board's release banner and the Agentic Building page:
 the board owner's); and the age cap. The answer's `how` is `started`,
 `queued` (one is running: this is the single follow-up) or `joined`
 (a follow-up was queued already), with the `request` (`status`
 `queued`, `running`, `released`, `failed` or `timed_out`; `triggers`,
-each `trigger` `critical`, `manual` or `age_cap` with `by` and `at`;
+each `trigger` `critical`, `release_when_done`, `manual` or `age_cap`
+with `by` and `at`;
 `card_ids`; `job_id`; `run_url`; `note`) and the tree's `release`
 status. `GET /api/boards/:board/release` (`slipdock releases B`,
 `release_now` with `check: true`) reads that status alone: `mode`,

@@ -45,9 +45,16 @@ It is on the card's panel, the *Release* line of `slipdock card`, and
 releases on merge, and a card that hasn't merged, have none.
 
 **What starts a release.** On a batched board a release is asked for, and
-three things ask:
+four things ask:
 
 - a card of priority `critical` merges;
+- a card marked **Release when done** merges: the card's *Release · When
+  done* checkbox (shown on a batched board), `slipdock add`/`edit
+  --release-when-done` (`--no-release-when-done` clears it),
+  `release_when_done: true` over REST, or MCP `create_card`/`update_card`.
+  Mark the one card that has to go out now, without raising its priority.
+  Like a critical merge it takes the whole batch waiting; a card accepted
+  with no code merged nothing, so it asks for nothing;
 - **Release now**: the button on the board's release banner and on the
   Agentic Building page, `slipdock release <board>`, `POST
   /api/boards/:board/release` or MCP `release_now`. It is the board

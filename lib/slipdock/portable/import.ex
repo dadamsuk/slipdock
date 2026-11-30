@@ -709,6 +709,7 @@ defmodule Slipdock.Portable.Import do
           evidence_no_code: text_upto(doc[:evidence_no_code], 1000),
           # A profile the card would refuse is dropped rather than the card.
           profile: profile(doc[:profile]),
+          release_when_done: bool(doc[:release_when_done], false),
           paths: if(is_list(doc[:paths]), do: doc[:paths], else: [])
         },
         named("card", doc[:title])

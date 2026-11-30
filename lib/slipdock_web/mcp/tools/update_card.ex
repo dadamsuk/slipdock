@@ -12,7 +12,7 @@ defmodule SlipdockWeb.MCP.Tools.UpdateCard do
   alias SlipdockWeb.MCP.{Args, Tools, WaitingList}
   alias SlipdockWeb.Ops
 
-  @fields ~w(title short_name description priority due_date start_date percent_complete bar paths profile color border_top
+  @fields ~w(title short_name description priority due_date start_date percent_complete bar paths profile release_when_done color border_top
              border_right border_bottom border_left caused_by missed_by fields)
   @lists ~w(add_flags remove_flags add_tags remove_tags assignees add_assignees remove_assignees)
   @id_lists ~w(add_blocked_by remove_blocked_by check_items uncheck_items)

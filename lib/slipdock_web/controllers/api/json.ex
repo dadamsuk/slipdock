@@ -802,6 +802,8 @@ defmodule SlipdockWeb.API.JSON do
       # Where it came from (#2018): "inferred", "person", "agent", "rule", or
       # nil (no profile, or not recorded).
       profile_source: c.profile_source,
+      # Release when done (#4182): only when it is marked.
+      release_when_done: if(c.release_when_done, do: true),
       # Who or what made it (#2778, `Slipdock.Origin`), and the runner job
       # an agent made it in; nil on cards made before origins were kept.
       origin: c.origin,

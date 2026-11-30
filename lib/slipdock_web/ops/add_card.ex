@@ -105,6 +105,7 @@ defmodule SlipdockWeb.Ops.AddCard do
           "percent" => %{param: "percent_complete"},
           "paths" => %{param: "paths"},
           "profile" => %{param: "profile"},
+          "release_when_done" => %{param: "release_when_done"},
           "caused_by" => %{param: "caused_by"},
           "missed_by" => %{param: "missed_by"},
           "origin" => %{param: "origin"},

@@ -17,9 +17,10 @@ defmodule Slipdock.Releases do
 
   ## Release requests (#2835)
 
-  On a batched tree a release is asked for, never implied by a merge. Three
+  On a batched tree a release is asked for, never implied by a merge. Four
   things ask (`Request.triggers/0`): a card of priority `critical` merging
-  (`card_merged/1`), *Release now* at any door (`release_now/2`), and the
+  (`card_merged/1`), a card marked *Release when done*
+  (`release_when_done`, #4182) merging, *Release now* at any door (`release_now/2`), and the
   age cap (`tick/1`, from the scheduler): the oldest card `awaiting/1`
   release has waited `release_age_cap_hours`.
 
@@ -334,7 +335,8 @@ defmodule Slipdock.Releases do
 
   @doc """
   A card has merged (#2835): on a batched tree, one of priority `critical`
-  asks for a release. The fix card of a red release (#2838) clears it
+  asks for a release, and so does one marked *Release when done*
+  (`release_when_done`, #4182). The fix card of a red release (#2838) clears it
   first, and asks whatever its priority. Anything else is left for the
   next trigger, as is a card accepted with no commit (nothing merged): the
   fix card accepted so (#2993) clears the red release and asks for
@@ -349,6 +351,7 @@ defmodule Slipdock.Releases do
       fix_card?(board, card) -> fixed(board, card, merged?(card))
       not merged?(card) -> :ok
       card.priority == "critical" -> request(board, "critical", "##{card.id} #{card.title}")
+      card.release_when_done -> request(board, "release_when_done", "##{card.id} #{card.title}")
       true -> :ok
     end
   end
@@ -397,7 +400,8 @@ defmodule Slipdock.Releases do
   and the board's activity warns that the last release failed, naming
   its run (`red_warning/1`), for the doors to say too.
   """
-  def request(%Board{} = board, trigger, by \\ nil) when trigger in ~w(critical manual age_cap) do
+  def request(%Board{} = board, trigger, by \\ nil)
+      when trigger in ~w(critical release_when_done manual age_cap) do
     root = root(board)
 
     entry = entry(trigger, by)
@@ -527,6 +531,10 @@ defmodule Slipdock.Releases do
 
   defp asked(%{"trigger" => "manual", "by" => by}), do: "Release now by #{by || "somebody"}"
   defp asked(%{"trigger" => "critical", "by" => by}), do: "critical card #{by} merged"
+
+  defp asked(%{"trigger" => "release_when_done", "by" => by}),
+    do: "card #{by}, marked Release when done, merged"
+
   defp asked(%{"trigger" => "age_cap", "by" => by}), do: "the age cap (#{by})"
 
   defp covers([]), do: "No merged card is awaiting release."

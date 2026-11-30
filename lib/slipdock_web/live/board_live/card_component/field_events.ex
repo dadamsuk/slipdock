@@ -340,7 +340,7 @@ defmodule SlipdockWeb.BoardLive.CardComponent.FieldEvents do
   defp changed_fields(params, event) do
     params
     |> Map.take(
-      ~w(title description priority start_date due_date date_precision completed percent_complete column_id assignee_id add_assignee_id bar paths profile)
+      ~w(title description priority start_date due_date date_precision completed percent_complete column_id assignee_id add_assignee_id bar paths profile release_when_done)
     )
     # The time form posts all three together, but spent and estimate are
     # typed in the unit on screen: re-sending them alongside a new unit would

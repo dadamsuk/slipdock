@@ -77,6 +77,13 @@ defmodule SlipdockWeb.Ops.EditCard do
            "What kind of change it is: security, schema, feature, fix, docs or spike; \"\" " <>
              "clears it. Inferred when an agent starts it on a board with profiles on."
        }},
+      {"release_when_done",
+       %{
+         type: "boolean",
+         description:
+           "Release when done: on a board that releases in batches, its merge asks for a " <>
+             "release, as a critical card's does. false clears it."
+       }},
       {"caused_by",
        %{
          type: ["integer", "null"],
@@ -219,6 +226,8 @@ defmodule SlipdockWeb.Ops.EditCard do
           "paths" => %{param: "paths"},
           "profile" => %{param: "profile"},
           "no_profile" => %{param: "profile", read: :parsed},
+          # --release-when-done, and --no-release-when-done (false) clears it.
+          "release_when_done" => %{param: "release_when_done"},
           "caused_by" => %{param: "caused_by"},
           "no_caused_by" => %{param: "caused_by", read: :parsed},
           "missed_by" => %{param: "missed_by"},

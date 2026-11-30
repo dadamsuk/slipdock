@@ -388,6 +388,8 @@ defmodule SlipdockCLI.Boards do
         "paths" => o[:paths],
         # What kind of change it is (#1951): docs, fix, feature, schema…
         "profile" => o[:profile],
+        # Its merge asks for a release on a batched board (#4182).
+        "release_when_done" => o[:release_when_done],
         # An incident (#1946): the card that shipped it, the check that missed it.
         "caused_by" => o[:caused_by],
         "missed_by" => o[:missed_by],
@@ -424,6 +426,8 @@ defmodule SlipdockCLI.Boards do
         "paths" => o[:paths],
         # Its profile (#1951); --no-profile (or "") clears it.
         "profile" => profile_arg(o),
+        # --release-when-done, or --no-release-when-done (false) to clear it (#4182).
+        "release_when_done" => o[:release_when_done],
         "caused_by" => o[:caused_by],
         "missed_by" => o[:missed_by],
         "time_spent" => o[:spent],
