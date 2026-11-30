@@ -47,7 +47,7 @@ defmodule Slipdock.Releases do
   run, and Slipdock files one fix card of priority `critical` on top of
   the root's ready list, naming the batch's cards and linking the run.
   It refuses nothing (#3179): *Release now*, the age cap, a queued
-  follow-up and a critical merge all release as they would, and each says
+  follow-up, a critical merge and a Release when done merge all release as they would, and each says
   the last release failed, naming its run (`red_warning/1`). The age cap
   counts from the failed release's end rather than the oldest merge, so
   it doesn't fire again the minute a release fails. The red release
@@ -967,7 +967,7 @@ defmodule Slipdock.Releases do
       "still release, warning that this one failed, until this card merges, which " <>
       "releases. If the cause is outside the repository and this card is accepted " <>
       "with no code, that clears the warning and releases nothing: the batch goes at " <>
-      "the next trigger (Release now, a critical merge or the age cap)." <>
+      "the next trigger (Release now, a critical merge, a Release when done merge or the age cap)." <>
       "\n\n**The batch**\n\n#{batch}"
   end
 

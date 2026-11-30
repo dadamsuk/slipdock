@@ -427,6 +427,10 @@ defmodule SlipdockCLI.Runners do
 
   defp trigger(%{"trigger" => "manual"} = t), do: "Release now by #{t["by"] || "somebody"}"
   defp trigger(%{"trigger" => "critical", "by" => by}), do: "critical card #{by}"
+
+  defp trigger(%{"trigger" => "release_when_done", "by" => by}),
+    do: "Release when done card #{by}"
+
   defp trigger(%{"trigger" => "age_cap"}), do: "age cap"
   defp trigger(_other), do: "a trigger"
 end

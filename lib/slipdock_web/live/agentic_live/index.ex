@@ -652,7 +652,9 @@ defmodule SlipdockWeb.AgenticLive.Index do
                       Batched, a merged card still completes and unblocks its dependents, and shows
                       <em>merged, awaiting release</em>
                       until a release ships it. Leave the hours
-                      blank for no age cap. A release runs when a critical card merges, on <em>Release now</em>, or at the age cap: a runner runs the release
+                      blank for no age cap. A release runs when a critical card or one marked
+                      <em>Release when done</em>
+                      merges, on <em>Release now</em>, or at the age cap: a runner runs the release
                       command (blank for the default; <code>{"{default_branch}"}</code>
                       is the repository's default branch). A command other than the default
                       runs only on a machine whose <code>local.json</code>

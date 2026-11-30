@@ -1423,12 +1423,12 @@ A failed deploy recorded on a batched tree is recorded as failed, the
 status's `red_release` gives the reason, the stage and the failing run
 (the release banner shows it), and Slipdock files one `critical` fix card
 on top of the root's ready list naming the batch's cards. Nothing is
-refused: Release now, the age cap and a critical merge all release, and
+refused: Release now, the age cap, a critical merge and a Release when done merge all release, and
 Release now's answer carries a `warning` naming the failing run. The fix
 card merging clears the failure and releases. A fix card accepted with
 no code (the cause was outside the repository: `slipdock done <card>
 --no-code "<why>"`) clears it and releases nothing: the batch goes at the
-next trigger (Release now, a critical merge or the age cap). A deploy
+next trigger (Release now, a critical merge, a Release when done merge or the age cap). A deploy
 that succeeds to the failed environment at the failed `sha` or past it
 (its commits name it: the failed run rerun, or a later release) clears
 it too (#2996), and the board's activity says so; the fix card is

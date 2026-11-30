@@ -117,15 +117,15 @@ failed, the release banner says *Last release failed* with the stage and
 a link to the failing run, and Slipdock files one card of priority
 `critical` on top of the root board's ready list, naming the batch's
 cards and linking the run. Nothing is refused: *Release now*, the age
-cap, a queued follow-up and a critical merge all still release, each
+cap, a queued follow-up, a critical merge and a *Release when done* merge all still release, each
 with a warning that names the failing run (in the confirm, the flash,
 the answer's `warning` over the API and MCP, the CLI's output and the
 board's activity). When the fix card merges, the failure clears and its
 critical trigger releases. When the cause was outside the repository and
 the fix card is accepted with no code (`slipdock done <card> --no-code`),
 the failure clears and nothing is released: nothing new merged, so the
-batch goes at the next trigger (*Release now*, a critical merge or the
-age cap), and the fix card says so. A deploy that succeeds to the failed
+batch goes at the next trigger (*Release now*, a critical merge, a *Release when done* merge or
+the age cap), and the fix card says so. A deploy that succeeds to the failed
 environment at the failed sha, or with it among its commits (the failed
 run rerun, or a later release), clears it too, and the board's activity
 says so: the fix card is archived if nothing has started on it (it is
