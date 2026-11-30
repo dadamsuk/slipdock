@@ -1004,7 +1004,7 @@ defmodule SlipdockWeb.BoardLive.Index do
             </span>
           </h2>
           <p class="mt-0.5 line-clamp-2 text-sm text-base-content/60 sm:min-h-[1.25rem]">
-            {@board.description}
+            {Board.summary(@board)}
           </p>
           <% total = length(@board.cards) %>
           <div class="mt-2.5 flex items-center gap-3 text-xs text-base-content/60 sm:mt-4">
@@ -1139,7 +1139,7 @@ defmodule SlipdockWeb.BoardLive.Index do
                 </p>
               </td>
               <td class="hidden max-w-xs truncate text-base-content/60 md:table-cell">
-                {board.description}
+                {Board.summary(board)}
               </td>
               <%!-- The list layout's own column for the handles (#1716). --%>
               <td data-role="board-handles" class="hidden whitespace-nowrap lg:table-cell">

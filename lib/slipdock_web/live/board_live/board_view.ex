@@ -65,7 +65,7 @@ defmodule SlipdockWeb.BoardLive.BoardView do
         id="board-name"
         patch={@paths.settings}
         class="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 hover:bg-base-200"
-        title={board_handles_title(@board, @board.description || "Board settings")}
+        title={board_handles_title(@board, Board.summary(@board) || "Board settings")}
       >
         <span class={["size-2.5 shrink-0 rounded-full", Palette.dot(@board.color)]}></span>
         <span class="truncate font-semibold">{@board.name}</span>

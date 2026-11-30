@@ -7,7 +7,9 @@
   back into view and once a minute while it is in view, and draws the board
   again if so. A page whose connection has stopped answering says *This
   board may be out of date*, tries to reconnect, and offers Reload
-- Multiple boards, each with its own colour, description, tags and a short
+- Multiple boards, each with its own colour, Markdown description (its first
+  line shows on the boards page; the toolbar's **Description** button shows
+  the whole), tags and a short
   **code** — a unique, URL-safe handle of up to 10 characters ("QVM V1
   Remediation" becomes `qvm-v1-rem`), taken from the name and editable in
   board settings, that addresses the board in the API and the CLI

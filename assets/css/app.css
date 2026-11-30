@@ -739,6 +739,13 @@ html[data-hold-menu] .dropdown:has([data-keep-focus]) > .dropdown-content {
   .view-toolbar[data-folded] .view-options { display: flex; position: relative; }
   .view-toolbar[data-folded] .view-options-toggle { display: inline-flex; }
   .view-toolbar[data-folded] .view-own { display: none; }
+  /* A folded row has no room to spare: the board's Description button
+     (#4177) is its icon alone, its name still in its title and label. */
+  .view-toolbar[data-folded] .board-description-label { display: none; }
+  .view-toolbar[data-folded] #board-description-toggle { padding-inline: 0.375rem; }
+  /* and the card count, already the first thing a narrow row drops, gives
+     the button its room. */
+  .view-toolbar[data-folded]:has(#board-description-toggle) [data-tb=count] { display: none; }
   .view-toolbar[data-folded][data-options-open] .view-own {
     display: flex;
     flex-direction: column;

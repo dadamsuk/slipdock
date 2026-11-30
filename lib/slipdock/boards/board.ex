@@ -276,6 +276,46 @@ defmodule Slipdock.Boards.Board do
       else: String.slice(title, 0, @name_length - 1) |> String.trim_trailing() |> Kernel.<>("…")
   end
 
+  @doc """
+  The board's description as one line (#4177): its first line with text on
+  it, read as Markdown and given as the words it shows, so `## About **this**`
+  is `About this`. What every place that shows the description in passing
+  uses; the toolbar's Description button shows the whole of it. nil when
+  there is no text.
+  """
+  def summary(%__MODULE__{description: description}), do: summary(description)
+
+  def summary(text) when is_binary(text) do
+    text
+    |> String.split("\n")
+    |> Enum.find_value(fn line ->
+      case line |> markdown_words() |> String.trim() do
+        "" -> nil
+        words -> words
+      end
+    end)
+  end
+
+  def summary(_), do: nil
+
+  # The words a line of Markdown shows: its text and code, without the marks.
+  defp markdown_words(line) do
+    case MDEx.parse_document(line) do
+      {:ok, doc} -> doc |> words() |> IO.iodata_to_binary() |> String.replace(~r/\s+/, " ")
+      _ -> line
+    end
+  end
+
+  defp words(%MDEx.Text{literal: literal}), do: literal
+  defp words(%MDEx.Code{literal: literal}), do: literal
+  defp words(%MDEx.HtmlInline{literal: literal}), do: literal
+  defp words(%MDEx.HtmlBlock{literal: literal}), do: literal
+  defp words(%MDEx.CodeBlock{literal: literal}), do: literal
+  defp words(%MDEx.SoftBreak{}), do: " "
+  defp words(%MDEx.LineBreak{}), do: " "
+  defp words(%{nodes: nodes}) when is_list(nodes), do: Enum.map(nodes, &words/1)
+  defp words(_), do: ""
+
   @doc "Whether the board has been put away."
   def archived?(%__MODULE__{archived_at: at}), do: not is_nil(at)
 

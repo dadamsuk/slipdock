@@ -16,10 +16,15 @@ e2e_start
 # A realistic board: five lists, tags, people, and thirty dated cards, so the
 # toolbars carry their whole load (the count, the timeline's dates).
 mix run -e '
-  alias Slipdock.{Accounts, Boards}
+  alias Slipdock.{Accounts, Actor, Boards}
+  {:ok, owner} = Accounts.get_or_create_user_by_email("e2e@example.com")
+  # Changing the lists needs someone behind it: the owner.
+  Actor.put(Actor.web(owner))
   kb = Boards.get_board!('"$KB"')
   for n <- ["Review", "Blocked", "Done"], do: {:ok, _} = Boards.Columns.create_column(kb, %{"name" => n})
   kb = Boards.get_board!('"$KB"')
+  # A description, so its toolbar button (#4177) is part of the load.
+  {:ok, kb} = Boards.update_board(kb, %{"description" => "## What this board is for\n\nThe *release* work."})
   tags =
     for {n, c} <- [{"Design", "sky"}, {"Backend", "lime"}, {"Urgent", "red"}, {"Docs", "amber"}] do
       {:ok, t} = Boards.Tags.create_tag(kb, %{"name" => n, "color" => c})

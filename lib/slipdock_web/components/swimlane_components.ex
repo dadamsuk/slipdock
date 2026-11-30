@@ -20,7 +20,7 @@ defmodule SlipdockWeb.SwimlaneComponents do
   (#1711): what `view_toolbar/1` marks each with as `data-tb`.
   """
   def toolbar_order,
-    do: ~w(switcher search filter nav view-options display count select views actions)
+    do: ~w(switcher search filter nav view-options display description count select views actions)
 
   attr :id, :string, default: "view-toolbar"
   attr :mode, :atom, required: true, doc: "the view the toolbar is for"
@@ -30,6 +30,10 @@ defmodule SlipdockWeb.SwimlaneComponents do
   attr :form, :string,
     default: nil,
     doc: "a `swim_config` form's id to hold search to Display; nil when each part posts its own"
+
+  attr :board, :any,
+    default: nil,
+    doc: "the board, for its Description button (#4177): shown when it has one"
 
   slot :switcher, doc: "the view switcher, first"
   slot :shared, doc: "for a view-only reader, the shared view's name in place of the switcher"
@@ -45,7 +49,9 @@ defmodule SlipdockWeb.SwimlaneComponents do
   @doc """
   The toolbar every board view wears (#1711): the board's own and
   `swim_toolbar/1` alike. One order, left to right: view switcher, search,
-  Filter, the view's own controls, Display; then on the right the count,
+  Filter, the view's own controls, Display, the board's Description (when it
+  has one, #4177; folded, it is its icon and the count makes way for it);
+  then on the right the count,
   Select, Views and the board's buttons. Each part is marked `data-tb`
   (`toolbar_order/0`), so tests can read the order back.
 
@@ -100,6 +106,7 @@ defmodule SlipdockWeb.SwimlaneComponents do
           {render_slot(@display)}
         </div>
       </.maybe_form>
+      <.board_description board={@board} />
       <.tools_toggle :if={@own != []} target="#swim-tools" />
 
       <div class="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-1">
@@ -113,6 +120,47 @@ defmodule SlipdockWeb.SwimlaneComponents do
         <div :if={@select != []} data-tb="select" class="contents">{render_slot(@select)}</div>
         <div :if={@views != []} data-tb="views" class="contents">{render_slot(@views)}</div>
         <div :if={@actions != []} data-tb="actions" class="contents">{render_slot(@actions)}</div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :board, :any, required: true
+
+  # The board's Description button (#4177), right of Display: the whole
+  # description, read as Markdown, in a popover. Everywhere else shows only
+  # its first line (`Slipdock.Boards.Board.summary/1`). Nothing at all on a
+  # board without one.
+  defp board_description(assigns) do
+    board = assigns.board
+    text = if board && Slipdock.Boards.Board.summary(board), do: board.description
+    assigns = assign(assigns, :text, text)
+
+    ~H"""
+    <div
+      :if={@text}
+      id="board-description-menu"
+      data-tb="description"
+      class="dropdown"
+      phx-hook="DropdownAlign"
+    >
+      <div
+        id="board-description-toggle"
+        tabindex="0"
+        role="button"
+        class="btn btn-ghost btn-sm gap-1"
+        title="What this board is about"
+        aria-label="Description"
+      >
+        <.icon name="hero-information-circle" class="size-4" />
+        <span class="board-description-label hidden sm:inline">Description</span>
+      </div>
+      <div
+        id="board-description"
+        tabindex="0"
+        class="dropdown-content z-40 mt-2 max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10"
+      >
+        <div class="card-prose break-words text-sm" phx-no-format>{SlipdockWeb.RichText.markdown(@text)}</div>
       </div>
     </div>
     """
@@ -297,6 +345,7 @@ defmodule SlipdockWeb.SwimlaneComponents do
     ~H"""
     <.view_toolbar
       mode={@mode}
+      board={@board}
       shown={@grid.shown}
       hidden={@grid.hidden}
       form={if(!@view_only, do: "swim-config")}
