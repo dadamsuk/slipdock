@@ -13,7 +13,8 @@ and cards on it and how much is done. The board's code, its switcher key when
 it has one and your Ctrl+Shift digit when you have given it one show when you
 point at a tile or move to it with the keyboard, and in the name's tooltip;
 **Copy board code** is in the tile's menu. The compact layout is the same boards as a
-table, a row each, with the board's colour, code, switcher key, description,
+table, a row each, with the board's colour, code, switcher key, description
+(its first line: the whole of it is the board toolbar's **Description**),
 lists, cards, how far along it is and when anything last happened anywhere in
 its tree. Worth switching to once there are more boards than fit on a screen.
 

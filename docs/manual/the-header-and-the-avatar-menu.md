@@ -25,7 +25,9 @@ where it has any, come first, ruled off from the app's.
 What belongs to the board you are on is on the board's own toolbar, the row
 below. Every view of the board lays it out in the same order: the view
 switcher, search, **Filter**, the view's own controls (a dated view's
-previous/today/next, its span, group and sort), **Display**; then, at the
+previous/today/next, its span, group and sort), **Display**, and
+**Description** when the board has one (the board's description, written in
+Markdown, shown whole in a popover); then, at the
 right-hand end, the card count, **Select**, **Views**, and the board's own
 buttons (its sprint buttons, the AI chat about the board and the board's `…`
 menu). It stays one row: when the window is too narrow for the view's own

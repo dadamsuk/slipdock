@@ -25,6 +25,7 @@ defmodule SlipdockWeb.CardFaceDocsTest do
     order = [
       "switcher, search, **Filter**",
       "**Display**",
+      "**Description**",
       "the card count, **Select**, **Views**"
     ]
 

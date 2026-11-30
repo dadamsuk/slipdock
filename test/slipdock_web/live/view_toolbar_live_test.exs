@@ -43,7 +43,7 @@ defmodule SlipdockWeb.ViewToolbarLiveTest do
   describe "the order" do
     test "toolbar_order/0 is the card's order" do
       assert @order ==
-               ~w(switcher search filter nav view-options display count select views actions)
+               ~w(switcher search filter nav view-options display description count select views actions)
     end
 
     for {mode, suffix, extra} <- [

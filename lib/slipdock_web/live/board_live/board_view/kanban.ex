@@ -47,7 +47,13 @@ defmodule SlipdockWeb.BoardLive.BoardView.Kanban do
     assigns = assign(assigns, shown: shown, hidden: hidden)
 
     ~H"""
-    <.view_toolbar id="board-toolbar" mode={:board} shown={@shown} hidden={@hidden}>
+    <.view_toolbar
+      id="board-toolbar"
+      mode={:board}
+      board={@board}
+      shown={@shown}
+      hidden={@hidden}
+    >
       <:switcher :if={!@view_only}>
         <.view_tabs board={@board} mode={:board} view={@view} marks={@marks} />
       </:switcher>
