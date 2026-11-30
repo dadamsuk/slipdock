@@ -890,6 +890,75 @@ defmodule Slipdock.ReleaseRequestsTest do
     end
   end
 
+  describe "Release when done (#4182)" do
+    setup %{board: board} do
+      %{runner: runner!(board, "box", ~w(merge release))}
+    end
+
+    test "a marked card's merge asks for a release, naming it", %{board: board, todo: todo} do
+      waiting = merged!(todo, "Earlier")
+      card = merged!(todo, "Ship it", release_when_done: true)
+
+      assert {:ok, :started, request} = Releases.card_merged(card)
+      assert [%{"trigger" => "release_when_done", "by" => by}] = request.triggers
+      assert by == "##{card.id} Ship it"
+      # It takes the whole batch waiting, not only itself.
+      assert Enum.sort(request.card_ids) == Enum.sort([waiting.id, card.id])
+
+      assert hd(activity(board)) =~
+               "card ##{card.id} Ship it, marked Release when done, merged"
+    end
+
+    test "a second marked merge while one runs queues the follow-up",
+         %{board: board, todo: todo} do
+      assert {:ok, :started, _} =
+               Releases.card_merged(merged!(todo, "One", release_when_done: true))
+
+      assert {:ok, :queued, queued} =
+               Releases.card_merged(merged!(todo, "Two", release_when_done: true))
+
+      assert [%{"trigger" => "release_when_done"}] = queued.triggers
+      assert List.last(activity(board)) =~ "Release queued behind the one running"
+    end
+
+    test "unmarked, no-code and unmerged cards and an on_merge board ask for nothing",
+         %{board: board, todo: todo} do
+      assert Releases.card_merged(merged!(todo, "Plain")) == :ok
+
+      assert Releases.card_merged(
+               merged!(todo, "No commit", release_when_done: true, merge_sha: nil)
+             ) == :ok
+
+      assert Releases.card_merged(
+               merged!(todo, "No code",
+                 release_when_done: true,
+                 evidence_no_code: "a handbook reconcile"
+               )
+             ) == :ok
+
+      {:ok, _} = Boards.update_board(board, %{"release_mode" => "on_merge"})
+      assert Releases.card_merged(merged!(todo, "On merge", release_when_done: true)) == :ok
+      assert Repo.aggregate(Request, :count) == 0
+    end
+
+    test "it is cast, and a sub-board's card releases its tree", %{board: board, todo: todo} do
+      {:ok, card} =
+        Boards.Cards.update_card(card_fixture(todo, %{"title" => "Epic"}), %{
+          "release_when_done" => true
+        })
+
+      assert card.release_when_done
+
+      {:ok, template} = Boards.Templates.find_template(nil, "Simple")
+      {:ok, sub} = sub_board(card, template)
+      [sub_col | _] = Boards.get_board!(sub.id).columns
+      sub_card = merged!(sub_col, "Subcard", release_when_done: true)
+
+      assert {:ok, :started, request} = Releases.card_merged(sub_card)
+      assert request.board_id == board.id
+    end
+  end
+
   describe "a critical card through the real merge" do
     defp submit_and_accept(card, owner, evidence) do
       builder = %{
@@ -952,6 +1021,20 @@ defmodule Slipdock.ReleaseRequestsTest do
 
       assert [%Request{status: "running", card_ids: [id]}] = Repo.all(Request)
       assert id == card.id
+    end
+
+    test "by push: accepting a card marked Release when done releases it (#4182)", ctx do
+      {:ok, board} = Boards.update_board(ctx.board, %{"verify_work" => true})
+      runner!(board, "box", ~w(merge release))
+      card = card_fixture(ctx.doing, %{"title" => "Ship", "release_when_done" => true})
+
+      {:ok, _} = submit_and_accept(card, ctx.owner, %{})
+
+      assert [%Request{status: "running", card_ids: [id], triggers: [trigger]}] =
+               Repo.all(Request)
+
+      assert id == card.id
+      assert trigger["trigger"] == "release_when_done"
     end
   end
 

@@ -46,15 +46,18 @@ it, then `released` with the environment and the time. A card is done
 when it merges: an agent neither waits for its release nor fires one,
 and *Release now* is how a person ships.
 
-A release is asked for, one at a time per tree. Three things ask: a
-card of priority `critical` merging; **Release now** (`POST
+A release is asked for, one at a time per tree. Four things ask: a
+card of priority `critical` merging; a card marked Release when done
+(`release_when_done: true`, set on `POST`/`PATCH` like any card field)
+merging; **Release now** (`POST
 /api/boards/:board/release`, `slipdock release B`, MCP `release_now`,
 the button on the board's release banner and the Agentic Building page:
 the board owner's); and the age cap. The answer's `how` is `started`,
 `queued` (one is running: this is the single follow-up) or `joined`
 (a follow-up was queued already), with the `request` (`status`
 `queued`, `running`, `released`, `failed` or `timed_out`; `triggers`,
-each `trigger` `critical`, `manual` or `age_cap` with `by` and `at`;
+each `trigger` `critical`, `release_when_done`, `manual` or `age_cap`
+with `by` and `at`;
 `card_ids`; `job_id`; `run_url`; `note`) and the tree's `release`
 status. `GET /api/boards/:board/release` (`slipdock releases B`,
 `release_now` with `check: true`) reads that status alone: `mode`,
@@ -119,13 +122,13 @@ of priority `critical` (origin `release`) on top of the root's ready
 list, naming the batch's cards and linking the failing run. Nothing is
 refused: *Release now* answers `201` as ever, with a `warning` naming
 the failing run (null when no red release stands), and the age cap, a
-queued follow-up and a critical merge release too, each warning in the
+queued follow-up, a critical merge and a *Release when done* merge release too, each warning in the
 board's activity. After a failed or timed-out release the age cap counts
 from its end, not the oldest merge. When the fix card merges the failure
 clears and its critical trigger releases. When it is accepted with no
 code (`evidence_no_code`: the cause was outside the repository) it clears
 and nothing is released: the batch goes at the next trigger (*Release
-now*, a critical merge or the age cap). A deploy that succeeds to the
+now*, a critical merge, a *Release when done* merge or the age cap). A deploy that succeeds to the
 failed environment at the failed `sha`, or with it among its `commits`
 (the failed run rerun, or a later release), clears it too (#2996), with
 a line in the board's activity: the fix card is archived if it is still

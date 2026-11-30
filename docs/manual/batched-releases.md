@@ -45,9 +45,16 @@ It is on the card's panel, the *Release* line of `slipdock card`, and
 releases on merge, and a card that hasn't merged, have none.
 
 **What starts a release.** On a batched board a release is asked for, and
-three things ask:
+four things ask:
 
 - a card of priority `critical` merges;
+- a card marked **Release when done** merges: the card's *Release · When
+  done* checkbox (shown on a batched board), `slipdock add`/`edit
+  --release-when-done` (`--no-release-when-done` clears it),
+  `release_when_done: true` over REST, or MCP `create_card`/`update_card`.
+  Mark the one card that has to go out now, without raising its priority.
+  Like a critical merge it takes the whole batch waiting; a card accepted
+  with no code merged nothing, so it asks for nothing;
 - **Release now**: the button on the board's release banner and on the
   Agentic Building page, `slipdock release <board>`, `POST
   /api/boards/:board/release` or MCP `release_now`. It is the board
@@ -110,15 +117,15 @@ failed, the release banner says *Last release failed* with the stage and
 a link to the failing run, and Slipdock files one card of priority
 `critical` on top of the root board's ready list, naming the batch's
 cards and linking the run. Nothing is refused: *Release now*, the age
-cap, a queued follow-up and a critical merge all still release, each
+cap, a queued follow-up, a critical merge and a *Release when done* merge all still release, each
 with a warning that names the failing run (in the confirm, the flash,
 the answer's `warning` over the API and MCP, the CLI's output and the
 board's activity). When the fix card merges, the failure clears and its
 critical trigger releases. When the cause was outside the repository and
 the fix card is accepted with no code (`slipdock done <card> --no-code`),
 the failure clears and nothing is released: nothing new merged, so the
-batch goes at the next trigger (*Release now*, a critical merge or the
-age cap), and the fix card says so. A deploy that succeeds to the failed
+batch goes at the next trigger (*Release now*, a critical merge, a *Release when done* merge or
+the age cap), and the fix card says so. A deploy that succeeds to the failed
 environment at the failed sha, or with it among its commits (the failed
 run rerun, or a later release), clears it too, and the board's activity
 says so: the fix card is archived if nothing has started on it (it is

@@ -51,7 +51,7 @@ defmodule SlipdockCLI.Op do
     # edit_card's (#3361): edit takes the fields, done the evidence and the
     # change, and the rest each set one param from their words.
     "edit" => {"edit", ~w(title short_name desc bar priority start no_start due no_due percent
-                          no_percent paths profile no_profile caused_by no_caused_by missed_by
+                          no_percent paths profile no_profile release_when_done caused_by no_caused_by missed_by
                           no_missed_by spent no_spent estimate no_estimate unit log color
                           no_color column assignee no_assignee add_assignee remove_assignee
                           border no_border border_top border_right border_bottom border_left)},

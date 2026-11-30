@@ -3679,6 +3679,7 @@ create a card</dd>
 --spent T  --estimate T  --unit minutes|hours|days|weeks|months   (time tracking; see edit)
 --bar TEXT  --paths &quot;G1,G2&quot;  its bar and the globs its work touches (see edit)
 --profile P                 what kind of change it is (see edit)
+--release-when-done         its merge asks for a release on a batched board (see edit)
 --caused-by N  --missed-by L  file it as an incident (see edit)
 --origin sweep|findings     inside a runner job, the generator filing it (the server
                             records every other origin itself)
@@ -3723,6 +3724,9 @@ change fields on a card</dd>
                              agent claiming or starting a card with none gets one
                              inferred; its human tier says whether an agent&#39;s
                              acceptance merges or waits for a person
+--release-when-done | --no-release-when-done   on a board that releases in
+                             batches, this card&#39;s merge asks for a release, as a
+                             critical card&#39;s does
 --spent T | --no-spent  --estimate T | --no-estimate   time spent and the estimate.
                              A bare number is in the card&#39;s unit; or say 90m, 1.5h,
                              2d, 1w, 1mo, &quot;1h 30m&quot; (a day is 8h, a week 5d, a month 4w)

@@ -740,6 +740,11 @@
         "required": false
       },
       {
+        "name": "release_when_done",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "caused_by",
         "type": "any",
         "required": false
@@ -1047,6 +1052,9 @@
         "profile": {
           "param": "profile"
         },
+        "release_when_done": {
+          "param": "release_when_done"
+        },
         "remove_assignee": {
           "param": "remove_assignees",
           "read": "parsed"
@@ -1231,6 +1239,11 @@
         "required": false
       },
       {
+        "name": "release_when_done",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "paths",
         "type": "any",
         "required": false
@@ -1359,6 +1372,9 @@
         },
         "profile": {
           "param": "profile"
+        },
+        "release_when_done": {
+          "param": "release_when_done"
         },
         "short_name": {
           "param": "short_name"

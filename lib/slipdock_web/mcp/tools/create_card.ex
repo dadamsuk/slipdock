@@ -11,7 +11,7 @@ defmodule SlipdockWeb.MCP.Tools.CreateCard do
   # Its own: parent (a subcard, making the sub-board), top and
   # subcard_template.
   @shared ~w(board title description column short_name priority tags assignees start_date
-             due_date bar paths profile caused_by missed_by archived origin)
+             due_date bar paths profile release_when_done caused_by missed_by archived origin)
 
   @doc false
   def shared, do: @shared
@@ -75,8 +75,8 @@ defmodule SlipdockWeb.MCP.Tools.CreateCard do
   defp params(args, title, column, tags, assignees) do
     args
     |> Map.take(
-      ~w(short_name description priority start_date due_date bar paths profile caused_by missed_by
-         origin)
+      ~w(short_name description priority start_date due_date bar paths profile release_when_done
+         caused_by missed_by origin)
     )
     |> Map.merge(%{"title" => title, "column" => column})
     |> then(&if(tags, do: Map.put(&1, "tags", tags), else: &1))

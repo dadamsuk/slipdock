@@ -242,6 +242,25 @@ defmodule SlipdockWeb.BoardLive.CardPanel.Properties do
           </option>
         </select>
       </.prop_row>
+      <%!-- Release when done (#4182): on a tree that releases in batches,
+            this card's merge asks for a release. Shown there, or while it
+            is still marked, so it can be cleared. --%>
+      <.prop_row
+        :if={@card.release_when_done or Slipdock.Releases.batched?(@board)}
+        name="release_when_done"
+        label="Release"
+        for="card-release-when-done"
+      >
+        <%!-- `checked` from the card: the panel's form isn't rebuilt on a save. --%>
+        <.input
+          type="checkbox"
+          field={@form[:release_when_done]}
+          id="card-release-when-done"
+          checked={@card.release_when_done}
+          label="When done"
+          title="Its merge asks for a release, without waiting for the batch"
+        />
+      </.prop_row>
       <%!-- A simple board is a to-do list: % complete, Start, Precision
             and Health are project tracking, and stay out of its way
             (`Board.simple?/1`). --%>

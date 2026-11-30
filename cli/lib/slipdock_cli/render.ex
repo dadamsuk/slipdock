@@ -678,6 +678,12 @@ defmodule SlipdockCLI.Render do
   defp profile_field(%{"profile" => p}) when is_binary(p), do: field("Profile", p)
   defp profile_field(_c), do: nil
 
+  # Release when done (#4182): a line only when the card is marked.
+  defp release_when_done_field(%{"release_when_done" => true}),
+    do: field("On merge", "asks for a release (Release when done)")
+
+  defp release_when_done_field(_c), do: nil
+
   defp profile_source_text("inferred"), do: "inferred"
   defp profile_source_text(source), do: "set by #{source}"
 
@@ -1383,6 +1389,8 @@ defmodule SlipdockCLI.Render do
     field("Tags", if(c["tags"] == [], do: "-", else: Enum.join(c["tags"], ", ")))
     # What kind of change it is (#1951), when it has a profile.
     profile_field(c)
+    # Release when done (#4182): only when it is marked.
+    release_when_done_field(c)
     field("Start", c["start_date"] || "-")
     field("Due", c["due_date"] || "-")
     field("% complete", if(p = c["percent_complete"], do: "#{p}%", else: "-"))

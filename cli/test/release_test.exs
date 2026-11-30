@@ -89,6 +89,7 @@ defmodule SlipdockCLI.ReleaseTest do
         "status" => "failed",
         "triggers" => [
           %{"trigger" => "critical", "by" => "#40 Hotfix"},
+          %{"trigger" => "release_when_done", "by" => "#43 Ship it"},
           %{"trigger" => "age_cap", "by" => "#3 has waited 9h, cap 4h"}
         ],
         "run_url" => "https://ci.example.com/runs/5",
@@ -117,7 +118,7 @@ defmodule SlipdockCLI.ReleaseTest do
     assert out ==
              "release mode: batched\n" <>
                "queued: #10 queued · Release now by Dana · 0 cards\n" <>
-               "last: #8 failed · critical card #40 Hotfix, age cap · 2 cards · job #77 · " <>
+               "last: #8 failed · critical card #40 Hotfix, Release when done card #43 Ship it, age cap · 2 cards · job #77 · " <>
                "https://ci.example.com/runs/5 · the release failed at test\n" <>
                "awaiting release: 2\n  #41 One\n  #42 Two\n"
   end

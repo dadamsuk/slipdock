@@ -15,7 +15,7 @@ defmodule Slipdock.Releases.Request do
 
   @open ~w(queued running)
   @ended ~w(released failed timed_out)
-  @triggers ~w(critical manual age_cap)
+  @triggers ~w(critical release_when_done manual age_cap)
 
   schema "release_requests" do
     field :status, :string, default: "queued"
@@ -38,6 +38,6 @@ defmodule Slipdock.Releases.Request do
   @doc "The statuses a request ends in: `released`, `failed`, `timed_out`."
   def ended_statuses, do: @ended
 
-  @doc "What can ask for a release: `critical`, `manual`, `age_cap`."
+  @doc "What can ask for a release: `critical`, `release_when_done`, `manual`, `age_cap`."
   def triggers, do: @triggers
 end

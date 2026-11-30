@@ -259,7 +259,8 @@ whole card before touching it.
   when it merges and what depends on it unblocks then: close it as usual,
   and don't wait for its release. It shows *Merged …, awaiting release*,
   then *Released* with the time. Releasing is the board's: a `critical`
-  card merging, the age cap, or **Release now**, which is how a person
+  card merging, one marked *Release when done* merging (set only when
+  the person asks: `edit --release-when-done`), the age cap, or **Release now**, which is how a person
   ships (`slipdock release <board>`, the owner's). Never run it to finish a
   card, only when the person asks. *Not shipped* counts from the card's
   release there, not its merge, so a card awaiting release is not late; one

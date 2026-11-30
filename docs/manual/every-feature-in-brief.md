@@ -525,7 +525,9 @@ and MCP) and a link to the page that covers it.
   - The release banner's *N merged, awaiting release* opens the list of
     those cards: what the next release takes. While it runs, *A release is
     running (N cards)* opens the list of the cards it is shipping.
-  - A release runs when a `critical` card merges, at the
+  - A release runs when a `critical` card merges, when a card marked
+    **Release when done** merges (`--release-when-done`,
+    `release_when_done`, the card's *Release* checkbox), at the
     age cap, or on **Release now** (the board's banner, `slipdock release
     <board>`, `POST /api/boards/:board/release`, MCP `release_now`; the
     owner's), one at a time: a runner's `release` job runs the board's

@@ -109,6 +109,9 @@ defmodule Slipdock.Boards.Card do
     # or nil. Inferred when an agent claims or starts it on a board with
     # `profiles` on (`Boards.Cards.infer_profile/2`), and set at every door.
     field :profile, :string
+    # Release when done (#4182): on a batched tree, this card's merge asks
+    # for a release (`Slipdock.Releases.card_merged/1`). Cast at every door.
+    field :release_when_done, :boolean, default: false
     # Who or what made it (#2778): one of `Slipdock.Origin.names/0`, and the
     # runner job when an agent made it during one. Not cast: `Boards` sets
     # them when the card is made, from who made it. Nil on older cards.
@@ -500,6 +503,7 @@ defmodule Slipdock.Boards.Card do
       :evidence_pr,
       :evidence_no_code,
       :profile,
+      :release_when_done,
       :paths,
       :caused_by_id,
       :missed_by,
