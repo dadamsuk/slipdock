@@ -49,7 +49,9 @@ defmodule SlipdockWeb.SwimlaneComponents do
   @doc """
   The toolbar every board view wears (#1711): the board's own and
   `swim_toolbar/1` alike. One order, left to right: view switcher, search,
-  Filter, the view's own controls, Display; then on the right the count,
+  Filter, the view's own controls, Display, the board's Description (when it
+  has one, #4177; folded, it is its icon and the count makes way for it);
+  then on the right the count,
   Select, Views and the board's buttons. Each part is marked `data-tb`
   (`toolbar_order/0`), so tests can read the order back.
 
@@ -135,7 +137,13 @@ defmodule SlipdockWeb.SwimlaneComponents do
     assigns = assign(assigns, :text, text)
 
     ~H"""
-    <div :if={@text} data-tb="description" class="dropdown">
+    <div
+      :if={@text}
+      id="board-description-menu"
+      data-tb="description"
+      class="dropdown"
+      phx-hook="DropdownAlign"
+    >
       <div
         id="board-description-toggle"
         tabindex="0"
@@ -145,12 +153,12 @@ defmodule SlipdockWeb.SwimlaneComponents do
         aria-label="Description"
       >
         <.icon name="hero-information-circle" class="size-4" />
-        <span class="hidden sm:inline">Description</span>
+        <span class="board-description-label hidden sm:inline">Description</span>
       </div>
       <div
         id="board-description"
         tabindex="0"
-        class="dropdown-content z-30 mt-2 max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10"
+        class="dropdown-content z-40 mt-2 max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10"
       >
         <div class="card-prose break-words text-sm" phx-no-format>{SlipdockWeb.RichText.markdown(@text)}</div>
       </div>

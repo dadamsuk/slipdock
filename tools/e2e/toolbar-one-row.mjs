@@ -18,8 +18,8 @@ const views = [
 ]
 // The one order every toolbar keeps; `nav` is there only on the dated views,
 // `view-options` only on views with controls of their own, `select` only on
-// the board.
-const ORDER = ['switcher', 'search', 'filter', 'nav', 'view-options', 'display', 'count', 'select', 'views', 'actions']
+// the board; `description` only on a board with one (#4177), as this one is.
+const ORDER = ['switcher', 'search', 'filter', 'nav', 'view-options', 'display', 'description', 'count', 'select', 'views', 'actions']
 // On a phone the timeline's and calendar's "‹ Today › Oct – Jan" is a row of
 // its own below the toolbar's, as it was before #1711; nothing else is.
 const PHONE_NAV = ['timeline', 'calendar']
@@ -169,6 +169,25 @@ else {
     if (await span.isVisible()) fail('folded: a click outside did not close View options')
     console.log(`folded @${foldWidth}: span ${before} -> ${other} from View options, kept through a search`)
   }
+}
+
+// The board's Description button (#4177) opens its whole description,
+// rendered as Markdown, on a laptop and on a phone, and the popover is on
+// screen.
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  await page.setViewportSize({ width: w, height: h })
+  await open('/timeline')
+  await page.locator('#board-description-toggle').click()
+  const heading = page.locator('#board-description h2', { hasText: 'What this board is for' })
+  await heading.waitFor({ state: 'visible', timeout: 3000 }).catch(() => fail(`description @${w}: the popover shows no rendered heading`))
+  if (!(await page.locator('#board-description em', { hasText: 'release' }).isVisible())) fail(`description @${w}: the emphasis is not rendered`)
+  const r = await page.locator('#board-description').boundingBox()
+  if (!r || r.x < 0 || r.x + r.width > w) fail(`description @${w}: the popover runs off the screen (${JSON.stringify(r)})`)
+  await page.waitForTimeout(300) // the dropdown fades in
+  if (shots) await page.screenshot({ path: `${shots}/description-${w}.png`, clip: { x: 0, y: 0, width: w, height: Math.min(h, 400) } })
+  await page.keyboard.press('Escape')
+  await page.mouse.click(w / 2, h - 20)
+  console.log(`description @${w}: opens, rendered`)
 }
 
 await browser.close()
