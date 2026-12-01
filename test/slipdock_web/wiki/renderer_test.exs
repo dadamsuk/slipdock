@@ -595,11 +595,18 @@ defmodule SlipdockWeb.Wiki.RendererTest do
       refute html =~ ~r/<[^>]*\sid=/
     end
 
-    test "a heading with nothing to make an id from gets none" do
-      html = Renderer.to_html("## !!!")
+    test "a heading with nothing to make an id from gets a numbered one its link finds" do
+      # comrak numbers an empty slug (`-1`, `-2`); before mdex_native 0.3 the
+      # first one was empty and kept no id. Either way the render's key stays out.
+      report = fn key -> send(self(), {:key, key}) end
+      html = Renderer.to_html("## !!!\n\n## ???\n", on_id_key: report)
+      assert_received {:key, key}
 
-      assert html =~ "<h2>!!!"
-      refute html =~ ~r/\sid=/
+      assert html =~ ~s|<h2 id="-1">!!!|
+      assert html =~ ~s|<h2 id="-2">???|
+      assert html =~ ~s|href="#-1"|
+      refute html =~ key
+      refute html =~ ~s|id=""|
     end
 
     test "prose and code that only mention an id are left as written" do
