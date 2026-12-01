@@ -18,8 +18,10 @@ e2e_start
 
 # Two tags and a ready-made rule on Keystone.
 mix run -e '
-  alias Slipdock.{Accounts, Automations, Boards}
+  alias Slipdock.{Accounts, Actor, Automations, Boards}
   {:ok, u} = Accounts.get_or_create_user_by_email("e2e@example.com")
+  # Making tags needs someone behind it: the owner.
+  Actor.put(Actor.web(u))
   b = Boards.get_board!('"$KB"')
   {:ok, _} = Boards.Tags.create_tag(b, %{"name" => "urgent", "color" => "rose"})
   {:ok, _} = Boards.Tags.create_tag(b, %{"name" => "later", "color" => "sky"})

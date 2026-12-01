@@ -291,6 +291,8 @@ input.field, select.field { height: 1.75rem; padding-block: 0; padding-left: 0.7
 input.field { padding-right: 0.75rem; }
 select.field { padding-right: 2rem; }
 textarea.field { min-height: 1.75rem; padding: 0.25rem 0.75rem; resize: none; }
+/* A deep box the reader can make deeper still (#4256): `resize-y` alone loses to the rule above. */
+textarea.field.resize-y { resize: vertical; }
 .field::placeholder { color: color-mix(in oklab, var(--color-base-content) 45%, transparent); }
 .field-mono { font-family: var(--font-mono); font-size: 0.8125rem; }
 input.field-icon { padding-left: 2rem; }
