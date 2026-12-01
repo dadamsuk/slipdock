@@ -166,7 +166,9 @@ defmodule Slipdock.VerifiedAuditMissesTest do
       {:ok, _} = Findings.triage(finding(old), "dismiss", %{"note" => "seen"})
       {:ok, _} = Findings.triage(finding(middle), "dismiss")
       {:ok, _} = Findings.triage(finding(merged), "merge", %{"into" => finding(newest).id})
-      assert finding(old).updated_at > ago(1)
+      # `DateTime.compare/2`, not `>`: `>` compares the structs field by
+      # field, so on the 1st of a month today reads as before yesterday.
+      assert DateTime.compare(finding(old).updated_at, ago(1)) == :gt
 
       assert ids.() == [newest.id, middle.id]
 

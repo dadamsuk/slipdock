@@ -180,10 +180,12 @@ defmodule Slipdock.QualityTest do
         set: [verify_state: "accepted", verify_at: DateTime.utc_now(:second)]
       )
 
+      # At `@now`: the card accepted at `@now` itself counts, in its window.
       assert report(board).verified.accepted == 1
       assert report(board).previous.accepted == 0
-      # Without :now, today: both are within its 30 days.
-      assert Quality.for_board(board).verified.accepted == 2
+      # Without :now, the window ends this second: the card accepted just now
+      # counts. `@now` is more than 30 days ago, so its card doesn't.
+      assert Quality.for_board(board).verified.accepted == 1
     end
 
     test "each window takes in its first second and not the one before it (#1928)",
