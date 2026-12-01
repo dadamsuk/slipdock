@@ -95,6 +95,31 @@ defmodule SlipdockWeb.BoardDescriptionTest do
       refute has_element?(view, "#board-description-toggle")
     end
 
+    test "opens as wide as the screen, not a narrow popover (#4256)", %{conn: conn, user: user} do
+      board = board_fixture(%{"name" => "Wide", "description" => @description}, owner: user)
+      {:ok, view, _} = live(conn, ~p"/boards/#{board}")
+
+      [class] =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#board-description")
+        |> LazyHTML.attribute("class")
+
+      classes = String.split(class)
+      assert "w-[calc(100vw-2rem)]" in classes
+      refute Enum.any?(classes, &String.contains?(&1, "36rem"))
+      # The hook that holds it inside the screen is still on its menu.
+      assert has_element?(view, ~s(#board-description-menu[phx-hook="DropdownAlign"]))
+    end
+
+    test "the settings' Description box is deep (#4256)", %{conn: conn, user: user} do
+      board = board_fixture(%{"name" => "Deep"}, owner: user)
+      {:ok, view, _} = live(conn, ~p"/boards/#{board}/settings")
+
+      assert has_element?(view, ~s(textarea[name="board[description]"][rows="16"].resize-y))
+    end
+
     test "sits right of Display", %{conn: conn, user: user} do
       board = board_fixture(%{"name" => "Order", "description" => "Hello"}, owner: user)
       {:ok, view, _} = live(conn, ~p"/boards/#{board}")

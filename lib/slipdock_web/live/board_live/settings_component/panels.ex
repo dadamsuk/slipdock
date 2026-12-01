@@ -86,7 +86,14 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent.Panels do
           opening the board shows.
         </p>
       </div>
-      <.input field={@form[:description]} type="textarea" label="Description" />
+      <%!-- Deep enough to write a Markdown description in (#4256). --%>
+      <.input
+        field={@form[:description]}
+        type="textarea"
+        label="Description"
+        rows="16"
+        class="w-full textarea field resize-y"
+      />
       <div :if={is_nil(@board.parent_card_id)} class="settings-pair">
         <.input
           field={@form[:vote_budget]}

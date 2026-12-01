@@ -130,7 +130,9 @@ defmodule SlipdockWeb.SwimlaneComponents do
   # The board's Description button (#4177), right of Display: the whole
   # description, read as Markdown, in a popover. Everywhere else shows only
   # its first line (`Slipdock.Boards.Board.summary/1`). Nothing at all on a
-  # board without one.
+  # board without one. The popover is as wide as the screen less a margin
+  # (#4256): `DropdownAlign` holds it inside the screen, so it sits flush
+  # with the left margin whatever the button's place in the toolbar.
   defp board_description(assigns) do
     board = assigns.board
     text = if board && Slipdock.Boards.Board.summary(board), do: board.description
@@ -158,7 +160,7 @@ defmodule SlipdockWeb.SwimlaneComponents do
       <div
         id="board-description"
         tabindex="0"
-        class="dropdown-content z-40 mt-2 max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10"
+        class="dropdown-content z-40 mt-2 max-h-[80vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10 sm:p-6"
       >
         <div class="card-prose break-words text-sm" phx-no-format>{SlipdockWeb.RichText.markdown(@text)}</div>
       </div>

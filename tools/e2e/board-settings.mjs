@@ -72,6 +72,12 @@ if (!before) {
   })
   if (!/^"?JetBrains ?Mono/.test(font.family)) fail(`the code box is in ${font.family}`)
   if (font.size !== '13px') fail(`the code box is ${font.size}`)
+  // The Description box is deep enough to write in (#4256), and can be made deeper.
+  const desc = await box('#board_description')
+  if (desc.height < 300) fail(`the description box is ${desc.height}px tall, not deep`)
+  const resize = await page.locator('#board_description').evaluate((el) => getComputedStyle(el).resize)
+  if (resize !== 'vertical') fail(`the description box resizes ${resize}, not vertically`)
+
   console.log(`ok: settings: modal ${modal.width}px, column ${column.width}px, short boxes sized, ${labels.length} labels stacked, code in ${font.family.split(',')[0]} ${font.size}`)
 }
 

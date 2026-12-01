@@ -173,7 +173,7 @@ else {
 
 // The board's Description button (#4177) opens its whole description,
 // rendered as Markdown, on a laptop and on a phone, and the popover is on
-// screen.
+// screen and as wide as it (#4256).
 for (const [w, h] of [[1280, 800], [390, 844]]) {
   await page.setViewportSize({ width: w, height: h })
   await open('/timeline')
@@ -183,6 +183,8 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   if (!(await page.locator('#board-description em', { hasText: 'release' }).isVisible())) fail(`description @${w}: the emphasis is not rendered`)
   const r = await page.locator('#board-description').boundingBox()
   if (!r || r.x < 0 || r.x + r.width > w) fail(`description @${w}: the popover runs off the screen (${JSON.stringify(r)})`)
+  // Full width (#4256): the screen less a margin, not a narrow popover.
+  if (r && r.width < w - 48) fail(`description @${w}: the popover is ${Math.round(r.width)}px wide, not the screen's width`)
   await page.waitForTimeout(300) // the dropdown fades in
   if (shots) await page.screenshot({ path: `${shots}/description-${w}.png`, clip: { x: 0, y: 0, width: w, height: Math.min(h, 400) } })
   await page.keyboard.press('Escape')
