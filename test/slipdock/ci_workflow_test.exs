@@ -1214,6 +1214,15 @@ defmodule Slipdock.CiWorkflowTest do
                ~s(SLIPDOCK_DEPLOY_NOTE: "${{ needs.suite.outputs.note || 'suite: ran' }}")
              )
     end
+  end
+
+  # suite-gate.sh reads the GitHub API's answers with jq, which CI's runners
+  # and the dev Macs have; a machine without it skips these rather than
+  # failing each on "didn't parse" (#4310).
+  describe "the post-merge suite gate's script" do
+    if is_nil(System.find_executable("jq")) do
+      @describetag skip: "jq is not installed here: suite-gate.sh needs it; CI runs these"
+    end
 
     # A fake `gh api <path>` answering from files in `dir`, one per path; a
     # path with no file is the API failing.

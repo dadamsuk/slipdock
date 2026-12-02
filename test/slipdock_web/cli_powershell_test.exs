@@ -14,12 +14,17 @@ defmodule SlipdockWeb.CLIPowerShellTest do
   # (#3506: without a signature it checks, it installs nothing unless told to).
   use Slipdock.DataCase, async: false
 
-  @pwsh System.get_env("SLIPDOCK_PWSH") || System.find_executable("pwsh")
+  @found_pwsh System.get_env("SLIPDOCK_PWSH") || System.find_executable("pwsh")
   @escript System.find_executable("escript")
 
-  if is_nil(@pwsh) do
+  if is_nil(@found_pwsh) do
     @moduletag skip: "pwsh (PowerShell) is not installed here; CI runs these"
   end
+
+  # Always a string, so the tests compile the same with PowerShell or
+  # without: a nil here, on a machine that skips them, is System.cmd(nil, …)
+  # to Elixir 1.20's type checker, and a warning at every call (#4310).
+  @pwsh @found_pwsh || "pwsh"
 
   alias SlipdockWeb.CLIInstallSigning, as: Signing
 

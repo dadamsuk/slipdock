@@ -678,6 +678,14 @@ defmodule Slipdock.PrePushAliasTest do
 
     defp db(root), do: "slipdock_test" <> project().pre_push_partition(root)
 
+    # A checkout's database as `pre_push_prune/2` names it: on the base
+    # `TEST_DATABASE_URL` names, which outside the dev Macs and CI need not be
+    # `slipdock_test` (#4310).
+    defp pruned_db(root) do
+      base = project().pre_push_database_base(System.get_env("TEST_DATABASE_URL"))
+      base <> project().pre_push_partition(root)
+    end
+
     test "runs no checks: mix pre_push --prune only prunes" do
       me = self()
       project().pre_push(["--prune"], recorder(), fn -> send(me, :pruned) end)
@@ -712,23 +720,30 @@ defmodule Slipdock.PrePushAliasTest do
     end
 
     test "drops the stale ones, says which, and keeps the live ones" do
-      sql = fake_sql(["slipdock_test", db("/work/live"), db("/work/gone"), db("/work/old")])
+      sql =
+        fake_sql([
+          "slipdock_test",
+          pruned_db("/work/live"),
+          pruned_db("/work/gone"),
+          pruned_db("/work/old")
+        ])
 
       out =
         capture_io(fn ->
           assert project().pre_push_prune(sql, ["/work/live"]) ==
-                   [db("/work/gone"), db("/work/old")]
+                   [pruned_db("/work/gone"), pruned_db("/work/old")]
         end)
 
-      assert dropped() == [db("/work/gone"), db("/work/old")]
-      assert out =~ "dropped #{db("/work/gone")}"
-      assert out =~ "dropped #{db("/work/old")}"
+      assert dropped() == [pruned_db("/work/gone"), pruned_db("/work/old")]
+      assert out =~ "dropped #{pruned_db("/work/gone")}"
+      assert out =~ "dropped #{pruned_db("/work/old")}"
     end
 
     test "says so when there is nothing to drop" do
       out =
         capture_io(fn ->
-          assert project().pre_push_prune(fake_sql([db("/work/live")]), ["/work/live"]) == []
+          assert project().pre_push_prune(fake_sql([pruned_db("/work/live")]), ["/work/live"]) ==
+                   []
         end)
 
       assert out =~ "no databases of removed checkouts"
@@ -736,19 +751,19 @@ defmodule Slipdock.PrePushAliasTest do
     end
 
     test "carries on past a database it can't drop, then fails naming it" do
-      sql = fake_sql([db("/work/a"), db("/work/b")], [db("/work/a")])
+      sql = fake_sql([pruned_db("/work/a"), pruned_db("/work/b")], [pruned_db("/work/a")])
 
       err =
         capture_io(:stderr, fn ->
           capture_io(fn ->
             error = assert_raise Mix.Error, fn -> project().pre_push_prune(sql, []) end
-            assert error.message == "pre_push --prune: couldn't drop #{db("/work/a")}"
+            assert error.message == "pre_push --prune: couldn't drop #{pruned_db("/work/a")}"
             assert error.mix == 1
           end)
         end)
 
-      assert dropped() == [db("/work/a"), db("/work/b")]
-      assert err =~ "#{db("/work/a")} not dropped: is being accessed by other users"
+      assert dropped() == [pruned_db("/work/a"), pruned_db("/work/b")]
+      assert err =~ "#{pruned_db("/work/a")} not dropped: is being accessed by other users"
     end
 
     test "fails when it can't list the databases, and drops nothing" do
@@ -799,7 +814,7 @@ defmodule Slipdock.PrePushAliasTest do
       url = Application.fetch_env!(:slipdock, Slipdock.Repo)[:url]
       sql = &project().pre_push_sql(url, &1)
       gone = Path.join(dir, "removed")
-      mine = [db(dir), db(gone)]
+      mine = [pruned_db(dir), pruned_db(gone)]
 
       on_exit(fn ->
         for name <- mine, do: project().pre_push_sql(url, ~s(DROP DATABASE IF EXISTS "#{name}"))
@@ -817,14 +832,14 @@ defmodule Slipdock.PrePushAliasTest do
           sql.(statement)
       end
 
-      capture_io(fn -> assert project().pre_push_prune(only_mine, [dir]) == [db(gone)] end)
+      capture_io(fn -> assert project().pre_push_prune(only_mine, [dir]) == [pruned_db(gone)] end)
 
       {:ok, rows} = sql.("SELECT datname FROM pg_database")
       names = List.flatten(rows)
-      assert db(dir) in names
-      refute db(gone) in names
+      assert pruned_db(dir) in names
+      refute pruned_db(gone) in names
 
-      assert {:error, message} = sql.(~s(DROP DATABASE "#{db(gone)}"))
+      assert {:error, message} = sql.(~s(DROP DATABASE "#{pruned_db(gone)}"))
       assert message =~ "does not exist"
     end
   end
