@@ -5,9 +5,11 @@
 // note). Selecting one asks for the passphrase in the root layout's
 // `#meld-dialog`, decrypts with WebCrypto (meld.js), and shows the plaintext
 // in place, as text. Nothing here talks to the server: no pushEvent, no
-// fetch, no storage, no console. The plaintext is gone again when the reader
-// locks it, after RELOCK_MS, on navigation, or on reload; a passphrase kept
-// "for this session" lives in this module's memory and nowhere else.
+// fetch, no storage, and no console but the one line reporting an unlock that
+// threw (a fixed message and the error, never a passphrase or plaintext). The
+// plaintext is gone again when the reader locks it, after RELOCK_MS, on
+// navigation, or on reload; a passphrase kept "for this session" lives in
+// this module's memory and nowhere else.
 
 import {decryptBlock, decryptNote, parseBlock, parseNote, checkHint} from "./meld.js"
 
@@ -196,6 +198,10 @@ export function installMeld(win, opts = {}) {
     }
   }
 
+  // The prompt or showPlain can throw (a dialog missing a field, say). Say so
+  // rather than drop it: the block stays locked, to be tried again.
+  const reportFailed = err => console.error("meld: couldn't open the block", err)
+
   doc.addEventListener("click", e => {
     const target = e.target && e.target.closest ? e.target : null
     if (!target) return
@@ -204,7 +210,7 @@ export function installMeld(win, opts = {}) {
     const el = target.closest(".meld-locked")
     if (el) {
       e.preventDefault()
-      open(el)
+      open(el).catch(reportFailed)
     }
   })
 
@@ -213,7 +219,7 @@ export function installMeld(win, opts = {}) {
     const el = e.target && e.target.closest ? e.target.closest(".meld-locked") : null
     if (el) {
       e.preventDefault()
-      open(el)
+      open(el).catch(reportFailed)
     }
   })
 
