@@ -77,7 +77,7 @@ await viaFinder(busy)
 // POST waits for the last and pauses 400 ms. Don't Promise.all them: this
 // step tests comments landing one by one while the card is open.
 for (let n = 1; n <= 3; n++) {
-  const res = await fetch(`${base}/api/cards/${busy}/comments`, { // nosemgrep: tsjs.performance.await-in-loop
+  const res = await fetch(`${base}/api/cards/${busy}/comments`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ body: `Runner step ${n}` })
