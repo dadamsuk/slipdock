@@ -55,16 +55,7 @@ func TestAJobWhoseExecutorCantRunFailsBeforeAnythingRuns(t *testing.T) {
 }
 
 func TestAConfinedJobCantWriteOutsideItsDirectory(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
-	probe, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0]})
-	if err := probe.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{})
 	r := newRig(t, Config{AfterHook: "report"})
 	r.w.Runner.Config.Executor = executor.Confined
 	r.w.Local.Hooks = map[string]machine.Command{"report": self("hook", "report")}
@@ -102,19 +93,10 @@ func TestAConfinedJobCantWriteOutsideItsDirectory(t *testing.T) {
 }
 
 func TestAWorktreeJobUnderConfinedCommitsToItsRepository(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
-	probe, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0]})
-	if err := probe.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{})
 	r := newRig(t, Config{Worktree: "on"})
 	r.w.Runner.Config.Executor = executor.Confined
 	gitInit(t, r.dir)
@@ -266,19 +248,10 @@ func TestTheReleasesGitGoesThroughTheExecutor(t *testing.T) {
 }
 
 func TestCodeAConfinedJobPlantsInItsRepositoryStaysConfined(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
-	probe, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0]})
-	if err := probe.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{})
 	r := newRig(t, Config{Worktree: "on"})
 	r.w.Runner.Config.Executor = executor.Confined
 	gitInit(t, r.dir)

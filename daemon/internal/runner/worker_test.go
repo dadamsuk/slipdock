@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -904,15 +905,16 @@ func TestAWorktreesBaseFollowsTheOriginsBranches(t *testing.T) {
 	})
 
 	// origin/HEAD a plain ref, not a symbolic one (as some tools leave
-	// it): rev-parse --abbrev-ref names no branch of the origin's. It
-	// says origin; with a tag or branch named origin to make that
-	// ambiguous, origin/HEAD.
+	// it): rev-parse --abbrev-ref names no branch of the origin's. Git
+	// 2.43 says origin, and 2.39 origin/HEAD (#4311); with a tag or
+	// branch named origin to make that ambiguous, both say origin/HEAD.
 	for _, c := range []struct {
-		name, tag, says string
-		id, card        int64
+		name, tag string
+		says      []string
+		id, card  int64
 	}{
-		{"origin/HEAD not symbolic: origin/main", "", "origin", 164, 74},
-		{"origin/HEAD not symbolic, and a tag origin: origin/main", "origin", "origin/HEAD", 166, 76},
+		{"origin/HEAD not symbolic: origin/main", "", []string{"origin", "origin/HEAD"}, 164, 74},
+		{"origin/HEAD not symbolic, and a tag origin: origin/main", "origin", []string{"origin/HEAD"}, 166, 76},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			bare, tips := origin("main", "trunk")
@@ -923,8 +925,8 @@ func TestAWorktreesBaseFollowsTheOriginsBranches(t *testing.T) {
 			if c.tag != "" {
 				git(r.dir, "tag", c.tag, tips["trunk"])
 			}
-			if got := git(r.dir, "rev-parse", "--abbrev-ref", "origin/HEAD"); got != c.says {
-				t.Fatalf("rev-parse --abbrev-ref origin/HEAD = %q, want %q", got, c.says)
+			if got := git(r.dir, "rev-parse", "--abbrev-ref", "origin/HEAD"); !slices.Contains(c.says, got) {
+				t.Fatalf("rev-parse --abbrev-ref origin/HEAD = %q, want one of %q", got, c.says)
 			}
 			starts(r, c.id, c.card, "origin/main", tips["main"])
 		})

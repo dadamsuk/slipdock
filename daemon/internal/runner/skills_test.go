@@ -390,12 +390,7 @@ func TestUnderTheUserExecutorTheAccountsSkillsAreLeftAlone(t *testing.T) {
 }
 
 func TestASkillThatCantBePutInPlaceKeepsItsCopyAndTheRestGoIn(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("folder permissions differ on Windows")
-	}
-	if os.Geteuid() == 0 {
-		t.Skip("root writes anywhere")
-	}
+	permissionsHold(t)
 	dir := t.TempDir()
 	// slipdock-loop.new is a file in a folder the daemon can't write in,
 	// so its staging fails; slipdock still goes in.

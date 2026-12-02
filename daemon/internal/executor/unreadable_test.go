@@ -253,9 +253,7 @@ func TestAConfinedJobWithAWritableHomeStillCantReadItsDeniedPaths(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ex.Ready(); err != nil {
-		skipOrFail(t, err.Error())
-	}
+	confines(t, ex)
 	script := `
 try() { if sh -c "$2" >/dev/null 2>&1; then echo "$1 yes"; else echo "$1 no"; fi; }
 try write    'echo fine > "$W/written" && test -s "$W/written"'
@@ -293,9 +291,7 @@ func TestAConfinedJobCantReadTheMachineKeyOrTheLoginsNoJobNeeds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ex.Ready(); err != nil {
-		skipOrFail(t, err.Error())
-	}
+	confines(t, ex)
 	git, _ := exec.LookPath("git")
 	dir := t.TempDir()
 	script := `

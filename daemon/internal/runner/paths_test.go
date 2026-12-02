@@ -206,19 +206,10 @@ func TestTheWorktreesGitPointersArePutBack(t *testing.T) {
 // confinedRig is a worktree runner under confined, or a skip.
 func confinedRig(t *testing.T) *rig {
 	t.Helper()
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
-	probe, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0]})
-	if err := probe.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{})
 	r := newRig(t, Config{Worktree: "on", AfterHook: "after"})
 	r.w.Runner.Config.Executor = executor.Confined
 	gitInit(t, r.dir)
