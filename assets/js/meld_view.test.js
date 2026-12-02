@@ -180,9 +180,48 @@ test("installed: the Lock button locks, and Enter opens from the keyboard", asyn
   listeners["doc:keydown"]({key: "a", target: el, preventDefault: () => assert.fail("not a key that opens")})
 })
 
+for (const [how, fire] of [
+  ["a click", (listeners, el) => listeners["doc:click"]({target: el, preventDefault() {}})],
+  ["Enter", (listeners, el) => listeners["doc:keydown"]({key: "Enter", target: el, preventDefault() {}})],
+]) {
+  test(`installed: ${how} whose unlock throws logs it and leaves the block locked, to try again`, async () => {
+    const {doc, win, listeners} = fakePage()
+    const el = lockedBlock(doc)
+    const boom = new TypeError("the dialog has no passphrase field")
+    let prompts = 0
+    installMeld(win, {prompt: () => (prompts++, Promise.reject(boom)), setTimer: () => 1, clearTimer: () => {}})
+    const logged = []
+    const unhandled = []
+    const onUnhandled = reason => unhandled.push(reason)
+    const realError = console.error
+    console.error = (...args) => logged.push(args)
+    process.on("unhandledRejection", onUnhandled)
+    try {
+      fire(listeners, el)
+      await new Promise(r => setTimeout(r, 50))
+      assert.deepEqual(logged, [["meld: couldn't open the block", boom]])
+      assert.deepEqual(unhandled, [])
+      assert.equal(el.hidden, false)
+      assert.equal(el.dataset.meldBusy, undefined)
+      assert.equal(doc.querySelectorAll("[data-meld-open]").length, 0)
+      fire(listeners, el)
+      await new Promise(r => setTimeout(r, 50))
+      assert.equal(prompts, 2, "the block can be opened again")
+      assert.equal(logged.length, 2)
+    } finally {
+      console.error = realError
+      process.off("unhandledRejection", onUnhandled)
+    }
+  })
+}
+
+// The one console call is the failed-unlock report: a fixed message and the
+// error, never a passphrase or plaintext.
+const UNLOCK_FAILED_LOG = `err => console.error("meld: couldn't open the block", err)`
+
 test("nothing in the view can send, store or log what it decrypts", () => {
   for (const file of ["./meld_view.js", "./meld.js"]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "")
+    const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(UNLOCK_FAILED_LOG, "")
     for (const leak of ["pushEvent", "fetch(", "XMLHttpRequest", "localStorage", "sessionStorage", "indexedDB", "console.", "sendBeacon", "WebSocket"]) {
       assert.ok(!source.includes(leak), `${file} mentions ${leak}`)
     }
