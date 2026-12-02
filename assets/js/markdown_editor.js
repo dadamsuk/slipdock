@@ -77,7 +77,9 @@ function keyEvent(key) {
 function openLink(url) {
   try {
     window.open(url, "_blank", "noopener,noreferrer")
-  } catch (_e) {}
+  } catch (e) {
+    console.error("markdown editor: could not open the link", url, e)
+  }
 }
 
 export const MarkdownEditor = {
@@ -159,7 +161,9 @@ export const MarkdownEditor = {
   selected(range) {
     try {
       this.textarea.setSelectionRange(range.from, range.to, range.head < range.anchor ? "backward" : "forward")
-    } catch (_e) {}
+    } catch (_e) {
+      // A detached or hidden textarea refuses a selection; the caret just stays put.
+    }
   },
 
   // The textarea changed under the editor; take its text and caret.

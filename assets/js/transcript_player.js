@@ -567,7 +567,9 @@ export const TranscriptPlayer = {
     try {
       const response = await fetch(this.src, {headers: {Range: "bytes=0-0"}, credentials: "same-origin"})
       if (!response.ok) reason = (await response.json()).reason
-    } catch (_e) {}
+    } catch (_e) {
+      // No reason to be had (offline, or not JSON): showProblem falls back to the general message.
+    }
     this.showProblem(reason)
   },
 

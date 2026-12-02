@@ -142,7 +142,9 @@ export function parseNote(json) {
     if (data && typeof data.encodedData === "string" && (data.version === "1.0" || data.version === "2.0")) {
       return {version: data.version, hint: data.hint || "", encodedData: data.encodedData}
     }
-  } catch (_e) {}
+  } catch (_e) {
+    // Not JSON is not a Meld note: the null below says so to the caller.
+  }
   return null
 }
 
