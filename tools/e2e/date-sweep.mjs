@@ -2,15 +2,16 @@
 //
 //   node tools/e2e/date-sweep.mjs <login-url> <base-url> <board> <loose-card> <table-card>
 import { createRequire } from 'node:module'
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 const require = createRequire(import.meta.url)
 const { chromium } = require(require.resolve('playwright-core', { paths: (process.env.NODE_PATH||'').split(':') }))
 const [loginUrl, base, board, loose, row] = process.argv.slice(2)
 const shots = process.env.SHOTS
 const failures = []
 const check = (ok, what) => { if (!ok) failures.push(what); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`) }
-// What the database has: psql on the e2e database (lib.sh's DATABASE_URL).
-const due = (id) => execSync(`psql "${process.env.DATABASE_URL}" -tAc "select coalesce(due_date::text, '') from cards where id = ${Number(id)}"`, { encoding: 'utf8' }).trim()
+// What the database has: psql on the e2e database (lib.sh's DATABASE_URL),
+// its arguments passed as a list rather than through a shell.
+const due = (id) => execFileSync('psql', [process.env.DATABASE_URL, '-tAc', `select coalesce(due_date::text, '') from cards where id = ${Number(id)}`], { encoding: 'utf8' }).trim()
 const settle = async (page, id, want) => {
   for (let i = 0; i < 40; i++) { if (due(id) === want) return true; await page.waitForTimeout(250) }
   return false

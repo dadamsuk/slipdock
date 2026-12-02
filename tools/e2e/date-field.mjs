@@ -2,15 +2,16 @@
 //
 //   node tools/e2e/date-field.mjs <login-url> <base-url> <board> <card>
 import { createRequire } from 'node:module'
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 const require = createRequire(import.meta.url)
 const { chromium } = require(require.resolve('playwright-core', { paths: (process.env.NODE_PATH||'').split(':') }))
 const [loginUrl, base, board, card] = process.argv.slice(2)
 const shots = process.env.SHOTS
 const failures = []
 const check = (ok, what) => { if (!ok) failures.push(what); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`) }
-// What the database has: psql on the e2e database (lib.sh's DATABASE_URL).
-const stored = () => execSync(`psql "${process.env.DATABASE_URL}" -tAc "select coalesce(due_date::text, '') from cards where id = ${Number(card)}"`, { encoding: 'utf8' }).trim()
+// What the database has: psql on the e2e database (lib.sh's DATABASE_URL),
+// its arguments passed as a list rather than through a shell.
+const stored = () => execFileSync('psql', [process.env.DATABASE_URL, '-tAc', `select coalesce(due_date::text, '') from cards where id = ${Number(card)}`], { encoding: 'utf8' }).trim()
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] })
 
 const signIn = async (page) => {
