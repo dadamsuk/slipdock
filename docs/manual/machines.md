@@ -59,7 +59,7 @@ HTTPS. Nothing can do better than that for a first download. From then on
 it is better: the daemon checks every update against the key built into
 it, whichever host serves the update.
 
-To build it yourself instead, with Go 1.24 or newer (a build of your own
+To build it yourself instead, with Go 1.26.11 or newer (a build of your own
 has no release key, so it never updates itself):
 
 ```sh
