@@ -5,6 +5,7 @@ import {test} from "node:test"
 import assert from "node:assert/strict"
 import {DateField, canShowPicker, clear, formatShort, keyAction, openPicker, sync} from "./date_field.js"
 import {MONTHS, localDay, short} from "./relative_time.js"
+import {eventTarget} from "../../test/support/fixtures/browser_fakes.mjs"
 
 function attrs() {
   const a = {}
@@ -17,20 +18,10 @@ function attrs() {
   }
 }
 
-function target() {
-  const listeners = {}
-  return {
-    listeners,
-    addEventListener: (t, f) => { (listeners[t] ||= []).push(f) },
-    removeEventListener: (t, f) => { listeners[t] = (listeners[t] || []).filter(g => g !== f) },
-    dispatchEvent(e) { (listeners[e.type] || []).forEach(f => f(e)); return true },
-  }
-}
-
 function field({value = "", picker = true, throws = false, disabled = false, placeholder, zone} = {}) {
   const events = []
   const input = {
-    ...target(),
+    ...eventTarget(),
     type: "date",
     value,
     disabled,
@@ -45,10 +36,10 @@ function field({value = "", picker = true, throws = false, disabled = false, pla
 
   const text = {textContent: ""}
   const clearBtn = {hidden: false, closest: s => (s === "[data-role=date-clear]" ? clearBtn : null)}
-  const display = {...target(), focused: 0, focus() { this.focused++ }, closest: () => null}
+  const display = {...eventTarget(), focused: 0, focus() { this.focused++ }, closest: () => null}
   const el = {
     ...attrs(),
-    ...target(),
+    ...eventTarget(),
     dataset: {...(placeholder ? {placeholder} : {}), ...(zone ? {zone} : {})},
     querySelector(sel) {
       return {

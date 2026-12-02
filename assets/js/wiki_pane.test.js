@@ -9,27 +9,10 @@ import {
   WIDTH_KEY, COLLAPSED_KEY, DEFAULT_WIDTH, MIN_WIDTH, MAX_WIDTH, STEP,
   EditorPrefs, PREVIEW_KEY, savedPreview, savePreview,
 } from "./wiki_pane.js"
-
-function storage(initial = {}) {
-  const items = {...initial}
-  return {
-    items,
-    getItem: k => (k in items ? items[k] : null),
-    setItem: (k, v) => { items[k] = String(v) },
-    removeItem: k => { delete items[k] },
-  }
-}
-
-// A storage that refuses everything, as a locked-down browser's does.
-const brokenStorage = {
-  getItem() { throw new Error("denied") },
-  setItem() { throw new Error("denied") },
-  removeItem() { throw new Error("denied") },
-}
+import {fakeStorage, fakeStyle, refusingStorage, whileStorageBlocked} from "../../test/support/fixtures/browser_fakes.mjs"
 
 function element() {
   const attrs = {}
-  const props = {}
   const listeners = {}
   return {
     attrs, listeners, dataset: {},
@@ -37,12 +20,7 @@ function element() {
     setAttribute: (k, v) => { attrs[k] = String(v) },
     removeAttribute: k => { delete attrs[k] },
     hasAttribute: k => k in attrs,
-    style: {
-      props,
-      setProperty: (k, v) => { props[k] = v },
-      removeProperty: k => { delete props[k] },
-      getPropertyValue: k => props[k] || "",
-    },
+    style: fakeStyle(),
     addEventListener: (t, fn) => { listeners[t] = fn },
     removeEventListener: t => { delete listeners[t] },
     fire(t, e = {}) { listeners[t]({preventDefault() { this.prevented = true }, ...e}) },
@@ -51,7 +29,7 @@ function element() {
 
 function mount(hookDef, extra = {}) {
   const hook = Object.create(hookDef)
-  Object.assign(hook, {el: element(), root: element(), storage: storage()}, extra)
+  Object.assign(hook, {el: element(), root: element(), storage: fakeStorage()}, extra)
   hook.mounted()
   return hook
 }
@@ -66,7 +44,7 @@ test("widths are clamped, rounded, and nonsense falls back to the default", () =
 
 test("restorePane puts back a saved width and fold, and saves nothing itself", () => {
   const root = element()
-  const store = storage({[WIDTH_KEY]: "9999", [COLLAPSED_KEY]: "1"})
+  const store = fakeStorage({[WIDTH_KEY]: "9999", [COLLAPSED_KEY]: "1"})
   restorePane(root, store)
   assert.equal(root.style.props["--wiki-tree-width"], `${MAX_WIDTH}px`)
   assert.equal(root.attrs["data-wiki-tree"], "collapsed")
@@ -74,18 +52,18 @@ test("restorePane puts back a saved width and fold, and saves nothing itself", (
 })
 
 test("restorePane with nothing saved, or storage refused, leaves the pane alone", () => {
-  for (const store of [storage(), brokenStorage]) {
+  for (const store of [fakeStorage(), refusingStorage]) {
     const root = element()
     restorePane(root, store)
     assert.deepEqual(root.style.props, {})
     assert.equal(root.getAttribute("data-wiki-tree"), null)
   }
-  assert.equal(savedWidth(brokenStorage), null)
+  assert.equal(savedWidth(refusingStorage), null)
 })
 
 test("setting and resetting width and fold write through to storage", () => {
   const root = element()
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(setWidth(root, store, 320), 320)
   assert.equal(store.items[WIDTH_KEY], "320")
   assert.equal(resetWidth(root, store), DEFAULT_WIDTH)
@@ -101,9 +79,9 @@ test("setting and resetting width and fold write through to storage", () => {
 
 test("a storage that throws still lets the pane change for this visit", () => {
   const root = element()
-  assert.equal(setWidth(root, brokenStorage, 400), 400)
+  assert.equal(setWidth(root, refusingStorage, 400), 400)
   assert.equal(root.style.props["--wiki-tree-width"], "400px")
-  setCollapsed(root, brokenStorage, true)
+  setCollapsed(root, refusingStorage, true)
   assert.equal(root.attrs["data-wiki-tree"], "collapsed")
 })
 
@@ -216,34 +194,34 @@ function viewHook(store) {
 }
 
 test("the Recent view chosen last time is asked for again on mount", () => {
-  const hook = viewHook(storage({[VIEW_KEY]: "recent"}))
+  const hook = viewHook(fakeStorage({[VIEW_KEY]: "recent"}))
   assert.deepEqual(hook.pushed, [["tree_view", {view: "recent"}]])
 })
 
 test("with nothing saved, or storage refused, the tree stays and nothing is asked", () => {
-  for (const store of [storage(), storage({[VIEW_KEY]: "nonsense"}), brokenStorage]) {
+  for (const store of [fakeStorage(), fakeStorage({[VIEW_KEY]: "nonsense"}), refusingStorage]) {
     assert.deepEqual(viewHook(store).pushed, [])
   }
 })
 
 test("the server's word on the view is what is kept, and the tree is kept as nothing", () => {
-  const store = storage()
+  const store = fakeStorage()
   const hook = viewHook(store)
   hook.handlers["wiki-tree:view"]({view: "recent"})
   assert.equal(store.items[VIEW_KEY], "recent")
   hook.handlers["wiki-tree:view"]({view: "tree"})
   assert.equal(store.items[VIEW_KEY], undefined)
   // A storage that throws loses the choice, not the page.
-  viewHook(brokenStorage).handlers["wiki-tree:view"]({view: "recent"})
+  viewHook(refusingStorage).handlers["wiki-tree:view"]({view: "recent"})
 })
 
 // #748: the page in a column, or across the whole width.
 test("restorePane puts back a saved full width, and only that", () => {
   const root = element()
-  restorePane(root, storage({[FULL_WIDTH_KEY]: "1"}))
+  restorePane(root, fakeStorage({[FULL_WIDTH_KEY]: "1"}))
   assert.equal(root.attrs["data-wiki-width"], "full")
 
-  for (const store of [storage({[FULL_WIDTH_KEY]: "yes"}), storage(), brokenStorage]) {
+  for (const store of [fakeStorage({[FULL_WIDTH_KEY]: "yes"}), fakeStorage(), refusingStorage]) {
     const plain = element()
     restorePane(plain, store)
     assert.equal(plain.getAttribute("data-wiki-width"), null)
@@ -252,7 +230,7 @@ test("restorePane puts back a saved full width, and only that", () => {
 
 test("setting full width writes through to storage, and a broken one still works", () => {
   const root = element()
-  const store = storage()
+  const store = fakeStorage()
   setFullWidth(root, store, true)
   assert.equal(isFullWidth(root), true)
   assert.equal(store.items[FULL_WIDTH_KEY], "1")
@@ -261,7 +239,7 @@ test("setting full width writes through to storage, and a broken one still works
   assert.equal(store.items[FULL_WIDTH_KEY], undefined)
 
   const other = element()
-  assert.equal(setFullWidth(other, brokenStorage, true), true)
+  assert.equal(setFullWidth(other, refusingStorage, true), true)
   assert.equal(other.attrs["data-wiki-width"], "full")
 })
 
@@ -366,40 +344,40 @@ function prefsHook(store) {
 }
 
 test("the preview is off unless this browser turned it on", () => {
-  assert.equal(savedPreview(storage()), false)
-  assert.equal(savedPreview(storage({[PREVIEW_KEY]: "on"})), true)
+  assert.equal(savedPreview(fakeStorage()), false)
+  assert.equal(savedPreview(fakeStorage({[PREVIEW_KEY]: "on"})), true)
   // "off" was what the old default-on editor kept: still off.
-  assert.equal(savedPreview(storage({[PREVIEW_KEY]: "off"})), false)
-  assert.equal(savedPreview(storage({[PREVIEW_KEY]: "yes"})), false)
-  assert.equal(savedPreview(brokenStorage), false)
+  assert.equal(savedPreview(fakeStorage({[PREVIEW_KEY]: "off"})), false)
+  assert.equal(savedPreview(fakeStorage({[PREVIEW_KEY]: "yes"})), false)
+  assert.equal(savedPreview(refusingStorage), false)
 })
 
 test("turning it on keeps 'on'; turning it off forgets", () => {
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(savePreview(store, true), true)
   assert.equal(store.items[PREVIEW_KEY], "on")
   assert.equal(savePreview(store, false), false)
   assert.ok(!(PREVIEW_KEY in store.items))
   // A storage that refuses still answers with the choice.
-  assert.equal(savePreview(brokenStorage, true), true)
+  assert.equal(savePreview(refusingStorage, true), true)
 })
 
 test("the hook asks for the preview only where the browser kept it on", () => {
-  const off = prefsHook(storage())
+  const off = prefsHook(fakeStorage())
   off.mounted()
   assert.deepEqual(off.pushed, [])
 
-  const old = prefsHook(storage({[PREVIEW_KEY]: "off"}))
+  const old = prefsHook(fakeStorage({[PREVIEW_KEY]: "off"}))
   old.mounted()
   assert.deepEqual(old.pushed, [])
 
-  const on = prefsHook(storage({[PREVIEW_KEY]: "on"}))
+  const on = prefsHook(fakeStorage({[PREVIEW_KEY]: "on"}))
   on.mounted()
   assert.deepEqual(on.pushed, [["restore_preview", {on: true}]])
 })
 
 test("the hook keeps each choice the server reports back", () => {
-  const store = storage()
+  const store = fakeStorage()
   const hook = prefsHook(store)
   hook.mounted()
   hook.handlers["wiki-editor:preview"]({on: true})
@@ -409,9 +387,7 @@ test("the hook keeps each choice the server reports back", () => {
 })
 
 test("where reading localStorage itself throws, the hooks still mount and work for the visit", () => {
-  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
-  Object.defineProperty(globalThis, "localStorage", {configurable: true, get() { throw new Error("SecurityError") }})
-  try {
+  whileStorageBlocked(() => {
     const fold = mount(WikiTreeCollapse, {storage: undefined})
     fold.el.fire("click")
     assert.equal(fold.root.attrs["data-wiki-tree"], "collapsed")
@@ -428,8 +404,5 @@ test("where reading localStorage itself throws, the hooks still mount and work f
     const root = element()
     assert.doesNotThrow(() => restorePane(root))
     assert.equal(root.attrs["data-wiki-tree"], undefined)
-  } finally {
-    if (before) Object.defineProperty(globalThis, "localStorage", before)
-    else delete globalThis.localStorage
-  }
+  })
 })

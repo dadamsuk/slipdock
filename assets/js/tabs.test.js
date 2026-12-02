@@ -4,18 +4,13 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
 import {Tabs, moveTo, nextIndex, tabsOf} from "./tabs.js"
+import {eventTarget} from "../../test/support/fixtures/browser_fakes.mjs"
 
 // A tablist of `n` tabs, the first in the Tab order, plus (optionally) a
 // nested bar's tab that must not count.
 function bar(n, {nested = false} = {}) {
   const log = []
-  const listeners = {}
-  const list = {
-    role: "tablist",
-    addEventListener: (t, f) => { (listeners[t] ||= []).push(f) },
-    removeEventListener: (t, f) => { listeners[t] = (listeners[t] || []).filter(g => g !== f) },
-    listeners,
-  }
+  const list = {role: "tablist", ...eventTarget()}
   const tab = (i, owner) => {
     const a = {tabindex: i === 0 ? "0" : "-1"}
     const t = {

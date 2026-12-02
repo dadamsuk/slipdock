@@ -3,13 +3,9 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
 import {DRAG_START, MARGIN, STORE_KEY, isDrag, settle, clampTop, placement, save, load, DockDrag} from "./dock_drag.js"
+import {fakeStorage, whileStorageBlocked} from "../../test/support/fixtures/browser_fakes.mjs"
 
 const phone = {width: 390, height: 844}
-
-function storage(initial = {}) {
-  const data = {...initial}
-  return {data, getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v) }}
-}
 
 test("a small wobble is a tap, a longer move is a drag", () => {
   assert.equal(isDrag(3, 4), false)
@@ -63,36 +59,25 @@ test("the Menu gets the room on the side it opens, and never less than none", ()
 })
 
 test("remembers the position as a fraction of the height, so a turned phone keeps it", () => {
-  const s = storage()
+  const s = fakeStorage()
   save(s, {side: "right", top: 422}, phone)
-  assert.deepEqual(JSON.parse(s.data[STORE_KEY]), {side: "right", y: 0.5})
+  assert.deepEqual(JSON.parse(s.items[STORE_KEY]), {side: "right", y: 0.5})
 
   assert.deepEqual(load(s, phone), {side: "right", top: 422})
   assert.deepEqual(load(s, {width: 844, height: 390}), {side: "right", top: 195})
 })
 
 test("nothing saved, or something unreadable, means the default corner", () => {
-  assert.equal(load(storage(), phone), null)
-  assert.equal(load(storage({[STORE_KEY]: "not json"}), phone), null)
-  assert.equal(load(storage({[STORE_KEY]: JSON.stringify({side: "middle", y: 0.5})}), phone), null)
-  assert.equal(load(storage({[STORE_KEY]: JSON.stringify({side: "left", y: "half"})}), phone), null)
+  assert.equal(load(fakeStorage(), phone), null)
+  assert.equal(load(fakeStorage({[STORE_KEY]: "not json"}), phone), null)
+  assert.equal(load(fakeStorage({[STORE_KEY]: JSON.stringify({side: "middle", y: 0.5})}), phone), null)
+  assert.equal(load(fakeStorage({[STORE_KEY]: JSON.stringify({side: "left", y: "half"})}), phone), null)
   assert.equal(load({getItem: () => { throw new Error("denied") }}, phone), null)
 })
 
 test("storage that refuses a write is not an error", () => {
   assert.doesNotThrow(() => save({setItem: () => { throw new Error("quota") }}, {side: "left", top: 1}, phone))
 })
-
-// Where storage is blocked, reading the `localStorage` property itself throws
-// (#2882): runs `fn` with such a getter in place.
-function whileStorageBlocked(fn) {
-  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
-  Object.defineProperty(globalThis, "localStorage", {configurable: true, get() { throw new Error("SecurityError") }})
-  try { return fn() } finally {
-    if (before) Object.defineProperty(globalThis, "localStorage", before)
-    else delete globalThis.localStorage
-  }
-}
 
 test("where reading localStorage throws, nothing is loaded and saving doesn't throw", () => {
   whileStorageBlocked(() => {

@@ -2,21 +2,19 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
 import {ColumnResize, MAX_WIDTH, MIN_WIDTH, STEP, clampWidth, dragWidth} from "./column_resize.js"
+import {fakeStyle} from "../../test/support/fixtures/browser_fakes.mjs"
 
 // Just enough of an element: listeners, attributes, a style, a rect.
 function fakeEl({dataset = {}, width = 0} = {}) {
   const listeners = {}
   const attrs = {}
-  const props = {}
+  const style = fakeStyle()
   return {
     dataset,
     listeners,
     attrs,
-    props,
-    style: {
-      setProperty: (k, v) => { props[k] = v },
-      removeProperty: k => { delete props[k] },
-    },
+    props: style.props,
+    style,
     addEventListener: (type, fn) => { listeners[type] = fn },
     removeEventListener: type => { delete listeners[type] },
     setAttribute: (k, v) => { attrs[k] = v },

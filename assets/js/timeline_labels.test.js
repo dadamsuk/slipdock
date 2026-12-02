@@ -8,38 +8,17 @@ import {
   TimelineLabelResize, linkPath,
   LABEL_WIDTH_KEY, DEFAULT_LABEL_WIDTH, MIN_LABEL_WIDTH, MAX_LABEL_WIDTH, LABEL_STEP,
 } from "./timeline_labels.js"
-
-function storage(initial = {}) {
-  const items = {...initial}
-  return {
-    items,
-    getItem: k => (k in items ? items[k] : null),
-    setItem: (k, v) => { items[k] = String(v) },
-    removeItem: k => { delete items[k] },
-  }
-}
-
-const brokenStorage = {
-  getItem() { throw new Error("denied") },
-  setItem() { throw new Error("denied") },
-  removeItem() { throw new Error("denied") },
-}
+import {fakeStorage, fakeStyle, refusingStorage, whileStorageBlocked} from "../../test/support/fixtures/browser_fakes.mjs"
 
 function element() {
   const attrs = {}
-  const props = {}
   const listeners = {}
   return {
     attrs, listeners,
     getAttribute: k => (k in attrs ? attrs[k] : null),
     setAttribute: (k, v) => { attrs[k] = String(v) },
     removeAttribute: k => { delete attrs[k] },
-    style: {
-      props,
-      setProperty: (k, v) => { props[k] = v },
-      removeProperty: k => { delete props[k] },
-      getPropertyValue: k => props[k] || "",
-    },
+    style: fakeStyle(),
     addEventListener: (t, fn) => { listeners[t] = fn },
     removeEventListener: t => { delete listeners[t] },
     fire(t, e = {}) {
@@ -56,7 +35,7 @@ function element() {
 function mount(extra = {}) {
   const hook = Object.create(TimelineLabelResize)
   let redraws = 0
-  Object.assign(hook, {el: element(), root: element(), storage: storage(), redraw: () => redraws++}, extra)
+  Object.assign(hook, {el: element(), root: element(), storage: fakeStorage(), redraw: () => redraws++}, extra)
   hook.mounted()
   hook.redraws = () => redraws
   return hook
@@ -72,14 +51,14 @@ test("widths are clamped, rounded, and nonsense falls back to the default", () =
 
 test("restoreLabelWidth puts back a saved width, clamped, and saves nothing itself", () => {
   const root = element()
-  const store = storage({[LABEL_WIDTH_KEY]: "9999"})
+  const store = fakeStorage({[LABEL_WIDTH_KEY]: "9999"})
   restoreLabelWidth(root, store)
   assert.equal(root.style.props["--tl-label-width"], `${MAX_LABEL_WIDTH}px`)
   assert.equal(store.items[LABEL_WIDTH_KEY], "9999")
 })
 
 test("with nothing saved, or storage refused, the column keeps its default", () => {
-  for (const store of [storage(), brokenStorage]) {
+  for (const store of [fakeStorage(), refusingStorage]) {
     const root = element()
     restoreLabelWidth(root, store)
     assert.deepEqual(root.style.props, {})
@@ -89,7 +68,7 @@ test("with nothing saved, or storage refused, the column keeps its default", () 
 
 test("setting and resetting write through to storage; a refusing one still sets it", () => {
   const root = element()
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(setLabelWidth(root, store, 320), 320)
   assert.equal(store.items[LABEL_WIDTH_KEY], "320")
   assert.equal(labelWidth(root), 320)
@@ -97,9 +76,9 @@ test("setting and resetting write through to storage; a refusing one still sets 
   assert.equal(root.style.props["--tl-label-width"], undefined)
   assert.equal(store.items[LABEL_WIDTH_KEY], undefined)
 
-  assert.equal(setLabelWidth(root, brokenStorage, 400), 400)
+  assert.equal(setLabelWidth(root, refusingStorage, 400), 400)
   assert.equal(root.style.props["--tl-label-width"], "400px")
-  assert.equal(resetLabelWidth(root, brokenStorage), DEFAULT_LABEL_WIDTH)
+  assert.equal(resetLabelWidth(root, refusingStorage), DEFAULT_LABEL_WIDTH)
 })
 
 test("dragging the handle widens the column live and saves it on release", () => {
@@ -214,17 +193,12 @@ test("a sliver of a bar is left from its middle, not past its far edge", () => {
 })
 
 test("where reading localStorage itself throws, the handle still mounts and works for the visit", () => {
-  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
-  Object.defineProperty(globalThis, "localStorage", {configurable: true, get() { throw new Error("SecurityError") }})
-  try {
+  whileStorageBlocked(() => {
     const hook = mount({storage: undefined})
     hook.el.fire("keydown", {key: "ArrowRight"})
     assert.equal(labelWidth(hook.root), DEFAULT_LABEL_WIDTH + LABEL_STEP)
     const root = element()
     assert.doesNotThrow(() => restoreLabelWidth(root))
     assert.equal(labelWidth(root), DEFAULT_LABEL_WIDTH)
-  } finally {
-    if (before) Object.defineProperty(globalThis, "localStorage", before)
-    else delete globalThis.localStorage
-  }
+  })
 })
