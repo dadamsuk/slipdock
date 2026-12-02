@@ -622,354 +622,451 @@ defmodule SlipdockWeb.ConfigLive.Index do
         whichever way you set this.
       </p>
 
-      <.form for={@form} id="admin-settings-form" phx-submit="save-settings" class="mt-4 space-y-5">
-        <label
-          :for={mode <- Instance.signup_modes()}
-          class="flex cursor-pointer gap-3 rounded-xl p-3 ring-1 ring-base-content/10 hover:bg-base-200 has-[:checked]:bg-primary/5 has-[:checked]:ring-primary"
-        >
-          <input
-            type="radio"
-            name="settings[signup_mode]"
-            value={mode}
-            checked={@settings.signup_mode == mode}
-            class="radio mt-0.5"
-          />
-          <span class="min-w-0">
-            <span class="block text-sm font-medium">{mode_label(mode)}</span>
-            <span class="block text-xs text-base-content/60">{mode_detail(mode)}</span>
+      <.registration_form form={@form} settings={@settings} />
+
+      <.terms_section form={@form} settings={@settings} />
+
+      <.analytics_section form={@form} settings={@settings} />
+
+      <.external_images_section form={@form} settings={@settings} />
+
+      <.ai_system_section
+        form={@form}
+        settings={@settings}
+        ai_source={@ai_source}
+        ai_candidates={@ai_candidates}
+      />
+
+      <.allowlist_section
+        :if={@settings.signup_mode == :allowlist}
+        allowlist={@allowlist}
+        allow_form={@allow_form}
+      />
+    </section>
+
+    <.transcription_section
+      transcription_form={@transcription_form}
+      settings={@settings}
+      transcription_check={@transcription_check}
+    />
+    """
+  end
+
+  # The registration form: signup mode, allowances and limits, directory.
+  attr :form, :any, required: true
+  attr :settings, :any, required: true
+
+  defp registration_form(assigns) do
+    ~H"""
+    <.form for={@form} id="admin-settings-form" phx-submit="save-settings" class="mt-4 space-y-5">
+      <label
+        :for={mode <- Instance.signup_modes()}
+        class="flex cursor-pointer gap-3 rounded-xl p-3 ring-1 ring-base-content/10 hover:bg-base-200 has-[:checked]:bg-primary/5 has-[:checked]:ring-primary"
+      >
+        <input
+          type="radio"
+          name="settings[signup_mode]"
+          value={mode}
+          checked={@settings.signup_mode == mode}
+          class="radio mt-0.5"
+        />
+        <span class="min-w-0">
+          <span class="block text-sm font-medium">{mode_label(mode)}</span>
+          <span class="block text-xs text-base-content/60">{mode_detail(mode)}</span>
+        </span>
+      </label>
+
+      <.input
+        field={@form[:free_card_limit]}
+        type="number"
+        label="Items allowed per free account"
+        value={@settings.free_card_limit}
+        placeholder="No limit"
+      />
+      <p class="-mt-3 text-xs text-base-content/60">
+        Cards, wiki pages and uploaded files together, on the boards they own.
+        Blank for no limit, which is what a server you run for yourself wants.
+        Accounts with a paid-up date, and admins, are not counted against this.
+      </p>
+
+      <.limit_control
+        form={@form}
+        settings={@settings}
+        switch={:trial_enabled}
+        number={:trial_days}
+        label="Free accounts expire"
+        unit="days after they are made"
+        hint="A free trial. It stands alongside the limits below rather than inside
+              them: an account can have no card limit at all and still run out of
+              trial. Nothing is deleted and nothing is locked — an expired account
+              can read and edit everything it has, but cannot add anything new.
+              Set a paid-up date on a person in Users to take them off the clock."
+      />
+
+      <.everybody_limits form={@form} settings={@settings} />
+
+      <.user_directory_choice settings={@settings} />
+
+      <label class="flex cursor-pointer items-start gap-3 text-sm">
+        <input type="hidden" name="settings[invites_create_accounts]" value="false" />
+        <input
+          type="checkbox"
+          name="settings[invites_create_accounts]"
+          value="true"
+          checked={@settings.invites_create_accounts}
+          class="checkbox mt-0.5"
+        />
+        <span>
+          <span class="block font-medium">Sharing with a stranger gives them an account</span>
+          <span class="block text-xs text-base-content/60">
+            Off, you can only share with people who already have one. On, anybody you share
+            a card with can use this server — subject to the card limit above.
           </span>
-        </label>
+        </span>
+      </label>
 
+      <button type="submit" class="btn btn-primary btn-sm">Save</button>
+    </.form>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :settings, :any, required: true
+
+  defp everybody_limits(assigns) do
+    ~H"""
+    <fieldset class="space-y-4 rounded-xl p-4 ring-1 ring-base-content/10">
+      <legend class="px-1 text-sm font-medium">Limits for everybody</legend>
+      <p class="text-xs text-base-content/60">
+        These apply to every account on this server, free or paid, admin or not,
+        however this server is run. They are not a way to sell anything — they are
+        the ceiling that stops one runaway import filling the disk. Turn any of
+        them off if you would rather have no ceiling at all.
+      </p>
+
+      <.limit_control
+        form={@form}
+        settings={@settings}
+        switch={:board_limit_enabled}
+        number={:board_limit}
+        label="Boards one person may own"
+        unit="boards"
+        hint="Sub-boards — the ones behind subcards — do not count."
+      />
+
+      <.limit_control
+        form={@form}
+        settings={@settings}
+        switch={:item_limit_enabled}
+        number={:item_limit}
+        label="Items on one person's boards"
+        unit="cards, pages and files"
+        hint="Counted the same way as the free allowance above. Where both apply,
+              the lower one wins."
+      />
+
+      <.limit_control
+        form={@form}
+        settings={@settings}
+        switch={:storage_limit_enabled}
+        number={:storage_limit_mb}
+        label="Files on one person's boards"
+        unit="MB"
+        hint="The sum of every attachment behind their boards. 10240 is 10 GB."
+      />
+    </fieldset>
+    """
+  end
+
+  attr :settings, :any, required: true
+
+  defp user_directory_choice(assigns) do
+    ~H"""
+    <fieldset class="space-y-2">
+      <legend class="text-sm font-medium">Who people can see</legend>
+      <label class="flex cursor-pointer items-start gap-3 text-sm">
+        <input
+          type="radio"
+          name="settings[user_directory]"
+          value="instance"
+          checked={@settings.user_directory == :instance}
+          class="radio mt-0.5"
+        />
+        <span>
+          <span class="block font-medium">Everyone on this server</span>
+          <span class="block text-xs text-base-content/60">
+            Right for one person or a team who all work together.
+          </span>
+        </span>
+      </label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm">
+        <input
+          type="radio"
+          name="settings[user_directory]"
+          value="shared_only"
+          checked={@settings.user_directory == :shared_only}
+          class="radio mt-0.5"
+        />
+        <span>
+          <span class="block font-medium">Only people they share something with</span>
+          <span class="block text-xs text-base-content/60">
+            Right when strangers share this server. Changing to this hides people from
+            each other who can see each other today.
+          </span>
+        </span>
+      </label>
+    </fieldset>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :settings, :any, required: true
+
+  defp terms_section(assigns) do
+    ~H"""
+    <div class="mt-6 border-t border-base-content/10 pt-6">
+      <h3 class="font-medium">Terms and privacy</h3>
+      <p class="mt-1 text-xs text-base-content/60">
+        For a server other people use. Fill in a link and a version and the sign-in page says
+        that signing in means agreeing to them, linking to both; each sign-in records the
+        version in force. Leave them empty — as a server only you use should — and none of
+        this appears anywhere.
+      </p>
+
+      <.form for={@form} id="terms-form" phx-submit="save-settings" class="mt-3 space-y-3">
+        <input type="hidden" name="settings[signup_mode]" value={@settings.signup_mode} />
         <.input
-          field={@form[:free_card_limit]}
-          type="number"
-          label="Items allowed per free account"
-          value={@settings.free_card_limit}
-          placeholder="No limit"
+          field={@form[:terms_url]}
+          type="url"
+          label="Terms of service"
+          value={@settings.terms_url}
+          placeholder="https://example.com/terms"
         />
-        <p class="-mt-3 text-xs text-base-content/60">
-          Cards, wiki pages and uploaded files together, on the boards they own.
-          Blank for no limit, which is what a server you run for yourself wants.
-          Accounts with a paid-up date, and admins, are not counted against this.
+        <.input
+          field={@form[:privacy_url]}
+          type="url"
+          label="Privacy notice"
+          value={@settings.privacy_url}
+          placeholder="https://example.com/privacy"
+        />
+        <.input
+          field={@form[:terms_version]}
+          type="text"
+          label="Version"
+          value={@settings.terms_version}
+          placeholder="2026-10-02"
+        />
+        <p class="text-xs text-base-content/60">
+          Writing the terms themselves is your job, not Slipdock's. One thing they should
+          say: card and page text is sent to OpenRouter when anybody uses the AI features.
         </p>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </.form>
+    </div>
+    """
+  end
 
-        <.limit_control
-          form={@form}
-          settings={@settings}
-          switch={:trial_enabled}
-          number={:trial_days}
-          label="Free accounts expire"
-          unit="days after they are made"
-          hint="A free trial. It stands alongside the limits below rather than inside
-                them: an account can have no card limit at all and still run out of
-                trial. Nothing is deleted and nothing is locked — an expired account
-                can read and edit everything it has, but cannot add anything new.
-                Set a paid-up date on a person in Users to take them off the clock."
+  attr :form, :any, required: true
+  attr :settings, :any, required: true
+
+  defp analytics_section(assigns) do
+    ~H"""
+    <div class="mt-6 border-t border-base-content/10 pt-6">
+      <h3 class="font-medium">Product analytics and error tracking</h3>
+      <p class="mt-1 text-xs text-base-content/60">
+        Fill in a PostHog project key and a host, and every page sends pageviews, clicks and
+        its uncaught errors to PostHog, and the server sends its own errors and crashes to
+        PostHog's Error Tracking. Leave either empty and nothing about PostHog is loaded at
+        all — no script, no requests.
+      </p>
+
+      <.form for={@form} id="analytics-form" phx-submit="save-settings" class="mt-3 space-y-3">
+        <input type="hidden" name="settings[signup_mode]" value={@settings.signup_mode} />
+        <.input
+          field={@form[:posthog_key]}
+          type="text"
+          label="PostHog project key"
+          value={@settings.posthog_key}
+          placeholder="phc_..."
+          autocomplete="off"
         />
-
-        <fieldset class="space-y-4 rounded-xl p-4 ring-1 ring-base-content/10">
-          <legend class="px-1 text-sm font-medium">Limits for everybody</legend>
-          <p class="text-xs text-base-content/60">
-            These apply to every account on this server, free or paid, admin or not,
-            however this server is run. They are not a way to sell anything — they are
-            the ceiling that stops one runaway import filling the disk. Turn any of
-            them off if you would rather have no ceiling at all.
-          </p>
-
-          <.limit_control
-            form={@form}
-            settings={@settings}
-            switch={:board_limit_enabled}
-            number={:board_limit}
-            label="Boards one person may own"
-            unit="boards"
-            hint="Sub-boards — the ones behind subcards — do not count."
-          />
-
-          <.limit_control
-            form={@form}
-            settings={@settings}
-            switch={:item_limit_enabled}
-            number={:item_limit}
-            label="Items on one person's boards"
-            unit="cards, pages and files"
-            hint="Counted the same way as the free allowance above. Where both apply,
-                  the lower one wins."
-          />
-
-          <.limit_control
-            form={@form}
-            settings={@settings}
-            switch={:storage_limit_enabled}
-            number={:storage_limit_mb}
-            label="Files on one person's boards"
-            unit="MB"
-            hint="The sum of every attachment behind their boards. 10240 is 10 GB."
-          />
-        </fieldset>
-
-        <fieldset class="space-y-2">
-          <legend class="text-sm font-medium">Who people can see</legend>
-          <label class="flex cursor-pointer items-start gap-3 text-sm">
-            <input
-              type="radio"
-              name="settings[user_directory]"
-              value="instance"
-              checked={@settings.user_directory == :instance}
-              class="radio mt-0.5"
-            />
-            <span>
-              <span class="block font-medium">Everyone on this server</span>
-              <span class="block text-xs text-base-content/60">
-                Right for one person or a team who all work together.
-              </span>
-            </span>
-          </label>
-          <label class="flex cursor-pointer items-start gap-3 text-sm">
-            <input
-              type="radio"
-              name="settings[user_directory]"
-              value="shared_only"
-              checked={@settings.user_directory == :shared_only}
-              class="radio mt-0.5"
-            />
-            <span>
-              <span class="block font-medium">Only people they share something with</span>
-              <span class="block text-xs text-base-content/60">
-                Right when strangers share this server. Changing to this hides people from
-                each other who can see each other today.
-              </span>
-            </span>
-          </label>
-        </fieldset>
-
+        <.input
+          field={@form[:posthog_host]}
+          type="url"
+          label="PostHog host"
+          value={@settings.posthog_host}
+          placeholder="https://us.i.posthog.com"
+        />
+        <p class="text-xs text-base-content/60">
+          https://us.i.posthog.com for PostHog's US cloud, https://eu.i.posthog.com for
+          the EU one, or the address of a proxy of your own (which must serve both the
+          script and the ingest endpoints). A key with no host leaves analytics off — the
+          region is never guessed. If people use this server, your privacy notice should
+          say that it uses PostHog.
+        </p>
         <label class="flex cursor-pointer items-start gap-3 text-sm">
-          <input type="hidden" name="settings[invites_create_accounts]" value="false" />
+          <input type="hidden" name="settings[posthog_respect_dnt]" value="false" />
           <input
             type="checkbox"
-            name="settings[invites_create_accounts]"
+            name="settings[posthog_respect_dnt]"
             value="true"
-            checked={@settings.invites_create_accounts}
+            checked={@settings.posthog_respect_dnt}
             class="checkbox mt-0.5"
           />
           <span>
-            <span class="block font-medium">Sharing with a stranger gives them an account</span>
+            <span class="block font-medium">Respect Do-Not-Track</span>
             <span class="block text-xs text-base-content/60">
-              Off, you can only share with people who already have one. On, anybody you share
-              a card with can use this server — subject to the card limit above.
+              On, a visitor whose browser asks not to be tracked (Do-Not-Track or Global
+              Privacy Control) is left out of analytics. Off, everyone is counted.
             </span>
           </span>
         </label>
-
         <button type="submit" class="btn btn-primary btn-sm">Save</button>
       </.form>
+    </div>
+    """
+  end
 
-      <div class="mt-6 border-t border-base-content/10 pt-6">
-        <h3 class="font-medium">Terms and privacy</h3>
-        <p class="mt-1 text-xs text-base-content/60">
-          For a server other people use. Fill in a link and a version and the sign-in page says
-          that signing in means agreeing to them, linking to both; each sign-in records the
-          version in force. Leave them empty — as a server only you use should — and none of
-          this appears anywhere.
+  attr :form, :any, required: true
+  attr :settings, :any, required: true
+
+  defp external_images_section(assigns) do
+    ~H"""
+    <div id="external-images" class="mt-6 border-t border-base-content/10 pt-6">
+      <h3 class="font-medium">Pictures from other sites</h3>
+      <p class="mt-1 text-xs text-base-content/60">
+        A picture a card or page shows from another site is fetched from that site by each
+        reader's browser. For privacy, you can keep them to this server's own pictures.
+      </p>
+
+      <.form
+        for={@form}
+        id="external-images-form"
+        phx-submit="save-settings"
+        class="mt-3 space-y-3"
+      >
+        <label class="flex cursor-pointer items-start gap-3 text-sm">
+          <input type="hidden" name="settings[block_external_images]" value="false" />
+          <input
+            type="checkbox"
+            name="settings[block_external_images]"
+            value="true"
+            checked={@settings.block_external_images}
+            class="checkbox mt-0.5"
+          />
+          <span>
+            <span class="block font-medium">Block pictures from other sites</span>
+            <span class="block text-xs text-base-content/60">
+              On, pages and cards load pictures only from this server, and a picture from
+              anywhere else is shown as a link to it. Off, they load as written.
+            </span>
+          </span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </.form>
+    </div>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :settings, :any, required: true
+  attr :ai_source, :any, required: true
+  attr :ai_candidates, :any, required: true
+
+  defp ai_system_section(assigns) do
+    ~H"""
+    <div id="ai-system" class="mt-6 border-t border-base-content/10 pt-6">
+      <h3 class="font-medium">AI for search and automations</h3>
+      <p class="mt-1 text-xs text-base-content/60">
+        Semantic search, the search index and scheduled automations run with nobody signed
+        in, so they cannot use whoever is looking. They use one admin's AI settings — the key
+        or endpoint saved under Account → AI model — and every board's content is sent
+        through them.
+      </p>
+
+      <p :if={@ai_source.source != :none} id="ai-system-status" class="mt-3 text-sm">
+        <.icon name="hero-check-circle" class="size-4 text-success" />
+        <span>Now using {ai_source_text(@ai_source)}.</span>
+      </p>
+      <p :if={@ai_source.source == :none} id="ai-system-status" class="mt-3 text-sm text-warning">
+        <.icon name="hero-exclamation-triangle" class="size-4" />
+        Off: semantic search and AI automations will not run until an admin with an AI key
+        is chosen here.
+      </p>
+
+      <.form for={@form} id="ai-system-form" phx-submit="save-settings" class="mt-3 space-y-3">
+        <input type="hidden" name="settings[signup_mode]" value={@settings.signup_mode} />
+        <.input
+          field={@form[:ai_system_user_id]}
+          type="select"
+          label="Whose AI settings to use"
+          options={@ai_candidates}
+          prompt="Nobody chosen (fall back to the environment, or the only admin with a key)"
+          value={@settings.ai_system_user_id}
+        />
+        <p class="text-xs text-base-content/60">
+          Only admins are offered: anyone else could point their account at a server of their
+          own and receive every card. Searches and indexing are billed to that person's key.
         </p>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </.form>
+    </div>
+    """
+  end
 
-        <.form for={@form} id="terms-form" phx-submit="save-settings" class="mt-3 space-y-3">
-          <input type="hidden" name="settings[signup_mode]" value={@settings.signup_mode} />
+  attr :allowlist, :any, required: true
+  attr :allow_form, :any, required: true
+
+  defp allowlist_section(assigns) do
+    ~H"""
+    <div class="mt-6 border-t border-base-content/10 pt-6">
+      <h3 class="font-medium">Who is allowed</h3>
+      <p class="mt-1 text-xs text-base-content/60">
+        An address, or a bare domain to let in everybody there.
+      </p>
+
+      <ul class="mt-3 divide-y divide-base-content/5">
+        <li :for={entry <- @allowlist} class="flex items-center justify-between py-2 text-sm">
+          <span class="font-mono">{entry.entry}</span>
+          <span class="flex items-center gap-3">
+            <span class="text-xs text-base-content/50">
+              {if entry.last_used_at, do: "used", else: "never used"}
+            </span>
+            <button
+              type="button"
+              phx-click="remove-allow"
+              phx-value-id={entry.id}
+              class="btn btn-ghost btn-xs"
+            >
+              Remove
+            </button>
+          </span>
+        </li>
+        <li :if={@allowlist == []} class="py-2 text-sm text-base-content/50">
+          Nobody yet — so nobody new can register.
+        </li>
+      </ul>
+
+      <.form for={@allow_form} id="allow-form" phx-submit="add-allow" class="mt-3 flex gap-2">
+        <div class="flex-1">
           <.input
-            field={@form[:terms_url]}
-            type="url"
-            label="Terms of service"
-            value={@settings.terms_url}
-            placeholder="https://example.com/terms"
-          />
-          <.input
-            field={@form[:privacy_url]}
-            type="url"
-            label="Privacy notice"
-            value={@settings.privacy_url}
-            placeholder="https://example.com/privacy"
-          />
-          <.input
-            field={@form[:terms_version]}
+            field={@allow_form[:entry]}
             type="text"
-            label="Version"
-            value={@settings.terms_version}
-            placeholder="2026-10-02"
+            placeholder="you@example.com or example.com"
           />
-          <p class="text-xs text-base-content/60">
-            Writing the terms themselves is your job, not Slipdock's. One thing they should
-            say: card and page text is sent to OpenRouter when anybody uses the AI features.
-          </p>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </.form>
-      </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Add</button>
+      </.form>
+    </div>
+    """
+  end
 
-      <div class="mt-6 border-t border-base-content/10 pt-6">
-        <h3 class="font-medium">Product analytics and error tracking</h3>
-        <p class="mt-1 text-xs text-base-content/60">
-          Fill in a PostHog project key and a host, and every page sends pageviews, clicks and
-          its uncaught errors to PostHog, and the server sends its own errors and crashes to
-          PostHog's Error Tracking. Leave either empty and nothing about PostHog is loaded at
-          all — no script, no requests.
-        </p>
+  attr :transcription_form, :any, required: true
+  attr :settings, :any, required: true
+  attr :transcription_check, :any, required: true
 
-        <.form for={@form} id="analytics-form" phx-submit="save-settings" class="mt-3 space-y-3">
-          <input type="hidden" name="settings[signup_mode]" value={@settings.signup_mode} />
-          <.input
-            field={@form[:posthog_key]}
-            type="text"
-            label="PostHog project key"
-            value={@settings.posthog_key}
-            placeholder="phc_..."
-            autocomplete="off"
-          />
-          <.input
-            field={@form[:posthog_host]}
-            type="url"
-            label="PostHog host"
-            value={@settings.posthog_host}
-            placeholder="https://us.i.posthog.com"
-          />
-          <p class="text-xs text-base-content/60">
-            https://us.i.posthog.com for PostHog's US cloud, https://eu.i.posthog.com for
-            the EU one, or the address of a proxy of your own (which must serve both the
-            script and the ingest endpoints). A key with no host leaves analytics off — the
-            region is never guessed. If people use this server, your privacy notice should
-            say that it uses PostHog.
-          </p>
-          <label class="flex cursor-pointer items-start gap-3 text-sm">
-            <input type="hidden" name="settings[posthog_respect_dnt]" value="false" />
-            <input
-              type="checkbox"
-              name="settings[posthog_respect_dnt]"
-              value="true"
-              checked={@settings.posthog_respect_dnt}
-              class="checkbox mt-0.5"
-            />
-            <span>
-              <span class="block font-medium">Respect Do-Not-Track</span>
-              <span class="block text-xs text-base-content/60">
-                On, a visitor whose browser asks not to be tracked (Do-Not-Track or Global
-                Privacy Control) is left out of analytics. Off, everyone is counted.
-              </span>
-            </span>
-          </label>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </.form>
-      </div>
-
-      <div id="external-images" class="mt-6 border-t border-base-content/10 pt-6">
-        <h3 class="font-medium">Pictures from other sites</h3>
-        <p class="mt-1 text-xs text-base-content/60">
-          A picture a card or page shows from another site is fetched from that site by each
-          reader's browser. For privacy, you can keep them to this server's own pictures.
-        </p>
-
-        <.form
-          for={@form}
-          id="external-images-form"
-          phx-submit="save-settings"
-          class="mt-3 space-y-3"
-        >
-          <label class="flex cursor-pointer items-start gap-3 text-sm">
-            <input type="hidden" name="settings[block_external_images]" value="false" />
-            <input
-              type="checkbox"
-              name="settings[block_external_images]"
-              value="true"
-              checked={@settings.block_external_images}
-              class="checkbox mt-0.5"
-            />
-            <span>
-              <span class="block font-medium">Block pictures from other sites</span>
-              <span class="block text-xs text-base-content/60">
-                On, pages and cards load pictures only from this server, and a picture from
-                anywhere else is shown as a link to it. Off, they load as written.
-              </span>
-            </span>
-          </label>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </.form>
-      </div>
-
-      <div id="ai-system" class="mt-6 border-t border-base-content/10 pt-6">
-        <h3 class="font-medium">AI for search and automations</h3>
-        <p class="mt-1 text-xs text-base-content/60">
-          Semantic search, the search index and scheduled automations run with nobody signed
-          in, so they cannot use whoever is looking. They use one admin's AI settings — the key
-          or endpoint saved under Account → AI model — and every board's content is sent
-          through them.
-        </p>
-
-        <p :if={@ai_source.source != :none} id="ai-system-status" class="mt-3 text-sm">
-          <.icon name="hero-check-circle" class="size-4 text-success" />
-          <span>Now using {ai_source_text(@ai_source)}.</span>
-        </p>
-        <p :if={@ai_source.source == :none} id="ai-system-status" class="mt-3 text-sm text-warning">
-          <.icon name="hero-exclamation-triangle" class="size-4" />
-          Off: semantic search and AI automations will not run until an admin with an AI key
-          is chosen here.
-        </p>
-
-        <.form for={@form} id="ai-system-form" phx-submit="save-settings" class="mt-3 space-y-3">
-          <input type="hidden" name="settings[signup_mode]" value={@settings.signup_mode} />
-          <.input
-            field={@form[:ai_system_user_id]}
-            type="select"
-            label="Whose AI settings to use"
-            options={@ai_candidates}
-            prompt="Nobody chosen (fall back to the environment, or the only admin with a key)"
-            value={@settings.ai_system_user_id}
-          />
-          <p class="text-xs text-base-content/60">
-            Only admins are offered: anyone else could point their account at a server of their
-            own and receive every card. Searches and indexing are billed to that person's key.
-          </p>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </.form>
-      </div>
-
-      <div :if={@settings.signup_mode == :allowlist} class="mt-6 border-t border-base-content/10 pt-6">
-        <h3 class="font-medium">Who is allowed</h3>
-        <p class="mt-1 text-xs text-base-content/60">
-          An address, or a bare domain to let in everybody there.
-        </p>
-
-        <ul class="mt-3 divide-y divide-base-content/5">
-          <li :for={entry <- @allowlist} class="flex items-center justify-between py-2 text-sm">
-            <span class="font-mono">{entry.entry}</span>
-            <span class="flex items-center gap-3">
-              <span class="text-xs text-base-content/50">
-                {if entry.last_used_at, do: "used", else: "never used"}
-              </span>
-              <button
-                type="button"
-                phx-click="remove-allow"
-                phx-value-id={entry.id}
-                class="btn btn-ghost btn-xs"
-              >
-                Remove
-              </button>
-            </span>
-          </li>
-          <li :if={@allowlist == []} class="py-2 text-sm text-base-content/50">
-            Nobody yet — so nobody new can register.
-          </li>
-        </ul>
-
-        <.form for={@allow_form} id="allow-form" phx-submit="add-allow" class="mt-3 flex gap-2">
-          <div class="flex-1">
-            <.input
-              field={@allow_form[:entry]}
-              type="text"
-              placeholder="you@example.com or example.com"
-            />
-          </div>
-          <button type="submit" class="btn btn-primary btn-sm">Add</button>
-        </.form>
-      </div>
-    </section>
-
+  defp transcription_section(assigns) do
+    ~H"""
     <section
       id="transcription-settings"
       class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"

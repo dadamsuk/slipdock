@@ -492,283 +492,38 @@ defmodule SlipdockWeb.BoardLive.Index do
     >
       <div class="kanban-scroll h-full overflow-y-auto">
         <.page id="boards-home" width="full">
-          <%!-- Above your own boards because it is for now, not for keeps:
-                the support sessions you hold, and what each lets you read. --%>
-          <section
-            :for={%{session: session, subject: subject, boards: boards} <- @supported}
-            id={"supporting-#{session.id}"}
-            class="mb-6 rounded-2xl bg-warning/10 p-4 ring-1 ring-warning/30"
-          >
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="min-w-0">
-                <h2 class="flex items-center gap-2 text-sm font-semibold">
-                  <.icon name="hero-lifebuoy" class="size-4 text-warning" />
-                  Supporting {User.display_name(subject)}
-                </h2>
-                <p class="mt-0.5 text-xs text-base-content/60">
-                  Read only, for another {support_time_left(session.expires_at)} — “{session.reason}”.
-                  They have been told.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn btn-ghost btn-xs"
-                phx-click="end_support"
-                phx-value-id={session.id}
-              >
-                End now
-              </button>
-            </div>
-            <div class="mt-3">
-              <.support_board_links id={"supporting-boards-#{session.id}"} boards={boards} />
-            </div>
-          </section>
+          <.support_sessions supported={@supported} />
 
           <%!-- The wordmark is already in the header beside the logo, so the
                page's title says what the page is (#1714). --%>
-          <.page_header title="Boards">
-            <:meta>
-              <%!-- The other way to read every board: not their cards, but
-                   everything written on them: the one wiki (W-2201). It sits
-                   with the count, on the left (#1662). --%>
-              <.link
-                id="open-wiki"
-                navigate={~p"/wiki"}
-                class="font-medium text-base-content/80 hover:text-primary"
-              >
-                <.icon name="hero-book-open" class="size-4 align-text-bottom" /> Wiki
-              </.link>
-              <span aria-hidden="true">·</span>
-              <span id="board-count">
-                {length(@boards)} {if length(@boards) == 1, do: "board", else: "boards"}
-              </span>
-              <span :if={@multiboards != %{}} aria-hidden="true">·</span>
-              <span :if={@multiboards != %{}} id="multiboard-count">
-                {map_size(@multiboards)} {if map_size(@multiboards) == 1,
-                  do: "multiboard",
-                  else: "multiboards"}
-              </span>
-            </:meta>
-            <:actions>
-              <button
-                :if={length(@tiles) > 1}
-                id="reorder-boards"
-                type="button"
-                class={["btn btn-sm", if(@reordering, do: "btn-primary", else: "btn-ghost")]}
-                phx-click="toggle_reorder"
-                aria-pressed={to_string(@reordering)}
-                title="Drag boards and multiboards into your own order"
-              >
-                <.icon
-                  name={if @reordering, do: "hero-check", else: "hero-arrows-up-down"}
-                  class="size-4"
-                />
-                <span class="hidden sm:inline">{if @reordering, do: "Done", else: "Reorder"}</span>
-              </button>
-              <form id="board-sort" phx-change="set_sort">
-                <select
-                  name="sort"
-                  class="select field w-40"
-                  title="The order your boards are listed in — yours alone"
-                >
-                  <option :for={{key, label} <- sorts()} value={key} selected={@sort == key}>
-                    {label}
-                  </option>
-                </select>
-              </form>
-              <div class="join" role="group" aria-label="Layout">
-                <button
-                  :for={
-                    {key, icon, label} <- [
-                      {"grid", "hero-squares-2x2", "Cards"},
-                      {"compact", "hero-bars-3", "Compact list"}
-                    ]
-                  }
-                  type="button"
-                  class={["btn btn-sm join-item", @board_layout == key && "btn-active"]}
-                  phx-click="set_layout"
-                  phx-value-layout={key}
-                  value={key}
-                  title={label}
-                  aria-pressed={to_string(@board_layout == key)}
-                >
-                  <.icon name={icon} class="size-4" />
-                </button>
-              </div>
-              <%!-- The top cards of lists picked from any of them (#1479). --%>
-              <.link
-                id="open-multiboard"
-                navigate={~p"/multiboard"}
-                class="btn btn-ghost btn-sm"
-                title="The top cards of lists from several boards, on one page"
-              >
-                <.icon name="hero-rectangle-group" class="size-4" />
-                <span class="hidden sm:inline">Multiboard</span>
-              </.link>
-              <.link navigate={~p"/templates"} class="btn btn-ghost btn-sm">
-                <.icon name="hero-view-columns" class="size-4" />
-                <span class="hidden sm:inline">Templates</span>
-              </.link>
-              <button :if={!@creating} class="btn btn-primary btn-sm" phx-click="start_create">
-                <.icon name="hero-plus" class="size-4" /> New board
-              </button>
-            </:actions>
-          </.page_header>
+          <.boards_header
+            boards={@boards}
+            multiboards={@multiboards}
+            tiles={@tiles}
+            reordering={@reordering}
+            sort={@sort}
+            board_layout={@board_layout}
+            creating={@creating}
+          />
 
-          <div
+          <.new_board_form
             :if={@creating}
-            class="kanban-pop mb-8 rounded-2xl bg-base-100 p-5 shadow-sm ring-1 ring-base-content/10"
-          >
-            <.form
-              for={@form}
-              id="new-board"
-              phx-change="validate"
-              phx-submit="create"
-              class="space-y-4"
-            >
-              <div class="flex flex-col gap-4 sm:flex-row">
-                <div class="flex-1">
-                  <.input
-                    field={@form[:name]}
-                    label="Board name"
-                    placeholder="e.g. Product launch"
-                    phx-hook="Focus"
-                  />
-                </div>
-                <div class="sm:w-40">
-                  <.input
-                    field={@form[:code]}
-                    label="Code"
-                    placeholder="auto"
-                    maxlength={Board.code_length()}
-                    class="input field field-mono w-full"
-                    title="A short handle for this board, used in links and on the command line"
-                  />
-                </div>
-                <div class="flex-1">
-                  <.input
-                    field={@form[:description]}
-                    label="Description (optional)"
-                    placeholder="What is this board for?"
-                  />
-                </div>
-              </div>
-              <label class="block">
-                <span class="field-label">Lists</span>
-                <select name="template" class="select w-full max-w-md">
-                  <option value="" selected={@template_id in [nil, ""]}>
-                    Default (Backlog · To Do · In Progress · Done)
-                  </option>
-                  <option
-                    :for={t <- @templates}
-                    value={t.id}
-                    selected={to_string(t.id) == @template_id}
-                  >
-                    {t.name} ({Enum.map_join(t.columns, " · ", & &1["name"])})
-                  </option>
-                  <option value="custom" selected={@template_id == "custom"}>
-                    Custom lists…
-                  </option>
-                </select>
-              </label>
-              <div :if={@template_id == "custom"} id="new-board-lists" class="max-w-md space-y-2">
-                <.input
-                  type="textarea"
-                  id="new-board-lists-text"
-                  name="lists"
-                  value={@custom_lists}
-                  rows="5"
-                  label="Your lists, one per line"
-                  errors={errors_on(@form, :columns)}
-                />
-                <p class="text-xs text-base-content/50">
-                  Lists named like To Do, In Progress or Done count as such; set the rest in the
-                  board's settings afterwards.
-                </p>
-                <.input
-                  type="checkbox"
-                  id="new-board-save-template"
-                  name="save_template"
-                  value={@save_template}
-                  label="Save these lists as a template"
-                />
-                <.input
-                  :if={@save_template}
-                  id="new-board-template-name"
-                  name="template_name"
-                  value={@template_name}
-                  label="Template name"
-                  placeholder={@form[:name].value || "the board's name"}
-                  errors={errors_on(@form, :save_template)}
-                />
-              </div>
-              <div :if={sprint_template?(@templates, @template_id)} id="new-board-sources">
-                <span class="mb-1 block text-sm font-medium">Plan sprints from</span>
-                <p class="mb-2 text-xs text-base-content/50">
-                  The boards whose cards go into these sprints, and which of their lists to show
-                  when planning one. You can change this in the board's settings.
-                </p>
-                <div class="max-w-xl">
-                  <.sources_fields choices={@source_choices || []} chosen={@sources_chosen} />
-                </div>
-              </div>
-              <div>
-                <span class="mb-2 block text-sm font-medium">Colour</span>
-                <div class="flex flex-wrap gap-2">
-                  <.color_swatch
-                    :for={{name, _label} <- Palette.all()}
-                    color={name}
-                    selected={@new_color == name}
-                    phx-click="pick_color"
-                    phx-value-color={name}
-                  />
-                </div>
-              </div>
-              <div class="flex justify-end gap-2">
-                <button type="button" class="btn btn-ghost" phx-click="cancel_create">Cancel</button>
-                <button type="submit" class="btn btn-primary">Create board</button>
-              </div>
-            </.form>
-          </div>
+            form={@form}
+            templates={@templates}
+            template_id={@template_id}
+            custom_lists={@custom_lists}
+            save_template={@save_template}
+            template_name={@template_name}
+            source_choices={@source_choices}
+            sources_chosen={@sources_chosen}
+            new_color={@new_color}
+          />
 
-          <div
-            :if={@tiles == [] and @archived == [] and !@creating}
-            class="rounded-2xl border-2 border-dashed border-base-content/15 p-16 text-center"
-          >
-            <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <.icon name="hero-view-columns" class="size-7" />
-            </div>
-            <h2 class="section-title">No boards yet</h2>
-            <p class="mt-1 text-sm text-base-content/60">
-              Create your first board to get started.
-            </p>
-            <div class="mt-6 flex justify-center gap-2">
-              <button
-                id="new-board-tile"
-                type="button"
-                class="btn btn-primary"
-                phx-click="start_create"
-              >
-                <.icon name="hero-plus" class="size-4" /> Add a new board
-              </button>
-            </div>
-          </div>
-
-          <div
-            :if={@tiles == [] and @archived != []}
-            class="rounded-2xl border-2 border-dashed border-base-content/15 p-10 text-center text-sm text-base-content/60"
-          >
-            <p>Every board you can see is archived. Open Archived below to bring one back.</p>
-            <button
-              :if={!@creating}
-              id="new-board-tile"
-              type="button"
-              class="btn btn-primary btn-sm mt-4"
-              phx-click="start_create"
-            >
-              <.icon name="hero-plus" class="size-4" /> Add a new board
-            </button>
-          </div>
+          <.empty_boards
+            tiles={@tiles}
+            archived={@archived}
+            creating={@creating}
+          />
 
           <div
             :if={@reordering and @tiles != []}
@@ -808,72 +563,455 @@ defmodule SlipdockWeb.BoardLive.Index do
             reordering={@reordering}
           />
 
-          <section :if={@archived != []} class="mt-10">
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm gap-2 px-2"
-              phx-click="toggle_archived"
-              aria-expanded={to_string(@show_archived)}
-            >
-              <.icon
-                name={if @show_archived, do: "hero-chevron-down", else: "hero-chevron-right"}
-                class="size-4"
-              />
-              <.icon name="hero-archive-box" class="size-4" /> Archived
-              <span class="badge badge-ghost badge-sm">{length(@archived)}</span>
-            </button>
-            <p :if={@show_archived} class="mb-3 mt-1 text-sm text-base-content/60">
-              Put away, not deleted: every card, tag and comment is still there, and restoring a
-              board puts it back where it was.
-            </p>
-            <.board_grid
-              :if={@show_archived and @board_layout == "grid"}
-              id="archived-boards"
-              boards={@archived}
-              hotkeys={@hotkeys}
-              current_user={@current_user}
-              sort={@sort}
-              archived
-            />
-            <.board_table
-              :if={@show_archived and @board_layout == "compact"}
-              id="archived-boards"
-              boards={@archived}
-              hotkeys={@hotkeys}
-              current_user={@current_user}
-              sort={@sort}
-              archived
-            />
-          </section>
+          <.archived_section
+            archived={@archived}
+            show_archived={@show_archived}
+            board_layout={@board_layout}
+            hotkeys={@hotkeys}
+            current_user={@current_user}
+            sort={@sort}
+          />
 
-          <section :if={@shared_cards != []} class="mt-10">
-            <h2 class="section-title">Cards shared with you</h2>
-            <p class="text-sm text-base-content/60">Single cards other people gave you access to.</p>
-            <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              <li :for={card <- @shared_cards} id={"shared-card-#{card.id}"}>
-                <.link
-                  navigate={~p"/boards/#{card.board_id}/cards/#{card.id}"}
-                  class="block rounded-xl bg-base-100 p-3 shadow-sm ring-1 ring-base-content/10 hover:ring-primary/40"
-                >
-                  <p class={[
-                    "truncate text-sm font-medium",
-                    card.completed && "opacity-60"
-                  ]}>
-                    {card.title}
-                  </p>
-                  <p class="mt-0.5 truncate text-xs text-base-content/50">
-                    {card.board.name} · {card.column.name}
-                  </p>
-                  <div :if={card.tags != []} class="mt-1.5 flex flex-wrap gap-1">
-                    <.tag_chip :for={tag <- card.tags} tag={tag} size="xs" />
-                  </div>
-                </.link>
-              </li>
-            </ul>
-          </section>
+          <.shared_cards_section shared_cards={@shared_cards} />
         </.page>
       </div>
     </Layouts.app>
+    """
+  end
+
+  attr :supported, :list, required: true
+
+  defp support_sessions(assigns) do
+    ~H"""
+    <%!-- Above your own boards because it is for now, not for keeps:
+          the support sessions you hold, and what each lets you read. --%>
+    <section
+      :for={%{session: session, subject: subject, boards: boards} <- @supported}
+      id={"supporting-#{session.id}"}
+      class="mb-6 rounded-2xl bg-warning/10 p-4 ring-1 ring-warning/30"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="flex items-center gap-2 text-sm font-semibold">
+            <.icon name="hero-lifebuoy" class="size-4 text-warning" />
+            Supporting {User.display_name(subject)}
+          </h2>
+          <p class="mt-0.5 text-xs text-base-content/60">
+            Read only, for another {support_time_left(session.expires_at)} — “{session.reason}”.
+            They have been told.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs"
+          phx-click="end_support"
+          phx-value-id={session.id}
+        >
+          End now
+        </button>
+      </div>
+      <div class="mt-3">
+        <.support_board_links id={"supporting-boards-#{session.id}"} boards={boards} />
+      </div>
+    </section>
+    """
+  end
+
+  attr :boards, :list, required: true
+  attr :multiboards, :map, required: true
+  attr :tiles, :list, required: true
+  attr :reordering, :boolean, required: true
+  attr :sort, :string, required: true
+  attr :board_layout, :string, required: true
+  attr :creating, :any, required: true
+
+  defp boards_header(assigns) do
+    ~H"""
+    <.page_header title="Boards">
+      <:meta>
+        <%!-- The other way to read every board: not their cards, but
+             everything written on them: the one wiki (W-2201). It sits
+             with the count, on the left (#1662). --%>
+        <.link
+          id="open-wiki"
+          navigate={~p"/wiki"}
+          class="font-medium text-base-content/80 hover:text-primary"
+        >
+          <.icon name="hero-book-open" class="size-4 align-text-bottom" /> Wiki
+        </.link>
+        <span aria-hidden="true">·</span>
+        <span id="board-count">
+          {length(@boards)} {if length(@boards) == 1, do: "board", else: "boards"}
+        </span>
+        <span :if={@multiboards != %{}} aria-hidden="true">·</span>
+        <span :if={@multiboards != %{}} id="multiboard-count">
+          {map_size(@multiboards)} {if map_size(@multiboards) == 1,
+            do: "multiboard",
+            else: "multiboards"}
+        </span>
+      </:meta>
+      <:actions>
+        <.board_header_actions
+          tiles={@tiles}
+          reordering={@reordering}
+          sort={@sort}
+          board_layout={@board_layout}
+          creating={@creating}
+        />
+      </:actions>
+    </.page_header>
+    """
+  end
+
+  attr :tiles, :list, required: true
+  attr :reordering, :boolean, required: true
+  attr :sort, :string, required: true
+  attr :board_layout, :string, required: true
+  attr :creating, :any, required: true
+
+  defp board_header_actions(assigns) do
+    ~H"""
+    <button
+      :if={length(@tiles) > 1}
+      id="reorder-boards"
+      type="button"
+      class={["btn btn-sm", if(@reordering, do: "btn-primary", else: "btn-ghost")]}
+      phx-click="toggle_reorder"
+      aria-pressed={to_string(@reordering)}
+      title="Drag boards and multiboards into your own order"
+    >
+      <.icon
+        name={if @reordering, do: "hero-check", else: "hero-arrows-up-down"}
+        class="size-4"
+      />
+      <span class="hidden sm:inline">{if @reordering, do: "Done", else: "Reorder"}</span>
+    </button>
+    <form id="board-sort" phx-change="set_sort">
+      <select
+        name="sort"
+        class="select field w-40"
+        title="The order your boards are listed in — yours alone"
+      >
+        <option :for={{key, label} <- sorts()} value={key} selected={@sort == key}>
+          {label}
+        </option>
+      </select>
+    </form>
+    <div class="join" role="group" aria-label="Layout">
+      <button
+        :for={
+          {key, icon, label} <- [
+            {"grid", "hero-squares-2x2", "Cards"},
+            {"compact", "hero-bars-3", "Compact list"}
+          ]
+        }
+        type="button"
+        class={["btn btn-sm join-item", @board_layout == key && "btn-active"]}
+        phx-click="set_layout"
+        phx-value-layout={key}
+        value={key}
+        title={label}
+        aria-pressed={to_string(@board_layout == key)}
+      >
+        <.icon name={icon} class="size-4" />
+      </button>
+    </div>
+    <%!-- The top cards of lists picked from any of them (#1479). --%>
+    <.link
+      id="open-multiboard"
+      navigate={~p"/multiboard"}
+      class="btn btn-ghost btn-sm"
+      title="The top cards of lists from several boards, on one page"
+    >
+      <.icon name="hero-rectangle-group" class="size-4" />
+      <span class="hidden sm:inline">Multiboard</span>
+    </.link>
+    <.link navigate={~p"/templates"} class="btn btn-ghost btn-sm">
+      <.icon name="hero-view-columns" class="size-4" />
+      <span class="hidden sm:inline">Templates</span>
+    </.link>
+    <button :if={!@creating} class="btn btn-primary btn-sm" phx-click="start_create">
+      <.icon name="hero-plus" class="size-4" /> New board
+    </button>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :templates, :list, required: true
+  attr :template_id, :any, required: true
+  attr :custom_lists, :any, required: true
+  attr :save_template, :any, required: true
+  attr :template_name, :any, required: true
+  attr :source_choices, :any, required: true
+  attr :sources_chosen, :any, required: true
+  attr :new_color, :any, required: true
+
+  defp new_board_form(assigns) do
+    ~H"""
+    <div class="kanban-pop mb-8 rounded-2xl bg-base-100 p-5 shadow-sm ring-1 ring-base-content/10">
+      <.form
+        for={@form}
+        id="new-board"
+        phx-change="validate"
+        phx-submit="create"
+        class="space-y-4"
+      >
+        <div class="flex flex-col gap-4 sm:flex-row">
+          <div class="flex-1">
+            <.input
+              field={@form[:name]}
+              label="Board name"
+              placeholder="e.g. Product launch"
+              phx-hook="Focus"
+            />
+          </div>
+          <div class="sm:w-40">
+            <.input
+              field={@form[:code]}
+              label="Code"
+              placeholder="auto"
+              maxlength={Board.code_length()}
+              class="input field field-mono w-full"
+              title="A short handle for this board, used in links and on the command line"
+            />
+          </div>
+          <div class="flex-1">
+            <.input
+              field={@form[:description]}
+              label="Description (optional)"
+              placeholder="What is this board for?"
+            />
+          </div>
+        </div>
+        <.new_board_lists
+          form={@form}
+          templates={@templates}
+          template_id={@template_id}
+          custom_lists={@custom_lists}
+          save_template={@save_template}
+          template_name={@template_name}
+          source_choices={@source_choices}
+          sources_chosen={@sources_chosen}
+        />
+        <div>
+          <span class="mb-2 block text-sm font-medium">Colour</span>
+          <div class="flex flex-wrap gap-2">
+            <.color_swatch
+              :for={{name, _label} <- Palette.all()}
+              color={name}
+              selected={@new_color == name}
+              phx-click="pick_color"
+              phx-value-color={name}
+            />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-ghost" phx-click="cancel_create">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create board</button>
+        </div>
+      </.form>
+    </div>
+    """
+  end
+
+  attr :form, :any, required: true
+  attr :templates, :list, required: true
+  attr :template_id, :any, required: true
+  attr :custom_lists, :any, required: true
+  attr :save_template, :any, required: true
+  attr :template_name, :any, required: true
+  attr :source_choices, :any, required: true
+  attr :sources_chosen, :any, required: true
+
+  defp new_board_lists(assigns) do
+    ~H"""
+    <label class="block">
+      <span class="field-label">Lists</span>
+      <select name="template" class="select w-full max-w-md">
+        <option value="" selected={@template_id in [nil, ""]}>
+          Default (Backlog · To Do · In Progress · Done)
+        </option>
+        <option
+          :for={t <- @templates}
+          value={t.id}
+          selected={to_string(t.id) == @template_id}
+        >
+          {t.name} ({Enum.map_join(t.columns, " · ", & &1["name"])})
+        </option>
+        <option value="custom" selected={@template_id == "custom"}>
+          Custom lists…
+        </option>
+      </select>
+    </label>
+    <div :if={@template_id == "custom"} id="new-board-lists" class="max-w-md space-y-2">
+      <.input
+        type="textarea"
+        id="new-board-lists-text"
+        name="lists"
+        value={@custom_lists}
+        rows="5"
+        label="Your lists, one per line"
+        errors={errors_on(@form, :columns)}
+      />
+      <p class="text-xs text-base-content/50">
+        Lists named like To Do, In Progress or Done count as such; set the rest in the
+        board's settings afterwards.
+      </p>
+      <.input
+        type="checkbox"
+        id="new-board-save-template"
+        name="save_template"
+        value={@save_template}
+        label="Save these lists as a template"
+      />
+      <.input
+        :if={@save_template}
+        id="new-board-template-name"
+        name="template_name"
+        value={@template_name}
+        label="Template name"
+        placeholder={@form[:name].value || "the board's name"}
+        errors={errors_on(@form, :save_template)}
+      />
+    </div>
+    <div :if={sprint_template?(@templates, @template_id)} id="new-board-sources">
+      <span class="mb-1 block text-sm font-medium">Plan sprints from</span>
+      <p class="mb-2 text-xs text-base-content/50">
+        The boards whose cards go into these sprints, and which of their lists to show
+        when planning one. You can change this in the board's settings.
+      </p>
+      <div class="max-w-xl">
+        <.sources_fields choices={@source_choices || []} chosen={@sources_chosen} />
+      </div>
+    </div>
+    """
+  end
+
+  attr :tiles, :list, required: true
+  attr :archived, :list, required: true
+  attr :creating, :any, required: true
+
+  defp empty_boards(assigns) do
+    ~H"""
+    <div
+      :if={@tiles == [] and @archived == [] and !@creating}
+      class="rounded-2xl border-2 border-dashed border-base-content/15 p-16 text-center"
+    >
+      <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <.icon name="hero-view-columns" class="size-7" />
+      </div>
+      <h2 class="section-title">No boards yet</h2>
+      <p class="mt-1 text-sm text-base-content/60">
+        Create your first board to get started.
+      </p>
+      <div class="mt-6 flex justify-center gap-2">
+        <button
+          id="new-board-tile"
+          type="button"
+          class="btn btn-primary"
+          phx-click="start_create"
+        >
+          <.icon name="hero-plus" class="size-4" /> Add a new board
+        </button>
+      </div>
+    </div>
+
+    <div
+      :if={@tiles == [] and @archived != []}
+      class="rounded-2xl border-2 border-dashed border-base-content/15 p-10 text-center text-sm text-base-content/60"
+    >
+      <p>Every board you can see is archived. Open Archived below to bring one back.</p>
+      <button
+        :if={!@creating}
+        id="new-board-tile"
+        type="button"
+        class="btn btn-primary btn-sm mt-4"
+        phx-click="start_create"
+      >
+        <.icon name="hero-plus" class="size-4" /> Add a new board
+      </button>
+    </div>
+    """
+  end
+
+  attr :archived, :list, required: true
+  attr :show_archived, :boolean, required: true
+  attr :board_layout, :string, required: true
+  attr :hotkeys, :map, required: true
+  attr :current_user, :map, required: true
+  attr :sort, :string, required: true
+
+  defp archived_section(assigns) do
+    ~H"""
+    <section :if={@archived != []} class="mt-10">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm gap-2 px-2"
+        phx-click="toggle_archived"
+        aria-expanded={to_string(@show_archived)}
+      >
+        <.icon
+          name={if @show_archived, do: "hero-chevron-down", else: "hero-chevron-right"}
+          class="size-4"
+        />
+        <.icon name="hero-archive-box" class="size-4" /> Archived
+        <span class="badge badge-ghost badge-sm">{length(@archived)}</span>
+      </button>
+      <p :if={@show_archived} class="mb-3 mt-1 text-sm text-base-content/60">
+        Put away, not deleted: every card, tag and comment is still there, and restoring a
+        board puts it back where it was.
+      </p>
+      <.board_grid
+        :if={@show_archived and @board_layout == "grid"}
+        id="archived-boards"
+        boards={@archived}
+        hotkeys={@hotkeys}
+        current_user={@current_user}
+        sort={@sort}
+        archived
+      />
+      <.board_table
+        :if={@show_archived and @board_layout == "compact"}
+        id="archived-boards"
+        boards={@archived}
+        hotkeys={@hotkeys}
+        current_user={@current_user}
+        sort={@sort}
+        archived
+      />
+    </section>
+    """
+  end
+
+  attr :shared_cards, :list, required: true
+
+  defp shared_cards_section(assigns) do
+    ~H"""
+    <section :if={@shared_cards != []} class="mt-10">
+      <h2 class="section-title">Cards shared with you</h2>
+      <p class="text-sm text-base-content/60">Single cards other people gave you access to.</p>
+      <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+        <li :for={card <- @shared_cards} id={"shared-card-#{card.id}"}>
+          <.link
+            navigate={~p"/boards/#{card.board_id}/cards/#{card.id}"}
+            class="block rounded-xl bg-base-100 p-3 shadow-sm ring-1 ring-base-content/10 hover:ring-primary/40"
+          >
+            <p class={[
+              "truncate text-sm font-medium",
+              card.completed && "opacity-60"
+            ]}>
+              {card.title}
+            </p>
+            <p class="mt-0.5 truncate text-xs text-base-content/50">
+              {card.board.name} · {card.column.name}
+            </p>
+            <div :if={card.tags != []} class="mt-1.5 flex flex-wrap gap-1">
+              <.tag_chip :for={tag <- card.tags} tag={tag} size="xs" />
+            </div>
+          </.link>
+        </li>
+      </ul>
+    </section>
     """
   end
 

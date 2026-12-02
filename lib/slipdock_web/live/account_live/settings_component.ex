@@ -398,481 +398,655 @@ defmodule SlipdockWeb.AccountLive.SettingsComponent do
 
     ~H"""
     <div class="space-y-8">
-      <section
-        id="tree-names-settings"
-        class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-      >
-        <h2 class="section-title">Names in trees and lists</h2>
-        <p class="text-sm text-base-content/60">
-          How the wiki's tree, card folders and breadcrumbs name a card's folder.
-          A card with no short name always shows its title, and a name too long for its
-          space is shortened on screen.
-        </p>
-        <form
-          id="tree-names-form"
-          phx-submit="save_display"
-          phx-target={@myself}
-          class="mt-4 space-y-2"
-        >
-          <.input
-            type="select"
-            id="tree-names"
-            name="display[tree_names]"
-            label="Show"
-            value={@current_user.tree_names}
-            options={[{"Full titles", "full"}, {"Short names", "short"}]}
-          />
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </form>
-      </section>
+      <.tree_names_section current_user={@current_user} myself={@myself} />
 
       <%!-- When something waits on me (#2095). --%>
-      <section
-        id="waiting-notice-settings"
-        class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-      >
-        <h2 class="section-title">When something waits on you</h2>
-        <p class="text-sm text-base-content/60">
-          A question addressed to you, or a card of yours past its board's rejection limit.
-          It is on My work's Waiting on you either way.
-        </p>
-        <.form
-          for={@notice_form}
-          id="waiting-notice-form"
-          phx-submit="save_waiting_notice"
-          phx-target={@myself}
-          class="mt-4 space-y-2"
-        >
-          <.input
-            field={@notice_form[:waiting_alerts]}
-            type="checkbox"
-            id="waiting-alerts"
-            label="Alert me in the header"
-          />
-          <.input
-            field={@notice_form[:waiting_emails]}
-            type="checkbox"
-            id="waiting-emails"
-            label="Email me"
-          />
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </.form>
-      </section>
+      <.waiting_notice_section notice_form={@notice_form} myself={@myself} />
 
       <%!-- What a card shows (#2031): the editor is a page of its own. --%>
-      <section
-        id="card-views-settings"
-        class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-      >
-        <h2 class="section-title">Card views</h2>
-        <p class="text-sm text-base-content/60">
-          What you see of a card, on its front and opened: for every board, one board or one
-          list. Yours alone, the same in every browser.
-        </p>
-        <.link navigate={~p"/card-views"} id="card-views-settings-link" class="btn btn-sm mt-4">
-          <.icon name="hero-rectangle-stack" class="size-4" /> Edit card views
-        </.link>
-      </section>
+      <.card_views_section />
 
-      <section
-        id="header-links-settings"
-        class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-      >
-        <h2 class="section-title">Header links</h2>
-        <p class="text-sm text-base-content/60">
-          Boards, and your wiki, that you go to often, pinned to the top right of every page,
-          left of quick add, as the icon you choose. Up to {HeaderLinks.max()}.
-        </p>
-        <ul :if={@header_links != []} class="mt-4 divide-y divide-base-300/60">
-          <li
-            :for={{link, index} <- Enum.with_index(@header_links)}
-            id={"header-link-row-#{link.id}"}
-            class="flex items-center gap-3 py-2 text-sm"
-          >
-            <.icon
-              name={Slipdock.Wiki.Icons.class(link.icon) || "hero-link"}
-              class="size-5 shrink-0 text-base-content/70"
-            />
-            <span class="min-w-0 flex-1 truncate">
-              {link.name}
-              <span class="text-xs text-base-content/50">
-                {if link.kind == :vault, do: "vault", else: "board"}
-              </span>
-            </span>
-            <button
-              type="button"
-              class="btn btn-ghost btn-xs btn-square"
-              phx-click="move_header_link"
-              phx-value-id={link.id}
-              phx-value-direction="left"
-              phx-target={@myself}
-              disabled={index == 0}
-              aria-label={"Move #{link.name} left"}
-              title="Move left"
-            >
-              <.icon name="hero-arrow-left" class="size-4" />
-            </button>
-            <button
-              type="button"
-              class="btn btn-ghost btn-xs btn-square"
-              phx-click="move_header_link"
-              phx-value-id={link.id}
-              phx-value-direction="right"
-              phx-target={@myself}
-              disabled={index == length(@header_links) - 1}
-              aria-label={"Move #{link.name} right"}
-              title="Move right"
-            >
-              <.icon name="hero-arrow-right" class="size-4" />
-            </button>
-            <button
-              type="button"
-              class="btn btn-ghost btn-error btn-xs"
-              phx-click="remove_header_link"
-              phx-value-id={link.id}
-              data-confirm={"Take #{link.name} off the header?"}
-              phx-target={@myself}
-            >
-              Remove
-            </button>
-          </li>
-        </ul>
-        <p
-          :if={@header_link_targets == [] and length(@header_links) < HeaderLinks.max()}
-          class="mt-4 text-sm text-base-content/50"
-        >
-          Every board you have, and your wiki, is pinned already.
-        </p>
-        <form
-          :if={@header_link_targets != [] and length(@header_links) < HeaderLinks.max()}
-          id={"header-link-form-#{@header_link_form_key}"}
-          phx-change="pick_header_link_icon"
-          phx-submit="add_header_link"
-          phx-target={@myself}
-          class="mt-4 space-y-3"
-        >
-          <label class="block text-sm">
-            <span class="field-label">Board or wiki</span>
-            <select name="header_link[target]" class="select field w-full sm:w-80">
-              {Phoenix.HTML.Form.options_for_select(@header_link_targets, @header_link_target)}
-            </select>
-          </label>
-          <fieldset>
-            <legend class="mb-1 text-sm font-medium">Icon</legend>
-            <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="Icon">
-              <label
-                :for={name <- HeaderLinks.icons()}
-                class="btn btn-ghost btn-xs btn-square has-[:checked]:bg-primary/15 has-[:checked]:ring-1 has-[:checked]:ring-primary"
-                title={String.replace(name, "-", " ")}
-              >
-                <input
-                  type="radio"
-                  name="header_link[icon]"
-                  value={name}
-                  checked={@header_link_icon == name}
-                  class="sr-only"
-                />
-                <.icon name={Slipdock.Wiki.Icons.class(name)} class="size-4" />
-              </label>
-            </div>
-          </fieldset>
-          <button type="submit" class="btn btn-primary btn-sm">Pin to header</button>
-        </form>
-      </section>
+      <.header_links_section
+        header_links={@header_links}
+        header_link_targets={@header_link_targets}
+        header_link_form_key={@header_link_form_key}
+        header_link_target={@header_link_target}
+        header_link_icon={@header_link_icon}
+        myself={@myself}
+      />
 
-      <section
-        id="quick-note-settings"
-        class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-      >
-        <h2 class="section-title">Quick notes</h2>
-        <p class="text-sm text-base-content/60">
-          Where a note written with Shift-Alt-N goes when AI can't choose a better folder in
-          your wiki.
-        </p>
-        <p :if={@quick_note_options == []} class="mt-4 text-sm text-base-content/50">
-          Nowhere in your wiki can be written to yet.
-        </p>
-        <form
-          :if={@quick_note_options != []}
-          id="quick-note-form"
-          phx-submit="save_quick_note"
-          phx-target={@myself}
-          class="mt-4 space-y-2"
-        >
-          <.input
-            type="select"
-            id="quick-note-location"
-            name="location"
-            label="Location"
-            prompt="The top of my Knowledge Base"
-            value={@quick_note_location}
-            options={@quick_note_options}
-          />
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </form>
-      </section>
+      <.quick_note_section
+        quick_note_options={@quick_note_options}
+        quick_note_location={@quick_note_location}
+        myself={@myself}
+      />
 
-      <section class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10">
-        <h2 class="section-title">Quick add</h2>
-        <p class="text-sm text-base-content/60">
-          Where the header's quick add box puts a card when the line doesn't name a board
-          or list of its own.
-        </p>
-        <p :if={@quick_add_boards == []} class="mt-4 text-sm text-base-content/50">
-          You have no board you can write to yet.
-        </p>
-        <.form
-          :if={@quick_add_boards != []}
-          for={@quick_add_form}
-          id="quick-add-form-settings"
-          phx-change="change_quick_add"
-          phx-submit="save_quick_add"
-          phx-target={@myself}
-          class="mt-4 space-y-2"
-        >
-          <div class="grid gap-3 sm:grid-cols-2">
-            <.input
-              field={@quick_add_form[:quick_add_board_id]}
-              type="select"
-              label="Board"
-              options={Enum.map(@quick_add_boards, &{&1.board.name, &1.board.id})}
-            />
-            <.input
-              field={@quick_add_form[:quick_add_column_id]}
-              type="select"
-              label="List"
-              options={Enum.map(@quick_add_columns, &{&1.name, &1.id})}
-            />
-          </div>
-          <.input
-            field={@quick_add_form[:quick_add_ai]}
-            type="checkbox"
-            label="Read the line with AI"
-          />
-          <p class="-mt-1 text-xs text-base-content/50">
-            {if AI.configured?(@current_user),
-              do:
-                "Plain English is turned into a card: “call the printers about banners friday, urgent” becomes a card due Friday at critical priority. Off, only the typed syntax (due: friday, #high, @dan) is read.",
-              else:
-                "Add an AI key below to use this; without one only the typed syntax (due: friday, #high, @dan) is read."}
-          </p>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
-        </.form>
-      </section>
+      <.quick_add_section
+        quick_add_boards={@quick_add_boards}
+        quick_add_form={@quick_add_form}
+        quick_add_columns={@quick_add_columns}
+        current_user={@current_user}
+        myself={@myself}
+      />
 
-      <section
-        id="desktop-notifications"
-        class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-      >
-        <h2 class="section-title">Desktop notifications</h2>
-        <p class="text-sm text-base-content/60">
-          A toast from your computer when a card starts waiting on you, a wait is routed to you
-          or somebody @mentions you: the same things that email you, which they still do.
-          They come through a Slipdock tab you have open, in the background too; with none open,
-          nothing shows. Kept in this browser only, so turn it on in each one you use.
-        </p>
-        <%!-- Drawn and kept by the browser (`assets/js/desktop_notify.js`):
-              the server never knows whether it is on. --%>
-        <div
-          id="desktop-notify-toggle"
-          phx-hook="DesktopNotifyToggle"
-          phx-update="ignore"
-          class="mt-4 space-y-1"
-        >
-          <label for="desktop-notify-input">
-            <span class="label">
-              <input id="desktop-notify-input" type="checkbox" class="toggle" />
-              Desktop notifications on this browser
-            </span>
-          </label>
-          <p data-role="status" class="text-xs text-base-content/60">Off in this browser.</p>
-        </div>
-      </section>
+      <.desktop_notifications_section />
 
-      <section class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10">
-        <h2 class="section-title">AI model</h2>
-        <p class="text-sm text-base-content/60">
-          The AI features — chat and edits, the narrative, deep search, written
-          automations, quick add — need a model to talk to. Either your own <a
-            href="https://openrouter.ai/keys"
-            target="_blank"
-            rel="noopener"
-            class="link"
-          >OpenRouter key</a>, billed to your OpenRouter account, or an
-          OpenAI-compatible endpoint of your own — LM Studio, Ollama, llama.cpp,
-          vLLM, a gateway at work — which usually needs no key at all and sends
-          nothing off your network. Either way it is kept on the server and used
-          only for your own requests.
-        </p>
-
-        <.callout id="ai-model-cost-warning" kind={:warning} class="mt-4">
-          Choose cheaper models where possible: the model you pick sets what each
-          request costs.
-        </.callout>
-
-        <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-          <dt class="text-base-content/50">Endpoint</dt>
-          <dd class="font-mono text-xs">
-            {@ai.base_url || @ai_default_endpoint}
-            <span :if={!@ai.base_url} class="font-sans text-base-content/50">
-              (this server's default)
-            </span>
-          </dd>
-
-          <dt class="text-base-content/50">Key</dt>
-          <dd class="flex flex-wrap items-center gap-3">
-            <code :if={@ai_key} class="rounded bg-base-200 px-2 py-1 font-mono text-xs">{@ai_key}</code>
-            <span :if={@ai_key && @ai_key_set_at} class="text-xs text-base-content/50">
-              set {@ai_key_set_at |> String.slice(0, 10)}
-            </span>
-            <button
-              :if={@ai_key}
-              type="button"
-              class="btn btn-ghost btn-error btn-xs"
-              phx-click="remove_ai_key"
-              phx-target={@myself}
-              data-confirm="Remove your stored API key?"
-            >Remove</button>
-            <span :if={!@ai_key && @ai.base_url} class="text-base-content/50">
-              none — your endpoint is being asked without one
-            </span>
-            <span
-              :if={!@ai_key && !@ai.base_url && @ai_key_shared?}
-              class="text-base-content/50"
-            >
-              none of your own; this server has a shared key, which is what your
-              requests use for now
-            </span>
-            <span
-              :if={!@ai_key && !@ai.base_url && !@ai_key_shared?}
-              class="text-base-content/50"
-            >
-              none, so AI features are off for you
-            </span>
-          </dd>
-
-          <dt class="text-base-content/50">Model</dt>
-          <dd class="font-mono text-xs">
-            {@ai.model || @ai_default_model || "whatever the endpoint has loaded"}
-            <span :if={!@ai.model} class="font-sans text-base-content/50">
-              (not picked)
-            </span>
-          </dd>
-
-          <dt :if={@ai.embed_model} class="text-base-content/50">Embedding</dt>
-          <dd :if={@ai.embed_model} class="font-mono text-xs">{@ai.embed_model}</dd>
-        </dl>
-
-        <form
-          id={"ai-provider-form-#{@ai_key_form_key}"}
-          phx-submit="save_ai_provider"
-          phx-target={@myself}
-          class="mt-5 border-t border-base-content/10 pt-5"
-        >
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div>
-              <.input
-                type="url"
-                name="base_url"
-                value={@ai.base_url}
-                label="Endpoint"
-                placeholder={@ai_default_endpoint}
-                class="input field field-mono w-full"
-                autocomplete="off"
-              />
-              <p class="-mt-1 text-xs text-base-content/50">
-                The API root, the part before <code>/chat/completions</code>: <code>http://llm.local:1234/v1</code>. Empty for this server's default.
-              </p>
-            </div>
-            <div>
-              <.input
-                type="password"
-                name="api_key"
-                value=""
-                label="API key"
-                placeholder={if @ai_key, do: "unchanged", else: "sk-or-v1-… (optional)"}
-                class="input field field-mono w-full"
-                autocomplete="off"
-              />
-              <p class="-mt-1 text-xs text-base-content/50">
-                Empty keeps the key you have, and most local endpoints want none.
-              </p>
-            </div>
-          </div>
-          <p :if={@ai_key && @ai.base_url} class="mt-1 text-xs text-base-content/50">
-            Your stored key is sent to your own endpoint as well — remove it if it
-            should not be.
-          </p>
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            <button type="submit" class="btn btn-primary btn-sm">Save</button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              phx-click="list_ai_models"
-              phx-target={@myself}
-              phx-disable-with="Asking…"
-            >
-              {if @ai_models, do: "Refresh model list", else: "List models"}
-            </button>
-            <span class="text-xs text-base-content/50">
-              {if @ai_listing?,
-                do: "asking #{@ai.base_url || @ai_default_endpoint}…",
-                else: "Save the endpoint first — the list comes from what is stored."}
-            </span>
-          </div>
-        </form>
-
-        <p :if={@ai_models_error} class="mt-4 rounded-xl bg-error/10 p-3 text-sm">
-          {@ai_models_error}
-        </p>
-
-        <form
-          :if={@ai_models}
-          phx-submit="save_ai_model"
-          phx-target={@myself}
-          class="mt-4 rounded-xl bg-base-200/60 p-4"
-        >
-          <p class="text-xs text-base-content/60">
-            {length(@ai_models)} model(s) on {@ai.base_url || @ai_default_endpoint}.
-          </p>
-          <div class="mt-2">
-            <.input
-              type="select"
-              name="model"
-              value={@ai.model || ""}
-              label="Model"
-              prompt="— this server's default —"
-              options={model_options(chat_models(@ai_models), @ai.model)}
-              class="w-full select font-mono text-xs"
-            />
-          </div>
-          <div :if={embedding_models(@ai_models) != []}>
-            <.input
-              type="select"
-              name="embed_model"
-              value={@ai.embed_model || ""}
-              label="Embedding model (semantic search)"
-              prompt="— this server's default —"
-              options={model_options(embedding_models(@ai_models), @ai.embed_model)}
-              class="w-full select font-mono text-xs"
-            />
-            <p class="-mt-1 text-xs text-base-content/50">
-              Only read for the account that indexes (Configuration → AI for search), and
-              changing it means a reindex — the old vectors are not comparable.
-            </p>
-          </div>
-          <input
-            :if={embedding_models(@ai_models) == []}
-            type="hidden"
-            name="embed_model"
-            value={@ai.embed_model}
-          />
-          <button type="submit" class="btn btn-primary btn-sm">Use this model</button>
-        </form>
-      </section>
+      <.ai_model_section
+        ai={@ai}
+        ai_default_endpoint={@ai_default_endpoint}
+        ai_default_model={@ai_default_model}
+        ai_key={@ai_key}
+        ai_key_set_at={@ai_key_set_at}
+        ai_key_shared?={@ai_key_shared?}
+        myself={@myself}
+        ai_key_form_key={@ai_key_form_key}
+        ai_models={@ai_models}
+        ai_listing?={@ai_listing?}
+        ai_models_error={@ai_models_error}
+      />
 
       <.google_drive status={@google_drive} />
     </div>
+    """
+  end
+
+  attr :current_user, :any, required: true
+  attr :myself, :any, required: true
+
+  defp tree_names_section(assigns) do
+    ~H"""
+    <section
+      id="tree-names-settings"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Names in trees and lists</h2>
+      <p class="text-sm text-base-content/60">
+        How the wiki's tree, card folders and breadcrumbs name a card's folder.
+        A card with no short name always shows its title, and a name too long for its
+        space is shortened on screen.
+      </p>
+      <form
+        id="tree-names-form"
+        phx-submit="save_display"
+        phx-target={@myself}
+        class="mt-4 space-y-2"
+      >
+        <.input
+          type="select"
+          id="tree-names"
+          name="display[tree_names]"
+          label="Show"
+          value={@current_user.tree_names}
+          options={[{"Full titles", "full"}, {"Short names", "short"}]}
+        />
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </form>
+    </section>
+    """
+  end
+
+  attr :notice_form, :any, required: true
+  attr :myself, :any, required: true
+
+  defp waiting_notice_section(assigns) do
+    ~H"""
+    <section
+      id="waiting-notice-settings"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">When something waits on you</h2>
+      <p class="text-sm text-base-content/60">
+        A question addressed to you, or a card of yours past its board's rejection limit.
+        It is on My work's Waiting on you either way.
+      </p>
+      <.form
+        for={@notice_form}
+        id="waiting-notice-form"
+        phx-submit="save_waiting_notice"
+        phx-target={@myself}
+        class="mt-4 space-y-2"
+      >
+        <.input
+          field={@notice_form[:waiting_alerts]}
+          type="checkbox"
+          id="waiting-alerts"
+          label="Alert me in the header"
+        />
+        <.input
+          field={@notice_form[:waiting_emails]}
+          type="checkbox"
+          id="waiting-emails"
+          label="Email me"
+        />
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </.form>
+    </section>
+    """
+  end
+
+  defp card_views_section(assigns) do
+    ~H"""
+    <section
+      id="card-views-settings"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Card views</h2>
+      <p class="text-sm text-base-content/60">
+        What you see of a card, on its front and opened: for every board, one board or one
+        list. Yours alone, the same in every browser.
+      </p>
+      <.link navigate={~p"/card-views"} id="card-views-settings-link" class="btn btn-sm mt-4">
+        <.icon name="hero-rectangle-stack" class="size-4" /> Edit card views
+      </.link>
+    </section>
+    """
+  end
+
+  attr :header_links, :any, required: true
+  attr :header_link_targets, :any, required: true
+  attr :header_link_form_key, :any, required: true
+  attr :header_link_target, :any, required: true
+  attr :header_link_icon, :any, required: true
+  attr :myself, :any, required: true
+
+  defp header_links_section(assigns) do
+    ~H"""
+    <section
+      id="header-links-settings"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Header links</h2>
+      <p class="text-sm text-base-content/60">
+        Boards, and your wiki, that you go to often, pinned to the top right of every page,
+        left of quick add, as the icon you choose. Up to {HeaderLinks.max()}.
+      </p>
+      <ul :if={@header_links != []} class="mt-4 divide-y divide-base-300/60">
+        <li
+          :for={{link, index} <- Enum.with_index(@header_links)}
+          id={"header-link-row-#{link.id}"}
+          class="flex items-center gap-3 py-2 text-sm"
+        >
+          <.icon
+            name={Slipdock.Wiki.Icons.class(link.icon) || "hero-link"}
+            class="size-5 shrink-0 text-base-content/70"
+          />
+          <span class="min-w-0 flex-1 truncate">
+            {link.name}
+            <span class="text-xs text-base-content/50">
+              {if link.kind == :vault, do: "vault", else: "board"}
+            </span>
+          </span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs btn-square"
+            phx-click="move_header_link"
+            phx-value-id={link.id}
+            phx-value-direction="left"
+            phx-target={@myself}
+            disabled={index == 0}
+            aria-label={"Move #{link.name} left"}
+            title="Move left"
+          >
+            <.icon name="hero-arrow-left" class="size-4" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs btn-square"
+            phx-click="move_header_link"
+            phx-value-id={link.id}
+            phx-value-direction="right"
+            phx-target={@myself}
+            disabled={index == length(@header_links) - 1}
+            aria-label={"Move #{link.name} right"}
+            title="Move right"
+          >
+            <.icon name="hero-arrow-right" class="size-4" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-error btn-xs"
+            phx-click="remove_header_link"
+            phx-value-id={link.id}
+            data-confirm={"Take #{link.name} off the header?"}
+            phx-target={@myself}
+          >
+            Remove
+          </button>
+        </li>
+      </ul>
+      <p
+        :if={@header_link_targets == [] and length(@header_links) < HeaderLinks.max()}
+        class="mt-4 text-sm text-base-content/50"
+      >
+        Every board you have, and your wiki, is pinned already.
+      </p>
+      <form
+        :if={@header_link_targets != [] and length(@header_links) < HeaderLinks.max()}
+        id={"header-link-form-#{@header_link_form_key}"}
+        phx-change="pick_header_link_icon"
+        phx-submit="add_header_link"
+        phx-target={@myself}
+        class="mt-4 space-y-3"
+      >
+        <label class="block text-sm">
+          <span class="field-label">Board or wiki</span>
+          <select name="header_link[target]" class="select field w-full sm:w-80">
+            {Phoenix.HTML.Form.options_for_select(@header_link_targets, @header_link_target)}
+          </select>
+        </label>
+        <fieldset>
+          <legend class="mb-1 text-sm font-medium">Icon</legend>
+          <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="Icon">
+            <label
+              :for={name <- HeaderLinks.icons()}
+              class="btn btn-ghost btn-xs btn-square has-[:checked]:bg-primary/15 has-[:checked]:ring-1 has-[:checked]:ring-primary"
+              title={String.replace(name, "-", " ")}
+            >
+              <input
+                type="radio"
+                name="header_link[icon]"
+                value={name}
+                checked={@header_link_icon == name}
+                class="sr-only"
+              />
+              <.icon name={Slipdock.Wiki.Icons.class(name)} class="size-4" />
+            </label>
+          </div>
+        </fieldset>
+        <button type="submit" class="btn btn-primary btn-sm">Pin to header</button>
+      </form>
+    </section>
+    """
+  end
+
+  attr :quick_note_options, :any, required: true
+  attr :quick_note_location, :any, required: true
+  attr :myself, :any, required: true
+
+  defp quick_note_section(assigns) do
+    ~H"""
+    <section
+      id="quick-note-settings"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Quick notes</h2>
+      <p class="text-sm text-base-content/60">
+        Where a note written with Shift-Alt-N goes when AI can't choose a better folder in
+        your wiki.
+      </p>
+      <p :if={@quick_note_options == []} class="mt-4 text-sm text-base-content/50">
+        Nowhere in your wiki can be written to yet.
+      </p>
+      <form
+        :if={@quick_note_options != []}
+        id="quick-note-form"
+        phx-submit="save_quick_note"
+        phx-target={@myself}
+        class="mt-4 space-y-2"
+      >
+        <.input
+          type="select"
+          id="quick-note-location"
+          name="location"
+          label="Location"
+          prompt="The top of my Knowledge Base"
+          value={@quick_note_location}
+          options={@quick_note_options}
+        />
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </form>
+    </section>
+    """
+  end
+
+  attr :quick_add_boards, :any, required: true
+  attr :quick_add_form, :any, required: true
+  attr :quick_add_columns, :any, required: true
+  attr :current_user, :any, required: true
+  attr :myself, :any, required: true
+
+  defp quick_add_section(assigns) do
+    ~H"""
+    <section class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10">
+      <h2 class="section-title">Quick add</h2>
+      <p class="text-sm text-base-content/60">
+        Where the header's quick add box puts a card when the line doesn't name a board
+        or list of its own.
+      </p>
+      <p :if={@quick_add_boards == []} class="mt-4 text-sm text-base-content/50">
+        You have no board you can write to yet.
+      </p>
+      <.form
+        :if={@quick_add_boards != []}
+        for={@quick_add_form}
+        id="quick-add-form-settings"
+        phx-change="change_quick_add"
+        phx-submit="save_quick_add"
+        phx-target={@myself}
+        class="mt-4 space-y-2"
+      >
+        <div class="grid gap-3 sm:grid-cols-2">
+          <.input
+            field={@quick_add_form[:quick_add_board_id]}
+            type="select"
+            label="Board"
+            options={Enum.map(@quick_add_boards, &{&1.board.name, &1.board.id})}
+          />
+          <.input
+            field={@quick_add_form[:quick_add_column_id]}
+            type="select"
+            label="List"
+            options={Enum.map(@quick_add_columns, &{&1.name, &1.id})}
+          />
+        </div>
+        <.input
+          field={@quick_add_form[:quick_add_ai]}
+          type="checkbox"
+          label="Read the line with AI"
+        />
+        <p class="-mt-1 text-xs text-base-content/50">
+          {if AI.configured?(@current_user),
+            do:
+              "Plain English is turned into a card: “call the printers about banners friday, urgent” becomes a card due Friday at critical priority. Off, only the typed syntax (due: friday, #high, @dan) is read.",
+            else:
+              "Add an AI key below to use this; without one only the typed syntax (due: friday, #high, @dan) is read."}
+        </p>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </.form>
+    </section>
+    """
+  end
+
+  defp desktop_notifications_section(assigns) do
+    ~H"""
+    <section
+      id="desktop-notifications"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Desktop notifications</h2>
+      <p class="text-sm text-base-content/60">
+        A toast from your computer when a card starts waiting on you, a wait is routed to you
+        or somebody @mentions you: the same things that email you, which they still do.
+        They come through a Slipdock tab you have open, in the background too; with none open,
+        nothing shows. Kept in this browser only, so turn it on in each one you use.
+      </p>
+      <%!-- Drawn and kept by the browser (`assets/js/desktop_notify.js`):
+            the server never knows whether it is on. --%>
+      <div
+        id="desktop-notify-toggle"
+        phx-hook="DesktopNotifyToggle"
+        phx-update="ignore"
+        class="mt-4 space-y-1"
+      >
+        <label for="desktop-notify-input">
+          <span class="label">
+            <input id="desktop-notify-input" type="checkbox" class="toggle" />
+            Desktop notifications on this browser
+          </span>
+        </label>
+        <p data-role="status" class="text-xs text-base-content/60">Off in this browser.</p>
+      </div>
+    </section>
+    """
+  end
+
+  attr :ai, :any, required: true
+  attr :ai_default_endpoint, :any, required: true
+  attr :ai_default_model, :any, required: true
+  attr :ai_key, :any, required: true
+  attr :ai_key_set_at, :any, required: true
+  attr :ai_key_shared?, :any, required: true
+  attr :myself, :any, required: true
+  attr :ai_key_form_key, :any, required: true
+  attr :ai_models, :any, required: true
+  attr :ai_listing?, :any, required: true
+  attr :ai_models_error, :any, required: true
+
+  defp ai_model_section(assigns) do
+    ~H"""
+    <section class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10">
+      <h2 class="section-title">AI model</h2>
+      <p class="text-sm text-base-content/60">
+        The AI features — chat and edits, the narrative, deep search, written
+        automations, quick add — need a model to talk to. Either your own <a
+          href="https://openrouter.ai/keys"
+          target="_blank"
+          rel="noopener"
+          class="link"
+        >OpenRouter key</a>, billed to your OpenRouter account, or an
+        OpenAI-compatible endpoint of your own — LM Studio, Ollama, llama.cpp,
+        vLLM, a gateway at work — which usually needs no key at all and sends
+        nothing off your network. Either way it is kept on the server and used
+        only for your own requests.
+      </p>
+
+      <.callout id="ai-model-cost-warning" kind={:warning} class="mt-4">
+        Choose cheaper models where possible: the model you pick sets what each
+        request costs.
+      </.callout>
+
+      <.ai_status
+        ai={@ai}
+        ai_default_endpoint={@ai_default_endpoint}
+        ai_default_model={@ai_default_model}
+        ai_key={@ai_key}
+        ai_key_set_at={@ai_key_set_at}
+        ai_key_shared?={@ai_key_shared?}
+        myself={@myself}
+      />
+
+      <.ai_provider_form
+        ai={@ai}
+        ai_default_endpoint={@ai_default_endpoint}
+        ai_key={@ai_key}
+        ai_key_form_key={@ai_key_form_key}
+        ai_models={@ai_models}
+        ai_listing?={@ai_listing?}
+        myself={@myself}
+      />
+
+      <p :if={@ai_models_error} class="mt-4 rounded-xl bg-error/10 p-3 text-sm">
+        {@ai_models_error}
+      </p>
+
+      <.ai_model_picker
+        ai={@ai}
+        ai_default_endpoint={@ai_default_endpoint}
+        ai_models={@ai_models}
+        myself={@myself}
+      />
+    </section>
+    """
+  end
+
+  attr :ai, :any, required: true
+  attr :ai_default_endpoint, :any, required: true
+  attr :ai_default_model, :any, required: true
+  attr :ai_key, :any, required: true
+  attr :ai_key_set_at, :any, required: true
+  attr :ai_key_shared?, :any, required: true
+  attr :myself, :any, required: true
+
+  # The endpoint, key and models in use now.
+  defp ai_status(assigns) do
+    ~H"""
+    <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+      <dt class="text-base-content/50">Endpoint</dt>
+      <dd class="font-mono text-xs">
+        {@ai.base_url || @ai_default_endpoint}
+        <span :if={!@ai.base_url} class="font-sans text-base-content/50">
+          (this server's default)
+        </span>
+      </dd>
+
+      <dt class="text-base-content/50">Key</dt>
+      <dd class="flex flex-wrap items-center gap-3">
+        <code :if={@ai_key} class="rounded bg-base-200 px-2 py-1 font-mono text-xs">{@ai_key}</code>
+        <span :if={@ai_key && @ai_key_set_at} class="text-xs text-base-content/50">
+          set {@ai_key_set_at |> String.slice(0, 10)}
+        </span>
+        <button
+          :if={@ai_key}
+          type="button"
+          class="btn btn-ghost btn-error btn-xs"
+          phx-click="remove_ai_key"
+          phx-target={@myself}
+          data-confirm="Remove your stored API key?"
+        >Remove</button>
+        <span :if={!@ai_key && @ai.base_url} class="text-base-content/50">
+          none — your endpoint is being asked without one
+        </span>
+        <span
+          :if={!@ai_key && !@ai.base_url && @ai_key_shared?}
+          class="text-base-content/50"
+        >
+          none of your own; this server has a shared key, which is what your
+          requests use for now
+        </span>
+        <span
+          :if={!@ai_key && !@ai.base_url && !@ai_key_shared?}
+          class="text-base-content/50"
+        >
+          none, so AI features are off for you
+        </span>
+      </dd>
+
+      <dt class="text-base-content/50">Model</dt>
+      <dd class="font-mono text-xs">
+        {@ai.model || @ai_default_model || "whatever the endpoint has loaded"}
+        <span :if={!@ai.model} class="font-sans text-base-content/50">
+          (not picked)
+        </span>
+      </dd>
+
+      <dt :if={@ai.embed_model} class="text-base-content/50">Embedding</dt>
+      <dd :if={@ai.embed_model} class="font-mono text-xs">{@ai.embed_model}</dd>
+    </dl>
+    """
+  end
+
+  attr :ai, :any, required: true
+  attr :ai_default_endpoint, :any, required: true
+  attr :ai_key, :any, required: true
+  attr :ai_key_form_key, :any, required: true
+  attr :ai_models, :any, required: true
+  attr :ai_listing?, :any, required: true
+  attr :myself, :any, required: true
+
+  defp ai_provider_form(assigns) do
+    ~H"""
+    <form
+      id={"ai-provider-form-#{@ai_key_form_key}"}
+      phx-submit="save_ai_provider"
+      phx-target={@myself}
+      class="mt-5 border-t border-base-content/10 pt-5"
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <.input
+            type="url"
+            name="base_url"
+            value={@ai.base_url}
+            label="Endpoint"
+            placeholder={@ai_default_endpoint}
+            class="input field field-mono w-full"
+            autocomplete="off"
+          />
+          <p class="-mt-1 text-xs text-base-content/50">
+            The API root, the part before <code>/chat/completions</code>: <code>http://llm.local:1234/v1</code>. Empty for this server's default.
+          </p>
+        </div>
+        <div>
+          <.input
+            type="password"
+            name="api_key"
+            value=""
+            label="API key"
+            placeholder={if @ai_key, do: "unchanged", else: "sk-or-v1-… (optional)"}
+            class="input field field-mono w-full"
+            autocomplete="off"
+          />
+          <p class="-mt-1 text-xs text-base-content/50">
+            Empty keeps the key you have, and most local endpoints want none.
+          </p>
+        </div>
+      </div>
+      <p :if={@ai_key && @ai.base_url} class="mt-1 text-xs text-base-content/50">
+        Your stored key is sent to your own endpoint as well — remove it if it
+        should not be.
+      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          phx-click="list_ai_models"
+          phx-target={@myself}
+          phx-disable-with="Asking…"
+        >
+          {if @ai_models, do: "Refresh model list", else: "List models"}
+        </button>
+        <span class="text-xs text-base-content/50">
+          {if @ai_listing?,
+            do: "asking #{@ai.base_url || @ai_default_endpoint}…",
+            else: "Save the endpoint first — the list comes from what is stored."}
+        </span>
+      </div>
+    </form>
+    """
+  end
+
+  attr :ai, :any, required: true
+  attr :ai_default_endpoint, :any, required: true
+  attr :ai_models, :any, required: true
+  attr :myself, :any, required: true
+
+  # The models the endpoint listed, to pick from.
+  defp ai_model_picker(assigns) do
+    ~H"""
+    <form
+      :if={@ai_models}
+      phx-submit="save_ai_model"
+      phx-target={@myself}
+      class="mt-4 rounded-xl bg-base-200/60 p-4"
+    >
+      <p class="text-xs text-base-content/60">
+        {length(@ai_models)} model(s) on {@ai.base_url || @ai_default_endpoint}.
+      </p>
+      <div class="mt-2">
+        <.input
+          type="select"
+          name="model"
+          value={@ai.model || ""}
+          label="Model"
+          prompt="— this server's default —"
+          options={model_options(chat_models(@ai_models), @ai.model)}
+          class="w-full select font-mono text-xs"
+        />
+      </div>
+      <div :if={embedding_models(@ai_models) != []}>
+        <.input
+          type="select"
+          name="embed_model"
+          value={@ai.embed_model || ""}
+          label="Embedding model (semantic search)"
+          prompt="— this server's default —"
+          options={model_options(embedding_models(@ai_models), @ai.embed_model)}
+          class="w-full select font-mono text-xs"
+        />
+        <p class="-mt-1 text-xs text-base-content/50">
+          Only read for the account that indexes (Configuration → AI for search), and
+          changing it means a reindex — the old vectors are not comparable.
+        </p>
+      </div>
+      <input
+        :if={embedding_models(@ai_models) == []}
+        type="hidden"
+        name="embed_model"
+        value={@ai.embed_model}
+      />
+      <button type="submit" class="btn btn-primary btn-sm">Use this model</button>
+    </form>
     """
   end
 

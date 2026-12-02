@@ -354,22 +354,7 @@ defmodule SlipdockWeb.SwimlaneComponents do
     >
       <:switcher :if={@leading != []}>{render_slot(@leading)}</:switcher>
       <:shared :if={@view_only}>
-        <div class="flex items-center gap-2 text-sm">
-          <.icon name="hero-lock-closed" class="size-4 text-base-content/50" />
-          <span class="text-base-content/60">Shared view</span>
-          <span class="font-semibold">{@view && @view.name}</span>
-          <span :if={length(@allowed_views) > 1} class="dropdown">
-            <div tabindex="0" role="button" class="btn btn-ghost btn-xs">
-              Switch <.icon name="hero-chevron-down" class="size-3" />
-            </div>
-            <ul
-              tabindex="0"
-              class="menu dropdown-content z-30 mt-1 w-56 rounded-xl bg-base-100 p-1 shadow-lg ring-1 ring-base-content/10"
-            >
-              <li :for={v <- @allowed_views}><.link patch={view_path(@board, v)}>{v.name}</.link></li>
-            </ul>
-          </span>
-        </div>
+        <.shared_view_label board={@board} view={@view} allowed_views={@allowed_views} />
       </:shared>
       <:search :if={!@view_only}>
         <.search_box
@@ -389,444 +374,19 @@ defmodule SlipdockWeb.SwimlaneComponents do
         </.search_box>
       </:search>
       <:filter :if={!@view_only}>
-        <div class="dropdown">
-          <div
-            tabindex="0"
-            role="button"
-            class={["btn btn-ghost btn-sm gap-1", Config.filtering?(@config) && "text-primary"]}
-            title="Filter"
-          >
-            <.icon name="hero-funnel" class="size-4" />
-            <span class="hidden sm:inline">Filter</span>
-            <span :if={Config.filtering?(@config)} class="badge badge-primary badge-xs">
-              {Config.active_filter_count(@config)}
-            </span>
-          </div>
-          <div
-            tabindex="0"
-            class="dropdown-content z-30 mt-2 w-80 space-y-4 rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10"
-          >
-            <%!-- Cards, documents (a card whose whole content is its file) and
-                  wiki pages placed in a list. See `Slipdock.Kinds`. --%>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Kind</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={{kind, label} <- Slipdock.Kinds.all()} class="cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="kinds[]"
-                    value={kind}
-                    checked={kind in @config.kinds}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">
-                    <.icon name={kind_icon(kind)} class="size-3.5" /> {label}
-                  </span>
-                </label>
-              </div>
-            </div>
-            <div :if={@board.tags != []}>
-              <p class={["mb-1.5", @section_title]}>Tags</p>
-              <div class="flex flex-wrap gap-1.5">
-                <label :for={tag <- @board.tags} class="cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="tags[]"
-                    value={tag.id}
-                    checked={tag.id in @config.tags}
-                    class="peer sr-only"
-                  />
-                  <span class="block rounded-md opacity-60 ring-2 ring-transparent ring-offset-1 ring-offset-base-100 transition hover:opacity-100 peer-checked:opacity-100 peer-checked:ring-primary">
-                    <.tag_chip tag={tag} />
-                  </span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Priority</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={p <- ~w(critical high medium low none)} class="cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="priorities[]"
-                    value={p}
-                    checked={p in @config.priorities}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">
-                    <.priority_badge priority={p} /> {priority_label(p)}
-                  </span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Flags</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={{flag, label, icon, _, _} <- flags()} class="cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="flags[]"
-                    value={flag}
-                    checked={flag in @config.flags}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">
-                    <.icon name={icon} class="size-3.5" /> {label}
-                  </span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Lists</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={col <- @board.columns} class="cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="columns[]"
-                    value={col.id}
-                    checked={col.id in @config.columns}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{col.name}</span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Due</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={{value, label} <- Config.dues()} class="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="due"
-                    value={value}
-                    checked={(@config.due || "") == value}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{label}</span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Status</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={{value, label} <- Config.dones()} class="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="done"
-                    value={value}
-                    checked={@config.done == value}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{label}</span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Dependencies</p>
-              <div class="flex flex-wrap gap-1">
-                <label :for={{value, label} <- Config.deps()} class="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="deps"
-                    value={value}
-                    checked={(@config.deps || "") == value}
-                    class="peer sr-only"
-                  />
-                  <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{label}</span>
-                </label>
-              </div>
-            </div>
-            <div>
-              <p class={["mb-1.5", @section_title]}>Cover colour</p>
-              <div class="flex flex-wrap gap-1.5">
-                <label :for={{name, label} <- Palette.all()} class="cursor-pointer" title={label}>
-                  <input
-                    type="checkbox"
-                    name="colors[]"
-                    value={name}
-                    checked={name in @config.colors}
-                    class="peer sr-only"
-                  />
-                  <span class={[
-                    "block size-5 rounded-full opacity-60 ring-offset-2 ring-offset-base-100 transition hover:opacity-100 peer-checked:opacity-100 peer-checked:ring-2 peer-checked:ring-base-content",
-                    Palette.dot(name)
-                  ]}></span>
-                </label>
-                <label class="cursor-pointer" title="No cover">
-                  <input
-                    type="checkbox"
-                    name="colors[]"
-                    value="none"
-                    checked={"none" in @config.colors}
-                    class="peer sr-only"
-                  />
-                  <span class="flex size-5 items-center justify-center rounded-full opacity-60 ring-1 ring-base-content/30 ring-offset-2 ring-offset-base-100 peer-checked:opacity-100 peer-checked:ring-2 peer-checked:ring-base-content">
-                    <.icon name="hero-no-symbol" class="size-3 opacity-60" />
-                  </span>
-                </label>
-              </div>
-            </div>
-            <.view_field_filters
-              :if={(Map.get(@board, :fields) || []) != []}
-              fields={@board.fields}
-              kept={@config.field_filters}
-              section_title={@section_title}
-            />
-            <button
-              :if={Config.filtering?(@config)}
-              type="button"
-              class="btn btn-ghost btn-xs w-full"
-              phx-click="swim_clear_filters"
-            >
-              Clear all filters
-            </button>
-          </div>
-        </div>
+        <.swim_filter_menu board={@board} config={@config} section_title={@section_title} />
       </:filter>
       <:nav :if={!@view_only and @nav}>
-        <div :if={@nav} class="toolbar-nav flex items-center gap-1">
-          <div class="join">
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm btn-square join-item"
-              phx-click="swim_set"
-              phx-value-key="date"
-              phx-value-value={@nav.prev}
-              value={@nav.prev}
-              title="Earlier"
-            >
-              <.icon name="hero-chevron-left" class="size-4" />
-            </button>
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm join-item"
-              phx-click="swim_set"
-              phx-value-key="date"
-              phx-value-value=""
-              value=""
-              title="Back to today"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm btn-square join-item"
-              phx-click="swim_set"
-              phx-value-key="date"
-              phx-value-value={@nav.next}
-              value={@nav.next}
-              title="Later"
-            >
-              <.icon name="hero-chevron-right" class="size-4" />
-            </button>
-          </div>
-          <span id="swim-nav-title" class="whitespace-nowrap text-sm font-semibold">{@nav.title}</span>
-        </div>
+        <.swim_date_nav nav={@nav} />
       </:nav>
       <:own :if={!@view_only}>
-        <%= cond do %>
-          <% @mode == :swimlanes -> %>
-            <.axis_select
-              board={@board}
-              name="rows"
-              label="Rows"
-              value={@config.rows}
-              icon="hero-bars-3"
-            />
-            <.axis_select
-              board={@board}
-              name="cols"
-              label="Columns"
-              value={@config.cols}
-              icon="hero-view-columns"
-            />
-          <% @mode == :calendar -> %>
-            <label class="flex items-center gap-1.5">
-              <.icon name="hero-calendar-days" class="size-4 text-base-content/50" />
-              <span class="own-label sr-only">Span</span>
-              <select name="unit" class="select field w-auto" title="Show a month or a week">
-                <option
-                  :for={{value, label} <- Slipdock.Calendar.units()}
-                  value={value}
-                  selected={value == Slipdock.Calendar.unit(@config)}
-                >
-                  {label}
-                </option>
-              </select>
-            </label>
-          <% @mode in [:outline, :prioritise] -> %>
-            <span></span>
-          <% @mode == :narrative -> %>
-            <.axis_select
-              board={@board}
-              name="rows"
-              label="Group by"
-              value={@config.rows}
-              icon="hero-bars-3"
-            />
-            <label class="flex items-center gap-1.5">
-              <.icon name="hero-clock" class="size-4 text-base-content/50" />
-              <span class="own-label sr-only">Span</span>
-              <select name="span" class="select field w-auto" title="How far back to look">
-                <option
-                  :for={{value, label} <- Slipdock.Narrative.spans()}
-                  value={value}
-                  selected={value == @config.span}
-                >
-                  {label}
-                </option>
-              </select>
-            </label>
-            <label
-              class="flex items-center gap-1 text-xs text-base-content/60"
-              title="Start of the range (leave empty for the span)"
-            >
-              <span class="own-pad hidden"></span>
-              <span class="own-label">from</span>
-              <.date_field
-                id="narrative-from"
-                name="from"
-                value={@config.from}
-                placeholder="The start"
-              />
-            </label>
-            <label
-              class="flex items-center gap-1 text-xs text-base-content/60"
-              title="End of the range (leave empty for today)"
-            >
-              <span class="own-pad hidden"></span>
-              <span class="own-label">to</span>
-              <.date_field id="narrative-to" name="to" value={@config.to} placeholder="Today" />
-            </label>
-          <% true -> %>
-            <.axis_select
-              board={@board}
-              name="rows"
-              label="Group by"
-              value={@config.rows}
-              icon="hero-bars-3"
-            />
-        <% end %>
-
-        <label
-          :if={@mode == :outline or (@mode == :timeline and (@grid[:levels] || 1) > 1)}
-          class="flex items-center gap-1.5"
-        >
-          <.icon name="hero-bars-arrow-down" class="size-4 text-base-content/50" />
-          <span class="own-label sr-only">Levels</span>
-          <select
-            name="depth"
-            class="select field w-auto"
-            title="How many levels of subcards to show"
-          >
-            <option
-              :for={
-                {value, label} <-
-                  Slipdock.Outline.depths(@grid[:levels] || 1, depth_int(@config.depth))
-              }
-              value={value}
-              selected={value == @config.depth}
-            >
-              {label}
-            </option>
-          </select>
-        </label>
-
-        <label
-          :if={
-            @mode == :timeline or
-              (Enum.member?([:swimlanes, :table], @mode) and Config.uses_dates?(@config, @board))
-          }
-          class="flex items-center gap-1.5"
-        >
-          <.icon
-            name={if @mode == :timeline, do: "hero-magnifying-glass-plus", else: "hero-calendar-days"}
-            class="size-4 text-base-content/50"
-          />
-          <span class="own-label sr-only">{if @mode == :timeline, do: "Zoom", else: "Group dates by"}</span>
-          <select
-            name="unit"
-            class="select field w-auto"
-            title={if @mode == :timeline, do: "Zoom: the size of one step", else: "Group dates by"}
-          >
-            <option
-              :for={{value, label} <- Config.units()}
-              value={value}
-              selected={value == @config.unit}
-            >
-              {label}
-            </option>
-          </select>
-        </label>
+        <.swim_axis_controls mode={@mode} board={@board} config={@config} />
+        <.swim_scale_selects mode={@mode} board={@board} config={@config} grid={@grid} />
 
         <span class="hidden h-5 w-px bg-base-300 sm:block"></span>
 
-        <%!-- Sort and its direction are one row (#3648). --%>
-        <div class="own-row flex items-center gap-1.5">
-          <.icon name="hero-arrows-up-down" class="size-4 text-base-content/50" />
-          <label for="view-sort" class="own-label sr-only">Sort by</label>
-          <span class="own-ctl flex items-center gap-1">
-            <select
-              id="view-sort"
-              name="sort"
-              class="select field w-auto"
-              title="Sort cards within each cell"
-            >
-              <option
-                :for={{value, label} <- Config.sorts(@board)}
-                value={value}
-                selected={value == @config.sort}
-              >
-                {label}
-              </option>
-            </select>
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm btn-square"
-              phx-click="swim_set"
-              phx-value-key="dir"
-              phx-value-value={if @config.dir == "asc", do: "desc", else: "asc"}
-              value={if @config.dir == "asc", do: "desc", else: "asc"}
-              title={
-                if @config.dir == "asc",
-                  do: "Ascending — click for descending",
-                  else: "Descending — click for ascending"
-              }
-            >
-              <.icon
-                name={if @config.dir == "asc", do: "hero-bars-arrow-up", else: "hero-bars-arrow-down"}
-                class="size-4"
-              />
-            </button>
-          </span>
-        </div>
-        <a
-          :if={@mode == :table}
-          href={
-            ~p"/boards/#{@board}/export.csv?#{if(@view, do: [view: @view.id], else: []) ++ Config.to_query(@config, Config.defaults("table"))}"
-          }
-          class="btn btn-ghost btn-sm gap-1"
-          title="Download these rows as CSV"
-          download
-        >
-          <.icon name="hero-arrow-down-tray" class="size-4" /> CSV
-        </a>
-        <div
-          :if={Enum.member?([:timeline, :swimlanes], @mode) and @config.color_by != "cover"}
-          id="color-legend"
-          class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full bg-base-200/70 px-2.5 py-1 text-2xs text-base-content/70"
-          title={"Coloured by #{String.downcase(Config.coloring_label(@config.color_by))}"}
-        >
-          <span
-            :for={{color, label} <- Slipdock.Coloring.legend(@board, @config.color_by)}
-            class="flex items-center gap-1"
-          >
-            <span class={["size-2.5 rounded-full", Slipdock.Palette.dot(color)]}></span>{label}
-          </span>
-          <span :if={Slipdock.Coloring.legend(@board, @config.color_by) == []} class="italic">
-            Nothing to colour yet
-          </span>
-        </div>
+        <.swim_sort_control board={@board} config={@config} />
+        <.swim_export_legend mode={@mode} board={@board} config={@config} view={@view} />
       </:own>
       <:display :if={!@view_only}>
         <.display_menu
@@ -854,6 +414,542 @@ defmodule SlipdockWeb.SwimlaneComponents do
       </:views>
       <:actions :if={@trailing != []}>{render_slot(@trailing)}</:actions>
     </.view_toolbar>
+    """
+  end
+
+  attr :board, :any, required: true
+  attr :view, :any, default: nil
+  attr :allowed_views, :list, required: true
+
+  defp shared_view_label(assigns) do
+    ~H"""
+    <div class="flex items-center gap-2 text-sm">
+      <.icon name="hero-lock-closed" class="size-4 text-base-content/50" />
+      <span class="text-base-content/60">Shared view</span>
+      <span class="font-semibold">{@view && @view.name}</span>
+      <span :if={length(@allowed_views) > 1} class="dropdown">
+        <div tabindex="0" role="button" class="btn btn-ghost btn-xs">
+          Switch <.icon name="hero-chevron-down" class="size-3" />
+        </div>
+        <ul
+          tabindex="0"
+          class="menu dropdown-content z-30 mt-1 w-56 rounded-xl bg-base-100 p-1 shadow-lg ring-1 ring-base-content/10"
+        >
+          <li :for={v <- @allowed_views}><.link patch={view_path(@board, v)}>{v.name}</.link></li>
+        </ul>
+      </span>
+    </div>
+    """
+  end
+
+  attr :board, :any, required: true
+  attr :config, Config, required: true
+  attr :section_title, :string, required: true
+
+  defp swim_filter_menu(assigns) do
+    ~H"""
+    <div class="dropdown">
+      <div
+        tabindex="0"
+        role="button"
+        class={["btn btn-ghost btn-sm gap-1", Config.filtering?(@config) && "text-primary"]}
+        title="Filter"
+      >
+        <.icon name="hero-funnel" class="size-4" />
+        <span class="hidden sm:inline">Filter</span>
+        <span :if={Config.filtering?(@config)} class="badge badge-primary badge-xs">
+          {Config.active_filter_count(@config)}
+        </span>
+      </div>
+      <div
+        tabindex="0"
+        class="dropdown-content z-30 mt-2 w-80 space-y-4 rounded-2xl bg-base-100 p-4 shadow-xl ring-1 ring-base-content/10"
+      >
+        <.filter_chip_sections board={@board} config={@config} section_title={@section_title} />
+        <.filter_radio_sections config={@config} section_title={@section_title} />
+        <.cover_colour_filter config={@config} section_title={@section_title} />
+        <.view_field_filters
+          :if={(Map.get(@board, :fields) || []) != []}
+          fields={@board.fields}
+          kept={@config.field_filters}
+          section_title={@section_title}
+        />
+        <button
+          :if={Config.filtering?(@config)}
+          type="button"
+          class="btn btn-ghost btn-xs w-full"
+          phx-click="swim_clear_filters"
+        >
+          Clear all filters
+        </button>
+      </div>
+    </div>
+    """
+  end
+
+  attr :board, :any, required: true
+  attr :config, Config, required: true
+  attr :section_title, :string, required: true
+
+  defp filter_chip_sections(assigns) do
+    ~H"""
+    <%!-- Cards, documents (a card whose whole content is its file) and
+          wiki pages placed in a list. See `Slipdock.Kinds`. --%>
+    <div>
+      <p class={["mb-1.5", @section_title]}>Kind</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={{kind, label} <- Slipdock.Kinds.all()} class="cursor-pointer">
+          <input
+            type="checkbox"
+            name="kinds[]"
+            value={kind}
+            checked={kind in @config.kinds}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">
+            <.icon name={kind_icon(kind)} class="size-3.5" /> {label}
+          </span>
+        </label>
+      </div>
+    </div>
+    <div :if={@board.tags != []}>
+      <p class={["mb-1.5", @section_title]}>Tags</p>
+      <div class="flex flex-wrap gap-1.5">
+        <label :for={tag <- @board.tags} class="cursor-pointer">
+          <input
+            type="checkbox"
+            name="tags[]"
+            value={tag.id}
+            checked={tag.id in @config.tags}
+            class="peer sr-only"
+          />
+          <span class="block rounded-md opacity-60 ring-2 ring-transparent ring-offset-1 ring-offset-base-100 transition hover:opacity-100 peer-checked:opacity-100 peer-checked:ring-primary">
+            <.tag_chip tag={tag} />
+          </span>
+        </label>
+      </div>
+    </div>
+    <div>
+      <p class={["mb-1.5", @section_title]}>Priority</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={p <- ~w(critical high medium low none)} class="cursor-pointer">
+          <input
+            type="checkbox"
+            name="priorities[]"
+            value={p}
+            checked={p in @config.priorities}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">
+            <.priority_badge priority={p} /> {priority_label(p)}
+          </span>
+        </label>
+      </div>
+    </div>
+    <div>
+      <p class={["mb-1.5", @section_title]}>Flags</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={{flag, label, icon, _, _} <- flags()} class="cursor-pointer">
+          <input
+            type="checkbox"
+            name="flags[]"
+            value={flag}
+            checked={flag in @config.flags}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">
+            <.icon name={icon} class="size-3.5" /> {label}
+          </span>
+        </label>
+      </div>
+    </div>
+    <div>
+      <p class={["mb-1.5", @section_title]}>Lists</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={col <- @board.columns} class="cursor-pointer">
+          <input
+            type="checkbox"
+            name="columns[]"
+            value={col.id}
+            checked={col.id in @config.columns}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{col.name}</span>
+        </label>
+      </div>
+    </div>
+    """
+  end
+
+  attr :config, Config, required: true
+  attr :section_title, :string, required: true
+
+  defp filter_radio_sections(assigns) do
+    ~H"""
+    <div>
+      <p class={["mb-1.5", @section_title]}>Due</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={{value, label} <- Config.dues()} class="cursor-pointer">
+          <input
+            type="radio"
+            name="due"
+            value={value}
+            checked={(@config.due || "") == value}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{label}</span>
+        </label>
+      </div>
+    </div>
+    <div>
+      <p class={["mb-1.5", @section_title]}>Status</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={{value, label} <- Config.dones()} class="cursor-pointer">
+          <input
+            type="radio"
+            name="done"
+            value={value}
+            checked={@config.done == value}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{label}</span>
+        </label>
+      </div>
+    </div>
+    <div>
+      <p class={["mb-1.5", @section_title]}>Dependencies</p>
+      <div class="flex flex-wrap gap-1">
+        <label :for={{value, label} <- Config.deps()} class="cursor-pointer">
+          <input
+            type="radio"
+            name="deps"
+            value={value}
+            checked={(@config.deps || "") == value}
+            class="peer sr-only"
+          />
+          <span class="btn btn-xs btn-ghost peer-checked:btn-primary">{label}</span>
+        </label>
+      </div>
+    </div>
+    """
+  end
+
+  attr :config, Config, required: true
+  attr :section_title, :string, required: true
+
+  defp cover_colour_filter(assigns) do
+    ~H"""
+    <div>
+      <p class={["mb-1.5", @section_title]}>Cover colour</p>
+      <div class="flex flex-wrap gap-1.5">
+        <label :for={{name, label} <- Palette.all()} class="cursor-pointer" title={label}>
+          <input
+            type="checkbox"
+            name="colors[]"
+            value={name}
+            checked={name in @config.colors}
+            class="peer sr-only"
+          />
+          <span class={[
+            "block size-5 rounded-full opacity-60 ring-offset-2 ring-offset-base-100 transition hover:opacity-100 peer-checked:opacity-100 peer-checked:ring-2 peer-checked:ring-base-content",
+            Palette.dot(name)
+          ]}></span>
+        </label>
+        <label class="cursor-pointer" title="No cover">
+          <input
+            type="checkbox"
+            name="colors[]"
+            value="none"
+            checked={"none" in @config.colors}
+            class="peer sr-only"
+          />
+          <span class="flex size-5 items-center justify-center rounded-full opacity-60 ring-1 ring-base-content/30 ring-offset-2 ring-offset-base-100 peer-checked:opacity-100 peer-checked:ring-2 peer-checked:ring-base-content">
+            <.icon name="hero-no-symbol" class="size-3 opacity-60" />
+          </span>
+        </label>
+      </div>
+    </div>
+    """
+  end
+
+  attr :nav, :map, required: true
+
+  defp swim_date_nav(assigns) do
+    ~H"""
+    <div :if={@nav} class="toolbar-nav flex items-center gap-1">
+      <div class="join">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm btn-square join-item"
+          phx-click="swim_set"
+          phx-value-key="date"
+          phx-value-value={@nav.prev}
+          value={@nav.prev}
+          title="Earlier"
+        >
+          <.icon name="hero-chevron-left" class="size-4" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm join-item"
+          phx-click="swim_set"
+          phx-value-key="date"
+          phx-value-value=""
+          value=""
+          title="Back to today"
+        >
+          Today
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm btn-square join-item"
+          phx-click="swim_set"
+          phx-value-key="date"
+          phx-value-value={@nav.next}
+          value={@nav.next}
+          title="Later"
+        >
+          <.icon name="hero-chevron-right" class="size-4" />
+        </button>
+      </div>
+      <span id="swim-nav-title" class="whitespace-nowrap text-sm font-semibold">{@nav.title}</span>
+    </div>
+    """
+  end
+
+  attr :mode, :atom, required: true
+  attr :board, :any, required: true
+  attr :config, Config, required: true
+
+  defp swim_axis_controls(assigns) do
+    ~H"""
+    <%= cond do %>
+      <% @mode == :swimlanes -> %>
+        <.axis_select
+          board={@board}
+          name="rows"
+          label="Rows"
+          value={@config.rows}
+          icon="hero-bars-3"
+        />
+        <.axis_select
+          board={@board}
+          name="cols"
+          label="Columns"
+          value={@config.cols}
+          icon="hero-view-columns"
+        />
+      <% @mode == :calendar -> %>
+        <label class="flex items-center gap-1.5">
+          <.icon name="hero-calendar-days" class="size-4 text-base-content/50" />
+          <span class="own-label sr-only">Span</span>
+          <select name="unit" class="select field w-auto" title="Show a month or a week">
+            <option
+              :for={{value, label} <- Slipdock.Calendar.units()}
+              value={value}
+              selected={value == Slipdock.Calendar.unit(@config)}
+            >
+              {label}
+            </option>
+          </select>
+        </label>
+      <% @mode in [:outline, :prioritise] -> %>
+        <span></span>
+      <% @mode == :narrative -> %>
+        <.axis_select
+          board={@board}
+          name="rows"
+          label="Group by"
+          value={@config.rows}
+          icon="hero-bars-3"
+        />
+        <label class="flex items-center gap-1.5">
+          <.icon name="hero-clock" class="size-4 text-base-content/50" />
+          <span class="own-label sr-only">Span</span>
+          <select name="span" class="select field w-auto" title="How far back to look">
+            <option
+              :for={{value, label} <- Slipdock.Narrative.spans()}
+              value={value}
+              selected={value == @config.span}
+            >
+              {label}
+            </option>
+          </select>
+        </label>
+        <label
+          class="flex items-center gap-1 text-xs text-base-content/60"
+          title="Start of the range (leave empty for the span)"
+        >
+          <span class="own-pad hidden"></span>
+          <span class="own-label">from</span>
+          <.date_field
+            id="narrative-from"
+            name="from"
+            value={@config.from}
+            placeholder="The start"
+          />
+        </label>
+        <label
+          class="flex items-center gap-1 text-xs text-base-content/60"
+          title="End of the range (leave empty for today)"
+        >
+          <span class="own-pad hidden"></span>
+          <span class="own-label">to</span>
+          <.date_field id="narrative-to" name="to" value={@config.to} placeholder="Today" />
+        </label>
+      <% true -> %>
+        <.axis_select
+          board={@board}
+          name="rows"
+          label="Group by"
+          value={@config.rows}
+          icon="hero-bars-3"
+        />
+    <% end %>
+    """
+  end
+
+  attr :mode, :atom, required: true
+  attr :board, :any, required: true
+  attr :config, Config, required: true
+  attr :grid, :map, required: true
+
+  defp swim_scale_selects(assigns) do
+    ~H"""
+    <label
+      :if={@mode == :outline or (@mode == :timeline and (@grid[:levels] || 1) > 1)}
+      class="flex items-center gap-1.5"
+    >
+      <.icon name="hero-bars-arrow-down" class="size-4 text-base-content/50" />
+      <span class="own-label sr-only">Levels</span>
+      <select
+        name="depth"
+        class="select field w-auto"
+        title="How many levels of subcards to show"
+      >
+        <option
+          :for={
+            {value, label} <-
+              Slipdock.Outline.depths(@grid[:levels] || 1, depth_int(@config.depth))
+          }
+          value={value}
+          selected={value == @config.depth}
+        >
+          {label}
+        </option>
+      </select>
+    </label>
+
+    <label
+      :if={
+        @mode == :timeline or
+          (Enum.member?([:swimlanes, :table], @mode) and Config.uses_dates?(@config, @board))
+      }
+      class="flex items-center gap-1.5"
+    >
+      <.icon
+        name={if @mode == :timeline, do: "hero-magnifying-glass-plus", else: "hero-calendar-days"}
+        class="size-4 text-base-content/50"
+      />
+      <span class="own-label sr-only">{if @mode == :timeline, do: "Zoom", else: "Group dates by"}</span>
+      <select
+        name="unit"
+        class="select field w-auto"
+        title={if @mode == :timeline, do: "Zoom: the size of one step", else: "Group dates by"}
+      >
+        <option
+          :for={{value, label} <- Config.units()}
+          value={value}
+          selected={value == @config.unit}
+        >
+          {label}
+        </option>
+      </select>
+    </label>
+    """
+  end
+
+  attr :board, :any, required: true
+  attr :config, Config, required: true
+
+  defp swim_sort_control(assigns) do
+    ~H"""
+    <%!-- Sort and its direction are one row (#3648). --%>
+    <div class="own-row flex items-center gap-1.5">
+      <.icon name="hero-arrows-up-down" class="size-4 text-base-content/50" />
+      <label for="view-sort" class="own-label sr-only">Sort by</label>
+      <span class="own-ctl flex items-center gap-1">
+        <select
+          id="view-sort"
+          name="sort"
+          class="select field w-auto"
+          title="Sort cards within each cell"
+        >
+          <option
+            :for={{value, label} <- Config.sorts(@board)}
+            value={value}
+            selected={value == @config.sort}
+          >
+            {label}
+          </option>
+        </select>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm btn-square"
+          phx-click="swim_set"
+          phx-value-key="dir"
+          phx-value-value={if @config.dir == "asc", do: "desc", else: "asc"}
+          value={if @config.dir == "asc", do: "desc", else: "asc"}
+          title={
+            if @config.dir == "asc",
+              do: "Ascending — click for descending",
+              else: "Descending — click for ascending"
+          }
+        >
+          <.icon
+            name={if @config.dir == "asc", do: "hero-bars-arrow-up", else: "hero-bars-arrow-down"}
+            class="size-4"
+          />
+        </button>
+      </span>
+    </div>
+    """
+  end
+
+  attr :mode, :atom, required: true
+  attr :board, :any, required: true
+  attr :config, Config, required: true
+  attr :view, :any, default: nil
+
+  defp swim_export_legend(assigns) do
+    ~H"""
+    <a
+      :if={@mode == :table}
+      href={
+        ~p"/boards/#{@board}/export.csv?#{if(@view, do: [view: @view.id], else: []) ++ Config.to_query(@config, Config.defaults("table"))}"
+      }
+      class="btn btn-ghost btn-sm gap-1"
+      title="Download these rows as CSV"
+      download
+    >
+      <.icon name="hero-arrow-down-tray" class="size-4" /> CSV
+    </a>
+    <div
+      :if={Enum.member?([:timeline, :swimlanes], @mode) and @config.color_by != "cover"}
+      id="color-legend"
+      class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full bg-base-200/70 px-2.5 py-1 text-2xs text-base-content/70"
+      title={"Coloured by #{String.downcase(Config.coloring_label(@config.color_by))}"}
+    >
+      <span
+        :for={{color, label} <- Slipdock.Coloring.legend(@board, @config.color_by)}
+        class="flex items-center gap-1"
+      >
+        <span class={["size-2.5 rounded-full", Slipdock.Palette.dot(color)]}></span>{label}
+      </span>
+      <span :if={Slipdock.Coloring.legend(@board, @config.color_by) == []} class="italic">
+        Nothing to colour yet
+      </span>
+    </div>
     """
   end
 

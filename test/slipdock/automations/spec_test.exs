@@ -389,6 +389,23 @@ defmodule Slipdock.Automations.SpecTest do
       end
     end
 
+    test "a plain flag trigger and a runner action that waits read as clauses" do
+      assert says(%{"type" => "flag_added"}) == "When a card is flagged, complete it."
+
+      assert says(%{"type" => "flag_added", "flag" => "flagged"}) ==
+               "When a card is flagged, complete it."
+
+      runner = %{"type" => "runner", "pool" => "build", "kind" => "codex"}
+
+      for {wait, clause} <- [{true, " once nothing is in progress"}, {false, ""}] do
+        assert Spec.summary(%{
+                 "trigger" => %{"type" => "card_created"},
+                 "actions" => [Map.put(runner, "wait_while_doing", wait)]
+               }) == "When a card is added, send it to the build runners (codex)#{clause}.",
+               inspect(wait)
+      end
+    end
+
     test "copes with a spec that never went through validate/1" do
       assert Spec.summary(%{"trigger" => %{"type" => "eclipse"}, "actions" => []}) ==
                "When eclipse, ."
