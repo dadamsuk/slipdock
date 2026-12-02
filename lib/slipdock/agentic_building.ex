@@ -65,14 +65,14 @@ defmodule Slipdock.AgenticBuilding do
   The SQL the migration ran (#2011): every board with one of the page's
   settings away from its default turns the switch on, so nobody's settings
   drop out of sight on deploy. Kept here so a test runs the same text.
+  The lane clauses went with the lane columns (#3194).
   """
   def backfill_sql do
     """
     UPDATE boards SET agentic_building = true
     WHERE bar_required OR evidence_required OR verify_work
        OR verify_pool IS NOT NULL OR verify_rejection_limit <> 2 OR verify_audit <> 0
-       OR ship_via <> 'push' OR lanes OR lane_mode <> 'off'
-       OR cardinality(shared_paths) > 0
+       OR ship_via <> 'push'
        OR profiles OR profile_tiers <> '{}'::jsonb
        OR findings_propose_at <> 3 OR wait_routes <> '{}'::jsonb
        OR handoff_label IS NOT NULL OR handoff_prompt IS NOT NULL
