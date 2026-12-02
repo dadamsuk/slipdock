@@ -4,26 +4,10 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
 import {read, write, widthPref, rootFlag, resizeHandle, rootToggle} from "./pane_controls.js"
-
-function storage(initial = {}) {
-  const items = {...initial}
-  return {
-    items,
-    getItem: k => (k in items ? items[k] : null),
-    setItem: (k, v) => { items[k] = String(v) },
-    removeItem: k => { delete items[k] },
-  }
-}
-
-const brokenStorage = {
-  getItem() { throw new Error("denied") },
-  setItem() { throw new Error("denied") },
-  removeItem() { throw new Error("denied") },
-}
+import {fakeStorage, fakeStyle, refusingStorage} from "../../test/support/fixtures/browser_fakes.mjs"
 
 function element() {
   const attrs = {}
-  const props = {}
   const listeners = {}
   const captured = []
   return {
@@ -33,12 +17,7 @@ function element() {
     removeAttribute: k => { delete attrs[k] },
     hasAttribute: k => k in attrs,
     setPointerCapture: id => captured.push(id),
-    style: {
-      props,
-      setProperty: (k, v) => { props[k] = v },
-      removeProperty: k => { delete props[k] },
-      getPropertyValue: k => props[k] || "",
-    },
+    style: fakeStyle(),
     addEventListener: (t, fn) => { listeners[t] = fn },
     removeEventListener: (t, fn) => { if (listeners[t] === fn) delete listeners[t] },
     fire(t, e = {}) {
@@ -62,21 +41,21 @@ function mountHandle(opts = {}, extra = {}) {
   const changes = []
   const hookDef = resizeHandle({pref: pref(), step: 10, onChange: h => changes.push(h), ...opts})
   const hook = Object.create(hookDef)
-  Object.assign(hook, {el: element(), root: element(), storage: storage()}, extra)
+  Object.assign(hook, {el: element(), root: element(), storage: fakeStorage()}, extra)
   hook.mounted()
   hook.changes = changes
   return hook
 }
 
 test("read and write go through to storage, and a refusing one neither throws nor keeps", () => {
-  const store = storage()
+  const store = fakeStorage()
   write("k", "v", store)
   assert.equal(read("k", store), "v")
   write("k", null, store)
   assert.equal(read("k", store), null)
-  assert.equal(read("k", brokenStorage), null)
-  write("k", "v", brokenStorage)
-  write("k", null, brokenStorage)
+  assert.equal(read("k", refusingStorage), null)
+  write("k", "v", refusingStorage)
+  write("k", null, refusingStorage)
 })
 
 test("widthPref clamps, rounds, and falls back to its default", () => {
@@ -92,7 +71,7 @@ test("widthPref clamps, rounds, and falls back to its default", () => {
 test("widthPref sets, reads back, resets and restores through its variable and key", () => {
   const w = pref()
   const root = element()
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(w.current(root), 200)
   assert.equal(w.set(root, store, 300), 300)
   assert.equal(root.style.props[PROP], "300px")
@@ -106,25 +85,25 @@ test("widthPref sets, reads back, resets and restores through its variable and k
   assert.equal(root.style.props[PROP], undefined)
   assert.equal(store.items[KEY], undefined)
 
-  assert.equal(w.saved(storage()), null)
-  assert.equal(w.saved(storage({[KEY]: "9999"})), 500)
-  assert.equal(w.saved(brokenStorage), null)
+  assert.equal(w.saved(fakeStorage()), null)
+  assert.equal(w.saved(fakeStorage({[KEY]: "9999"})), 500)
+  assert.equal(w.saved(refusingStorage), null)
 
   const restored = element()
-  const kept = storage({[KEY]: "50"})
+  const kept = fakeStorage({[KEY]: "50"})
   w.restore(restored, kept)
   assert.equal(restored.style.props[PROP], "100px")
   assert.equal(kept.items[KEY], "50", "restoring saves nothing")
 
   const untouched = element()
-  w.restore(untouched, brokenStorage)
+  w.restore(untouched, refusingStorage)
   assert.deepEqual(untouched.style.props, {})
 })
 
 test("rootFlag sets its attribute and key together, and restores only a kept '1'", () => {
   const flag = rootFlag({attr: "data-x", value: "on", key: "test:x"})
   const root = element()
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(flag.is(root), false)
   assert.equal(flag.set(root, store, true), true)
   assert.equal(root.attrs["data-x"], "on")
@@ -137,15 +116,15 @@ test("rootFlag sets its attribute and key together, and restores only a kept '1'
   root.setAttribute("data-x", "other")
   assert.equal(flag.is(root), false, "another value is not on")
 
-  for (const [kept, want] of [[storage({"test:x": "1"}), "on"], [storage({"test:x": "yes"}), null],
-                              [storage(), null], [brokenStorage, null]]) {
+  for (const [kept, want] of [[fakeStorage({"test:x": "1"}), "on"], [fakeStorage({"test:x": "yes"}), null],
+                              [fakeStorage(), null], [refusingStorage, null]]) {
     const r = element()
     flag.restore(r, kept)
     assert.equal(r.getAttribute("data-x"), want)
   }
 
   const r = element()
-  assert.equal(flag.set(r, brokenStorage, true), true)
+  assert.equal(flag.set(r, refusingStorage, true), true)
   assert.equal(r.attrs["data-x"], "on", "a refusing storage still sets it for the visit")
 })
 
@@ -263,7 +242,7 @@ test("a double-click puts the width back", () => {
 })
 
 test("a storage that refuses still lets the handle move the pane for this visit", () => {
-  const hook = mountHandle({}, {storage: brokenStorage})
+  const hook = mountHandle({}, {storage: refusingStorage})
   hook.el.fire("keydown", {key: "ArrowRight"})
   assert.equal(hook.root.style.props[PROP], "210px")
   hook.el.fire("dblclick")
@@ -281,7 +260,7 @@ test("the handle lets go of every listener on destroy", () => {
 function mountToggle(opts, extra = {}) {
   const flag = rootFlag({attr: "data-x", value: "on", key: "test:x"})
   const hook = Object.create(rootToggle({flag, titles: {on: "Turn off", off: "Turn on"}, ...opts}))
-  Object.assign(hook, {el: element(), root: element(), storage: storage()}, extra)
+  Object.assign(hook, {el: element(), root: element(), storage: fakeStorage()}, extra)
   hook.mounted()
   return hook
 }

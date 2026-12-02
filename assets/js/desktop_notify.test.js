@@ -7,16 +7,7 @@ import {
   DesktopNotify, DesktopNotifyToggle, KEY, enabled, maybeNotify, permission,
   setEnabled, shouldShow, show, showingCard, statusText, turnOn,
 } from "./desktop_notify.js"
-
-function storage(initial = {}) {
-  const items = {...initial}
-  return {
-    items,
-    getItem: k => (k in items ? items[k] : null),
-    setItem: (k, v) => { items[k] = String(v) },
-    removeItem: k => { delete items[k] },
-  }
-}
+import {fakeStorage, refusingStorage, whileStorageBlocked} from "../../test/support/fixtures/browser_fakes.mjs"
 
 // A Notification class with a given permission, remembering what it made.
 function fakeNotification(perm = "granted", answer = perm) {
@@ -50,10 +41,10 @@ const event = {
   path: "/boards/3/cards/42", title: "Ann mentioned you on “Pricing”", body: "@you look",
 }
 
-const on = () => storage({[KEY]: "on"})
+const on = () => fakeStorage({[KEY]: "on"})
 
 test("off by default: nothing remembered means off, and no toast", () => {
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(enabled(store), false)
   assert.equal(shouldShow(event, {userId: "1", store, N: fakeNotification()}), false)
 })
@@ -70,9 +61,8 @@ test("toggle off shows nothing even with permission", () => {
 test("no storage at all reads as off, and setting it is harmless", () => {
   assert.equal(enabled(null), false)
   setEnabled(true, null)
-  const broken = {getItem() { throw new Error("denied") }, setItem() { throw new Error("denied") }}
-  assert.equal(enabled(broken), false)
-  setEnabled(true, broken)
+  assert.equal(enabled(refusingStorage), false)
+  setEnabled(true, refusingStorage)
 })
 
 test("on with permission granted: shows title, body and the event id as tag", () => {
@@ -104,7 +94,7 @@ test("clicking the toast focuses the tab, closes it and opens the card", () => {
 test("permission denied: no toast, and turning on stays off without asking", async () => {
   const N = fakeNotification("denied")
   assert.equal(shouldShow(event, {userId: "1", store: on(), N}), false)
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(await turnOn({N, store}), "denied")
   assert.equal(N.asked, 0)
   assert.equal(enabled(store), false)
@@ -112,13 +102,13 @@ test("permission denied: no toast, and turning on stays off without asking", asy
 
 test("turning on asks for permission, and keeps it on only when given", async () => {
   const yes = fakeNotification("default", "granted")
-  const store = storage()
+  const store = fakeStorage()
   assert.equal(await turnOn({N: yes, store}), "granted")
   assert.equal(yes.asked, 1)
   assert.equal(enabled(store), true)
 
   const no = fakeNotification("default", "denied")
-  const store2 = storage()
+  const store2 = fakeStorage()
   assert.equal(await turnOn({N: no, store: store2}), "denied")
   assert.equal(enabled(store2), false)
 })
@@ -193,7 +183,7 @@ test("the DesktopNotify hook shows what the server pushes, with the page's user"
 test("the toggle hook draws the state and turns on through the permission prompt", async () => {
   const N = fakeNotification("default", "granted")
   const saved = {N: globalThis.Notification, ls: globalThis.localStorage}
-  const store = storage()
+  const store = fakeStorage()
   globalThis.Notification = N
   Object.defineProperty(globalThis, "localStorage", {value: store, configurable: true})
   try {
@@ -242,17 +232,6 @@ test("the toggle hook says denied, and disables itself where unsupported", () =>
     globalThis.Notification = saved
   }
 })
-
-// Where storage is blocked, reading the `localStorage` property itself throws
-// (#2882): runs `fn` with such a getter in place.
-function whileStorageBlocked(fn) {
-  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
-  Object.defineProperty(globalThis, "localStorage", {configurable: true, get() { throw new Error("SecurityError") }})
-  try { return fn() } finally {
-    if (before) Object.defineProperty(globalThis, "localStorage", before)
-    else delete globalThis.localStorage
-  }
-}
 
 test("where reading localStorage throws, the toggle reads off and setting it doesn't throw", () => {
   whileStorageBlocked(() => {

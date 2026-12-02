@@ -5,6 +5,7 @@
 // touched; each test loads a fresh copy of the module.
 import {test} from "node:test"
 import assert from "node:assert/strict"
+import {fakeStorage} from "../../test/support/fixtures/browser_fakes.mjs"
 
 let copies = 0
 
@@ -40,16 +41,6 @@ async function load({localStorage, dark = true, computedStyle = () => ({getPrope
   return {attrs, listeners}
 }
 
-function fake(initial = {}) {
-  const items = {...initial}
-  return {
-    items,
-    getItem: k => (k in items ? items[k] : null),
-    setItem: (k, v) => { items[k] = String(v) },
-    removeItem: k => { delete items[k] },
-  }
-}
-
 test("where reading localStorage throws, the system theme is set and the listeners registered", async () => {
   const {attrs, listeners} = await load({localStorage: {get() { throw new Error("SecurityError") }}})
   assert.equal(attrs["data-theme"], "dark")
@@ -59,7 +50,7 @@ test("where reading localStorage throws, the system theme is set and the listene
 })
 
 test("a theme kept in storage is put back, one chosen is kept, and system forgets it", async () => {
-  const store = fake({"phx:theme": "light"})
+  const store = fakeStorage({"phx:theme": "light"})
   const {attrs} = await load({localStorage: {value: store}}, listeners => {
     assert.equal(store.items["phx:theme"], "light")
     listeners["phx:set-theme"]({target: {dataset: {phxTheme: "dark"}}})
@@ -82,7 +73,7 @@ test("where reading localStorage throws, choosing a theme still sets it", async 
 test("where the theme-color sync throws, the theme is still set and the error is logged, not dropped", async t => {
   const logged = t.mock.method(console, "error", () => {})
   const {attrs, listeners} = await load({
-    localStorage: {value: fake()},
+    localStorage: {value: fakeStorage()},
     computedStyle: () => { throw new Error("no styles") },
   })
   assert.equal(attrs["data-theme"], "dark")

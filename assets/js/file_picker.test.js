@@ -4,28 +4,19 @@ import {test} from "node:test"
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
 import {FilePicker, fileSize, show} from "./file_picker.js"
+import {eventTarget} from "../../test/support/fixtures/browser_fakes.mjs"
 
 const {cases} = JSON.parse(readFileSync(new URL("./file_size_cases.json", import.meta.url)))
-
-function target() {
-  const listeners = {}
-  return {
-    listeners,
-    addEventListener: (t, f) => { (listeners[t] ||= []).push(f) },
-    removeEventListener: (t, f) => { listeners[t] = (listeners[t] || []).filter(g => g !== f) },
-    dispatchEvent(e) { (listeners[e.type] || []).forEach(f => f(e)); return true },
-  }
-}
 
 function picker({files = []} = {}) {
   const name = {textContent: ""}
   const size = {textContent: ""}
   const remove = {closest: s => (s === "[data-role=file-remove]" ? remove : null)}
   const row = {hidden: true, querySelector: s => ({"[data-role=file-name]": name, "[data-role=file-size]": size}[s])}
-  const input = {...target(), type: "file", value: files.length ? "C:\\fakepath\\x" : "", files}
+  const input = {...eventTarget(), type: "file", value: files.length ? "C:\\fakepath\\x" : "", files}
   const a = {"data-empty": ""}
   const el = {
-    ...target(),
+    ...eventTarget(),
     setAttribute: (k, v) => { a[k] = v },
     removeAttribute: k => { delete a[k] },
     has: k => k in a,

@@ -3,6 +3,7 @@
 import {test, mock} from "node:test"
 import assert from "node:assert/strict"
 import {TreeModel, windowRange, dropZone, dropIntent, movableRow, ownRow, escapeHtml, keyMove, typeAhead, menuItems, hasMenu, rowHtml, WikiTree, ROW_HEIGHT, previewHtml, PREVIEW_MS} from "./wiki_tree.js"
+import {fakeStorage} from "../../test/support/fixtures/browser_fakes.mjs"
 
 // Rows as the server sends them to a writer on board 1.
 const folder = (id, extra = {}) => ({kind: "folder", id, key: `folder:${id}`, title: `F${id}`, count: 1, board_id: 1, writable: true, ...extra})
@@ -169,16 +170,6 @@ test("escapeHtml leaves nothing a title could inject", () => {
 })
 
 // The hook, with just enough of a DOM.
-
-function fakeStorage() {
-  const data = {}
-  return {
-    data,
-    getItem: k => (k in data ? data[k] : null),
-    setItem: (k, v) => { data[k] = String(v) },
-    removeItem: k => { delete data[k] },
-  }
-}
 
 function mountHook({dataset = {}, replies = []} = {}) {
   globalThis.localStorage = fakeStorage()
