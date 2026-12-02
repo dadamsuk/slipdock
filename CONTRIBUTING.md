@@ -86,9 +86,9 @@ run rather than skip.
 
 ### More about `mix pre_push`
 
-- **What it needs.** The daemon's checks run `go`, so it needs Go 1.24 on the
-  PATH (or Go 1.21 or later, which fetches the 1.24 toolchain `daemon/go.mod`
-  asks for).
+- **What it needs.** The daemon's checks run `go`, so it needs Go 1.26.11 on the
+  PATH (or Go 1.21 or later, which fetches the 1.26.11 toolchain
+  `daemon/go.mod` asks for).
 - **What it runs**, in CI's order and stopping at the first failure: a forced
   compile with warnings as errors, the format checks (the app's, then the
   CLI's, with its compile), `go vet` and `go test -race` in `daemon/`, the
