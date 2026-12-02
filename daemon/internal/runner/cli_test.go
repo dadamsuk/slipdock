@@ -359,12 +359,7 @@ func TestASymlinkedCLIIsLeftAlone(t *testing.T) {
 }
 
 func TestACLIThatCantBeWrittenKeepsTheOldOne(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("folder permissions differ on Windows")
-	}
-	if os.Geteuid() == 0 {
-		t.Skip("root writes anywhere")
-	}
+	permissionsHold(t)
 	r := newRig(t, Config{})
 	serveCLI(r, theServersCLI)
 	dir := filepath.Join(t.TempDir(), "ro")

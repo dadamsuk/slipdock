@@ -429,12 +429,7 @@ func TestAProbeWhoseExecutorRefusesTheCommand(t *testing.T) {
 }
 
 func TestAProbeInADirectoryTheAccountCantWrite(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("a read-only directory is a POSIX mode here")
-	}
-	if os.Geteuid() == 0 {
-		t.Skip("root writes a read-only directory")
-	}
+	permissionsHold(t)
 	r, _ := probeRig(t)
 	if err := os.Chmod(r.dir, 0o555); err != nil {
 		t.Fatal(err)
@@ -477,19 +472,10 @@ func TestAProbeWhoseCommandExitsZeroWithoutWriting(t *testing.T) {
 // the command can write the directory. Required where CI says so
 // (SLIPDOCK_EXECUTOR_TESTS=1: Linux and macOS).
 func TestARealConfinedProbeIsGreen(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
-	ready, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0]})
-	if err := ready.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{})
 	r := newRig(t, Config{})
 	r.w.Runner.Config.Executor = executor.Confined
 	gitInit(t, r.dir)

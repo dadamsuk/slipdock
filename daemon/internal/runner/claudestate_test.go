@@ -187,16 +187,7 @@ func TestConfinedWritableOverridesClaudesSessionState(t *testing.T) {
 }
 
 func TestAConfinedClaudeJobCantWriteItsConfig(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
-	probe, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0]})
-	if err := probe.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{})
 	r := newRig(t, Config{})
 	r.w.Runner.Config.Executor = executor.Confined
 	// The daemon's own directory, which a confined job can't read, beside

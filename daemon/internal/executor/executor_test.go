@@ -373,6 +373,8 @@ func TestConfineMainRunsNothingWithARelativeReadLimit(t *testing.T) {
 	dir := t.TempDir()
 	out, err := exec.Command(os.Args[0], "confine", "--read", dir, "--", os.Args[0], "helper-ran").Output()
 	if runtime.GOOS == "linux" && landlockABI() >= minLandlockABI {
+		ex, _ := New(Confined, Settings{GOOS: "linux", Launcher: os.Args[0]})
+		confines(t, ex)
 		if err != nil || !strings.Contains(string(out), "ran") {
 			t.Fatalf("--read %s: %v %q", dir, err, out)
 		}
@@ -425,10 +427,26 @@ func confinedReady(t *testing.T, writable ...string) Executor {
 	if err != nil {
 		t.Fatal(err)
 	}
+	confines(t, ex)
+	return ex
+}
+
+// confines skips (or, on CI's executor jobs, fails) where ex can't run a
+// command confined. Ready reads only what the kernel offers, so it also
+// runs one: a sandbox's seccomp filter can refuse landlock_restrict_self
+// on a kernel that offers it (#4311).
+func confines(t *testing.T, ex Executor) {
+	t.Helper()
 	if err := ex.Ready(); err != nil {
 		skipOrFail(t, err.Error())
 	}
-	return ex
+	cmd, err := ex.Command(Proc{Dir: t.TempDir()}, "/bin/sh", "-c", "exit 0")
+	if err != nil {
+		skipOrFail(t, err.Error())
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		skipOrFail(t, fmt.Sprintf("confined says it is ready, but can't run a command here: %v %s", err, out))
+	}
 }
 
 func TestAConfinedJobCantWriteOutsideItsDirectory(t *testing.T) {
@@ -542,9 +560,7 @@ func TestTheDaemonsGitAndTheHooksForAConfinedRunnerAreConfined(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ex.Ready(); err != nil {
-		skipOrFail(t, err.Error())
-	}
+	confines(t, ex)
 	ctx := context.Background()
 	if _, err := ex.Exec(ctx, repo, "git", "status", "--porcelain"); err != nil {
 		t.Fatal(err)
@@ -631,9 +647,7 @@ func TestAConfinedRunnersHookMayWriteTheRepositoryAndItsWorktrees(t *testing.T) 
 	}
 	repo, outside, _, _ := planted(t)
 	ex, _ := New(Confined, Settings{GOOS: runtime.GOOS, Launcher: os.Args[0], Repo: repo})
-	if err := ex.Ready(); err != nil {
-		skipOrFail(t, err.Error())
-	}
+	confines(t, ex)
 	lane := filepath.Join(repo+"-lanes", "card-2")
 	if err := os.MkdirAll(lane, 0o755); err != nil {
 		t.Fatal(err)

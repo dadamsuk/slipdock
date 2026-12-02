@@ -230,9 +230,7 @@ func TestUnderTheUserExecutorABadArchiveIsNeverFed(t *testing.T) {
 }
 
 func TestUnderTheUserExecutorASkillThatCantBePutInPlaceKeepsItsCopy(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root writes anywhere")
-	}
+	permissionsHold(t)
 	dir := t.TempDir()
 	stuck := filepath.Join(dir, "slipdock-loop.new")
 	writeFile(t, filepath.Join(stuck, "x"), "x")

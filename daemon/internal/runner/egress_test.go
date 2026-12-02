@@ -167,17 +167,7 @@ func intsText(ns []int) []string {
 // can't hold a job to an allowlist.
 func allowlistReady(t *testing.T) {
 	t.Helper()
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("confined is Linux and macOS only")
-	}
-	probe, _ := executor.New(executor.Confined, executor.Settings{GOOS: runtime.GOOS, Launcher: os.Args[0],
-		Egress: &executor.Egress{Port: 1}})
-	if err := probe.Ready(); err != nil {
-		if os.Getenv("SLIPDOCK_EXECUTOR_TESTS") == "1" {
-			t.Fatalf("SLIPDOCK_EXECUTOR_TESTS=1, but %v", err)
-		}
-		t.Skip(err)
-	}
+	confinedOrSkip(t, executor.Settings{Egress: &executor.Egress{Port: 1}})
 }
 
 // TestAConfinedJobUnderAnAllowlistReachesOnlyItsProxy runs a whole job:
