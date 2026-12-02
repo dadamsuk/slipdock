@@ -447,44 +447,7 @@ defmodule SlipdockWeb.MachinesLive.Show do
     >
       <div class="kanban-scroll h-full overflow-y-auto">
         <.page width="standard" class="space-y-6">
-          <.page_header title={@machine.name} class="">
-            <:meta>
-              <span id="machine-state">
-                <span :if={@revoked} class="font-medium text-error">revoked</span>
-                <span :if={!@revoked and @online} class="font-medium text-success">online</span>
-                <span :if={!@revoked and !@online}>offline</span>
-              </span>
-              · {@machine.os} {@machine.arch}
-              <span :if={@machine.last_seen_at}>
-                · seen <.timestamp at={@machine.last_seen_at} />
-              </span>
-              <span :if={@role == :member} id="machine-owner">
-                · {Slipdock.Accounts.User.display_name(@machine.user)}'s machine: you see it as a member of a board it serves
-              </span>
-            </:meta>
-            <:actions>
-              <.link navigate={~p"/account/machines"} class="btn btn-ghost btn-sm">All machines</.link>
-              <button
-                :if={@role == :owner and !@revoked}
-                id="machine-update-now"
-                type="button"
-                class="btn btn-sm"
-                phx-click="update_now"
-              >
-                Update now
-              </button>
-              <button
-                :if={@role == :owner and !@revoked}
-                id="machine-revoke"
-                type="button"
-                class="btn btn-ghost btn-error btn-sm"
-                phx-click="revoke"
-                data-confirm={"Revoke #{@machine.name}? Its key stops working at once."}
-              >
-                Revoke
-              </button>
-            </:actions>
-          </.page_header>
+          <.machine_header machine={@machine} revoked={@revoked} online={@online} role={@role} />
 
           <.callout
             :if={@notice}
@@ -502,368 +465,37 @@ defmodule SlipdockWeb.MachinesLive.Show do
             Update asked for <.timestamp at={@machine.update_requested_at} />.
           </p>
 
-          <.form
-            :if={@role == :owner}
-            for={@rename_form}
-            id="machine-rename"
-            phx-submit="rename"
-            class="field-row gap-2 text-sm"
-          >
-            <div class="min-w-40">
-              <.input
-                field={@rename_form[:name]}
-                id="machine-rename-name"
-                label="Name"
-                maxlength="60"
-                autocomplete="off"
-              />
-            </div>
-            <button type="submit" class="btn btn-sm">Rename</button>
-            <span
-              :if={@machine.hostname != @machine.name}
-              class="pb-1 text-xs text-base-content/50"
-            >
-              hostname {@machine.hostname}
-            </span>
-          </.form>
+          <.machine_rename role={@role} rename_form={@rename_form} machine={@machine} />
 
-          <details
-            :if={@setup_prompt}
-            id="machine-setup"
-            class="rounded-2xl bg-base-100 shadow-sm ring-1 ring-base-content/10"
-          >
-            <summary class="cursor-pointer select-none px-6 py-4 text-sm font-semibold">
-              Set up this machine with Claude
-            </summary>
-            <div class="space-y-3 px-6 pb-6">
-              <p class="text-sm text-base-content/70">
-                Paste this into Claude Code on the machine, as the account its jobs run as
-                (<code>slipdock-runner setup</code> launches it for you). It reads each board's
-                machine-setup page, checks what's there, installs what's missing, proves it by
-                cloning the repository and running its suite, and corrects the page where it was wrong.
-              </p>
-              <div class="relative">
-                <pre
-                  id="machine-setup-prompt"
-                  class="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-base-300/60 p-3 pr-16 font-mono text-xs"
-                >{@setup_prompt}</pre>
-                <button
-                  type="button"
-                  id="machine-setup-prompt-copy"
-                  phx-hook="CopyText"
-                  data-target="machine-setup-prompt"
-                  class="btn btn-ghost btn-xs absolute right-1.5 top-1.5"
-                >
-                  <span data-label>Copy</span>
-                </button>
-              </div>
-            </div>
-          </details>
+          <.machine_setup setup_prompt={@setup_prompt} />
 
-          <section
-            id="machine-boards"
-            class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-          >
-            <h2 class="section-title">Boards</h2>
-            <p class="mt-1 text-sm text-base-content/60">
-              The boards this server lets the machine serve. The machine's own ceiling must list a
-              board too before it takes that board's jobs.
-            </p>
-            <ul class="mt-3 divide-y divide-base-content/10 text-sm">
-              <li
-                :for={id <- @machine.board_ids}
-                id={"machine-board-#{id}"}
-                class="flex items-center gap-2 py-1.5"
-              >
-                <span>{board_name(@board_names, id)}</span>
-                <span
-                  :if={id in @mismatch.missing}
-                  data-role="not-in-ceiling"
-                  class="rounded bg-warning/15 px-1.5 py-0.5 text-2xs font-medium text-warning"
-                >not in the ceiling</span>
-                <span class="flex-1" />
-                <button
-                  :if={@role == :owner and !@revoked and length(@machine.board_ids) > 1}
-                  type="button"
-                  class="btn btn-ghost btn-error btn-xs"
-                  phx-click="remove_board"
-                  phx-value-id={id}
-                  data-confirm={"Stop #{@machine.name} serving #{board_name(@board_names, id)}?"}
-                >Remove</button>
-              </li>
-            </ul>
-            <form
-              :if={@addable != []}
-              id="machine-add-board"
-              phx-submit="add_board"
-              class="field-row mt-3 gap-2 text-sm"
-            >
-              <label class="block">
-                <span class="field-label">Board to add</span>
-                <select name="board" id="machine-add-board-select" class="select field">
-                  <option :for={b <- @addable} value={b.id}>{b.name}</option>
-                </select>
-              </label>
-              <button type="submit" class="btn btn-sm">Add board</button>
-            </form>
-            <.callout
-              :if={@mismatch.missing != []}
-              id="machine-boards-ceiling"
-              kind={:warning}
-              class="mt-3"
-            >
-              <p>
-                Not in the machine's ceiling yet: {Enum.map_join(
-                  @mismatch.missing,
-                  ", ",
-                  &board_name(@board_names, &1)
-                )}. The machine refuses those boards' runners until someone at it runs:
-              </p>
-              <pre
-                id="machine-boards-ceiling-command"
-                class="field-mono mt-1 whitespace-pre-wrap rounded bg-base-200 p-2"
-              >slipdock-runner boards add {Enum.join(@mismatch.missing, " ")}</pre>
-              <p class="mt-1 text-base-content/60">
-                A running daemon picks the change up without a restart. The server never changes the ceiling.
-              </p>
-            </.callout>
-            <p
-              :if={@mismatch.extra != []}
-              id="machine-boards-extra"
-              class="mt-3 text-xs text-base-content/60"
-            >
-              Still in the machine's ceiling, though not served from here: {Enum.map_join(
-                @mismatch.extra,
-                ", ",
-                &board_name(@board_names, &1)
-              )}. Nothing is sent
-              for them; <code>slipdock-runner boards remove {Enum.join(@mismatch.extra, " ")}</code>
-              at the machine tidies the ceiling.
-            </p>
-          </section>
+          <.boards_section
+            machine={@machine}
+            board_names={@board_names}
+            mismatch={@mismatch}
+            role={@role}
+            revoked={@revoked}
+            addable={@addable}
+          />
 
-          <section
-            id="machine-ceiling"
-            class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-          >
-            <h2 class="section-title">Ceiling</h2>
-            <p class="mt-1 text-sm text-base-content/60">
-              The machine's own limits on what this page may set, from a file on the machine.
-              Only someone at the machine changes them; a setting outside them is refused there.
-            </p>
-            <.empty_state
-              :if={is_nil(@machine.ceiling)}
-              id="machine-ceiling-none"
-              icon="hero-shield-check"
-              title="Not reported yet"
-              class="mt-3"
-              compact
-            >
-              The daemon sends it when it next starts.
-            </.empty_state>
-            <dl
-              :if={@machine.ceiling}
-              class="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2"
-            >
-              <div class="flex gap-3">
-                <dt class="w-36 shrink-0 text-base-content/60">Directories under</dt>
-                <dd class="field-mono break-all">{Enum.join(@machine.ceiling["roots"], ", ")}</dd>
-              </div>
-              <div class="flex gap-3">
-                <dt class="w-36 shrink-0 text-base-content/60">Agents</dt>
-                <dd>{Enum.join(@machine.ceiling["agents"], ", ")}</dd>
-              </div>
-              <div class="flex gap-3">
-                <dt class="w-36 shrink-0 text-base-content/60">Highest mode</dt>
-                <dd>{@machine.ceiling["max_permission_mode"]}</dd>
-              </div>
-              <div class="flex gap-3">
-                <dt class="w-36 shrink-0 text-base-content/60">Longest job</dt>
-                <dd>{@machine.ceiling["max_timeout_minutes"]} minutes</dd>
-              </div>
-              <div class="flex gap-3">
-                <dt class="w-36 shrink-0 text-base-content/60">Executors</dt>
-                <dd id="machine-executors">{Enum.join(@machine.ceiling["executors"], ", ")}</dd>
-              </div>
-              <div class="flex gap-3">
-                <dt class="w-36 shrink-0 text-base-content/60">Boards</dt>
-                <dd>
-                  {Enum.map_join(@machine.ceiling["boards"], ", ", &board_name(@board_names, &1))}
-                </dd>
-              </div>
-            </dl>
-          </section>
+          <.ceiling_section machine={@machine} board_names={@board_names} />
 
-          <section
-            id="machine-runners"
-            class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-          >
-            <div class="flex items-baseline justify-between gap-3">
-              <h2 class="section-title">Runners</h2>
-              <button
-                :if={@role == :owner and !@revoked and is_nil(@form)}
-                id="machine-add-runner"
-                type="button"
-                class="btn btn-primary btn-sm"
-                phx-click="new_runner"
-              >
-                Add a runner
-              </button>
-            </div>
+          <.runners_section
+            role={@role}
+            revoked={@revoked}
+            form={@form}
+            editing={@editing}
+            boards={@boards}
+            outside={@outside}
+            runners={@runners}
+            jobs={@jobs}
+            machine={@machine}
+            board_names={@board_names}
+            probes={@probes}
+            warnings={@warnings}
+          />
 
-            <.callout id="machine-runners-steering" kind={:info} class="mt-2">
-              <div class="card-prose">{SlipdockWeb.RichText.markdown(Steering.notice())}</div>
-            </.callout>
-
-            <.runner_form
-              :if={@form}
-              form={@form}
-              editing={@editing}
-              boards={@boards}
-              outside={@outside}
-            />
-
-            <ul class="mt-4 divide-y divide-base-content/10">
-              <li :for={r <- @runners} id={"machine-runner-#{r.id}"} class="space-y-2 py-3 text-sm">
-                <% {state, tone} = runner_state(r, @jobs) %>
-                <% limits = runner_outside(@machine, r) %>
-                <% job = @jobs[r.id] %>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-medium">{r.name}</span>
-                  <span
-                    data-role="runner-state"
-                    class={["rounded px-1.5 py-0.5 text-2xs font-medium", tone]}
-                  >{state}</span>
-                  <span class="text-xs text-base-content/60">
-                    {board_name(@board_names, r.board_id)} · pool {r.pool} · v{r.config_version}
-                  </span>
-                  <span class="flex-1" />
-                  <span :if={@role == :owner and !@revoked} class="flex gap-1">
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-xs"
-                      phx-click="edit_runner"
-                      phx-value-id={r.id}
-                    >Edit</button>
-                    <button
-                      :if={is_nil(r.paused_at)}
-                      type="button"
-                      class="btn btn-ghost btn-xs"
-                      data-role="probe-runner"
-                      phx-click="probe_runner"
-                      phx-value-id={r.id}
-                    >Probe</button>
-                    <button
-                      :if={is_nil(r.paused_at)}
-                      type="button"
-                      class="btn btn-ghost btn-xs"
-                      phx-click="pause_runner"
-                      phx-value-id={r.id}
-                    >Pause</button>
-                    <button
-                      :if={r.paused_at}
-                      type="button"
-                      class="btn btn-ghost btn-xs"
-                      phx-click="resume_runner"
-                      phx-value-id={r.id}
-                    >Resume</button>
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-error btn-xs"
-                      phx-click="remove_runner"
-                      phx-value-id={r.id}
-                      data-confirm={"Remove #{r.name}? The machine finishes the job it holds, then stops it."}
-                    >Remove</button>
-                  </span>
-                </div>
-                <p class="text-xs text-base-content/60">
-                  {r.config["agent"]} in <span class="field-mono">{r.config["directory"]}</span>
-                  · {r.config["permission_mode"]} · {r.config["timeout_minutes"]} min · runs as {r.config[
-                    "executor"
-                  ]}
-                  <span :if={r.config["executor"] == "container"} data-role="runner-image">
-                    from <span class="field-mono">{r.config["image"]}</span>{network_note(r.config)}
-                  </span>
-                </p>
-                <p :if={job} class="text-xs" data-role="runner-job">
-                  Working on job #{job.id}<span :if={job.card}>:
-                  <.link navigate={~p"/boards/#{job.card.board_id}/cards/#{job.card.id}"} class="link">#{job.card.id} {job.card.title}</.link></span>
-                </p>
-                <.probe_result :if={@probes[r.id]} runner={r} probe={@probes[r.id]} />
-                <.callout
-                  :if={r.rejected_version}
-                  id={"machine-runner-#{r.id}-rejection"}
-                  kind={:error}
-                  title={"The machine refused v#{r.rejected_version}"}
-                >
-                  <p>{r.rejection}</p>
-                  <p :if={limits != []} class="mt-1">
-                    The ceiling: {Enum.join(limits, "; ")}.
-                  </p>
-                  <p class="mt-1 text-base-content/60">
-                    {if r.accepted_version,
-                      do: "It still runs v#{r.accepted_version}, the last it accepted.",
-                      else: "It has accepted no settings for this runner yet, so it runs nothing."}
-                  </p>
-                </.callout>
-                <.callout
-                  :for={warning <- @warnings[r.id] || []}
-                  id={"machine-runner-#{r.id}-warning"}
-                  kind={:warning}
-                >
-                  {SlipdockWeb.RichText.markdown(warning)}
-                </.callout>
-                <.callout
-                  :if={is_nil(r.rejected_version) and limits != []}
-                  id={"machine-runner-#{r.id}-outside"}
-                  kind={:warning}
-                >
-                  Outside the ceiling, so the machine will refuse it: {Enum.join(limits, "; ")}.
-                </.callout>
-              </li>
-            </ul>
-            <.empty_state
-              :if={@runners == []}
-              id="machine-runners-none"
-              icon="hero-cpu-chip"
-              title="No runners yet"
-              class="mt-3"
-              compact
-            >
-              {if @role == :owner and !@revoked,
-                do: "Add one to have this machine take a pool's jobs.",
-                else: "Its owner adds them here."}
-            </.empty_state>
-          </section>
-
-          <section
-            id="machine-log"
-            class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
-          >
-            <h2 class="section-title">Changes</h2>
-            <p class="mt-1 text-sm text-base-content/60">
-              What the machine said of each setting it was sent, each board added or removed, and
-              each worktree left with uncommitted changes that it pruned.
-            </p>
-            <ul class="mt-3 space-y-1 text-sm">
-              <li :for={c <- @changes} class="flex flex-wrap gap-2">
-                <span class={outcome_tone(c.outcome)}>{outcome_text(c.outcome)}</span>
-                <span :if={c.runner_name}>{c.runner_name} v{c.version}</span>
-                <span :if={c.reason} class="text-base-content/70">— {c.reason}</span>
-                <span class="text-xs text-base-content/60"><.timestamp at={c.inserted_at} /></span>
-              </li>
-            </ul>
-            <.empty_state
-              :if={@changes == []}
-              id="machine-log-none"
-              icon="hero-clock"
-              title="Nothing yet"
-              class="mt-3"
-              compact
-            >
-              Each setting the machine accepts or refuses is listed here.
-            </.empty_state>
-          </section>
+          <.changes_section changes={@changes} />
 
           <section
             id="machine-trust-contract"
@@ -879,6 +511,497 @@ defmodule SlipdockWeb.MachinesLive.Show do
         </.page>
       </div>
     </Layouts.app>
+    """
+  end
+
+  attr :machine, :any, required: true
+  attr :revoked, :any, required: true
+  attr :online, :any, required: true
+  attr :role, :any, required: true
+
+  defp machine_header(assigns) do
+    ~H"""
+    <.page_header title={@machine.name} class="">
+      <:meta>
+        <span id="machine-state">
+          <span :if={@revoked} class="font-medium text-error">revoked</span>
+          <span :if={!@revoked and @online} class="font-medium text-success">online</span>
+          <span :if={!@revoked and !@online}>offline</span>
+        </span>
+        · {@machine.os} {@machine.arch}
+        <span :if={@machine.last_seen_at}>
+          · seen <.timestamp at={@machine.last_seen_at} />
+        </span>
+        <span :if={@role == :member} id="machine-owner">
+          · {Slipdock.Accounts.User.display_name(@machine.user)}'s machine: you see it as a member of a board it serves
+        </span>
+      </:meta>
+      <:actions>
+        <.link navigate={~p"/account/machines"} class="btn btn-ghost btn-sm">All machines</.link>
+        <button
+          :if={@role == :owner and !@revoked}
+          id="machine-update-now"
+          type="button"
+          class="btn btn-sm"
+          phx-click="update_now"
+        >
+          Update now
+        </button>
+        <button
+          :if={@role == :owner and !@revoked}
+          id="machine-revoke"
+          type="button"
+          class="btn btn-ghost btn-error btn-sm"
+          phx-click="revoke"
+          data-confirm={"Revoke #{@machine.name}? Its key stops working at once."}
+        >
+          Revoke
+        </button>
+      </:actions>
+    </.page_header>
+    """
+  end
+
+  attr :role, :any, required: true
+  attr :rename_form, :any, required: true
+  attr :machine, :any, required: true
+
+  defp machine_rename(assigns) do
+    ~H"""
+    <.form
+      :if={@role == :owner}
+      for={@rename_form}
+      id="machine-rename"
+      phx-submit="rename"
+      class="field-row gap-2 text-sm"
+    >
+      <div class="min-w-40">
+        <.input
+          field={@rename_form[:name]}
+          id="machine-rename-name"
+          label="Name"
+          maxlength="60"
+          autocomplete="off"
+        />
+      </div>
+      <button type="submit" class="btn btn-sm">Rename</button>
+      <span
+        :if={@machine.hostname != @machine.name}
+        class="pb-1 text-xs text-base-content/50"
+      >
+        hostname {@machine.hostname}
+      </span>
+    </.form>
+    """
+  end
+
+  attr :setup_prompt, :any, required: true
+
+  defp machine_setup(assigns) do
+    ~H"""
+    <details
+      :if={@setup_prompt}
+      id="machine-setup"
+      class="rounded-2xl bg-base-100 shadow-sm ring-1 ring-base-content/10"
+    >
+      <summary class="cursor-pointer select-none px-6 py-4 text-sm font-semibold">
+        Set up this machine with Claude
+      </summary>
+      <div class="space-y-3 px-6 pb-6">
+        <p class="text-sm text-base-content/70">
+          Paste this into Claude Code on the machine, as the account its jobs run as
+          (<code>slipdock-runner setup</code> launches it for you). It reads each board's
+          machine-setup page, checks what's there, installs what's missing, proves it by
+          cloning the repository and running its suite, and corrects the page where it was wrong.
+        </p>
+        <div class="relative">
+          <pre
+            id="machine-setup-prompt"
+            class="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-base-300/60 p-3 pr-16 font-mono text-xs"
+          >{@setup_prompt}</pre>
+          <button
+            type="button"
+            id="machine-setup-prompt-copy"
+            phx-hook="CopyText"
+            data-target="machine-setup-prompt"
+            class="btn btn-ghost btn-xs absolute right-1.5 top-1.5"
+          >
+            <span data-label>Copy</span>
+          </button>
+        </div>
+      </div>
+    </details>
+    """
+  end
+
+  attr :machine, :any, required: true
+  attr :board_names, :any, required: true
+  attr :mismatch, :any, required: true
+  attr :role, :any, required: true
+  attr :revoked, :any, required: true
+  attr :addable, :any, required: true
+
+  defp boards_section(assigns) do
+    ~H"""
+    <section
+      id="machine-boards"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Boards</h2>
+      <p class="mt-1 text-sm text-base-content/60">
+        The boards this server lets the machine serve. The machine's own ceiling must list a
+        board too before it takes that board's jobs.
+      </p>
+      <ul class="mt-3 divide-y divide-base-content/10 text-sm">
+        <li
+          :for={id <- @machine.board_ids}
+          id={"machine-board-#{id}"}
+          class="flex items-center gap-2 py-1.5"
+        >
+          <span>{board_name(@board_names, id)}</span>
+          <span
+            :if={id in @mismatch.missing}
+            data-role="not-in-ceiling"
+            class="rounded bg-warning/15 px-1.5 py-0.5 text-2xs font-medium text-warning"
+          >not in the ceiling</span>
+          <span class="flex-1" />
+          <button
+            :if={@role == :owner and !@revoked and length(@machine.board_ids) > 1}
+            type="button"
+            class="btn btn-ghost btn-error btn-xs"
+            phx-click="remove_board"
+            phx-value-id={id}
+            data-confirm={"Stop #{@machine.name} serving #{board_name(@board_names, id)}?"}
+          >Remove</button>
+        </li>
+      </ul>
+      <form
+        :if={@addable != []}
+        id="machine-add-board"
+        phx-submit="add_board"
+        class="field-row mt-3 gap-2 text-sm"
+      >
+        <label class="block">
+          <span class="field-label">Board to add</span>
+          <select name="board" id="machine-add-board-select" class="select field">
+            <option :for={b <- @addable} value={b.id}>{b.name}</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-sm">Add board</button>
+      </form>
+      <.callout
+        :if={@mismatch.missing != []}
+        id="machine-boards-ceiling"
+        kind={:warning}
+        class="mt-3"
+      >
+        <p>
+          Not in the machine's ceiling yet: {Enum.map_join(
+            @mismatch.missing,
+            ", ",
+            &board_name(@board_names, &1)
+          )}. The machine refuses those boards' runners until someone at it runs:
+        </p>
+        <pre
+          id="machine-boards-ceiling-command"
+          class="field-mono mt-1 whitespace-pre-wrap rounded bg-base-200 p-2"
+        >slipdock-runner boards add {Enum.join(@mismatch.missing, " ")}</pre>
+        <p class="mt-1 text-base-content/60">
+          A running daemon picks the change up without a restart. The server never changes the ceiling.
+        </p>
+      </.callout>
+      <p
+        :if={@mismatch.extra != []}
+        id="machine-boards-extra"
+        class="mt-3 text-xs text-base-content/60"
+      >
+        Still in the machine's ceiling, though not served from here: {Enum.map_join(
+          @mismatch.extra,
+          ", ",
+          &board_name(@board_names, &1)
+        )}. Nothing is sent
+        for them; <code>slipdock-runner boards remove {Enum.join(@mismatch.extra, " ")}</code>
+        at the machine tidies the ceiling.
+      </p>
+    </section>
+    """
+  end
+
+  attr :machine, :any, required: true
+  attr :board_names, :any, required: true
+
+  defp ceiling_section(assigns) do
+    ~H"""
+    <section
+      id="machine-ceiling"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Ceiling</h2>
+      <p class="mt-1 text-sm text-base-content/60">
+        The machine's own limits on what this page may set, from a file on the machine.
+        Only someone at the machine changes them; a setting outside them is refused there.
+      </p>
+      <.empty_state
+        :if={is_nil(@machine.ceiling)}
+        id="machine-ceiling-none"
+        icon="hero-shield-check"
+        title="Not reported yet"
+        class="mt-3"
+        compact
+      >
+        The daemon sends it when it next starts.
+      </.empty_state>
+      <dl
+        :if={@machine.ceiling}
+        class="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2"
+      >
+        <div class="flex gap-3">
+          <dt class="w-36 shrink-0 text-base-content/60">Directories under</dt>
+          <dd class="field-mono break-all">{Enum.join(@machine.ceiling["roots"], ", ")}</dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="w-36 shrink-0 text-base-content/60">Agents</dt>
+          <dd>{Enum.join(@machine.ceiling["agents"], ", ")}</dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="w-36 shrink-0 text-base-content/60">Highest mode</dt>
+          <dd>{@machine.ceiling["max_permission_mode"]}</dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="w-36 shrink-0 text-base-content/60">Longest job</dt>
+          <dd>{@machine.ceiling["max_timeout_minutes"]} minutes</dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="w-36 shrink-0 text-base-content/60">Executors</dt>
+          <dd id="machine-executors">{Enum.join(@machine.ceiling["executors"], ", ")}</dd>
+        </div>
+        <div class="flex gap-3">
+          <dt class="w-36 shrink-0 text-base-content/60">Boards</dt>
+          <dd>
+            {Enum.map_join(@machine.ceiling["boards"], ", ", &board_name(@board_names, &1))}
+          </dd>
+        </div>
+      </dl>
+    </section>
+    """
+  end
+
+  attr :role, :any, required: true
+  attr :revoked, :any, required: true
+  attr :form, :any, required: true
+  attr :editing, :any, required: true
+  attr :boards, :any, required: true
+  attr :outside, :any, required: true
+  attr :runners, :any, required: true
+  attr :jobs, :any, required: true
+  attr :machine, :any, required: true
+  attr :board_names, :any, required: true
+  attr :probes, :any, required: true
+  attr :warnings, :any, required: true
+
+  defp runners_section(assigns) do
+    ~H"""
+    <section
+      id="machine-runners"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="section-title">Runners</h2>
+        <button
+          :if={@role == :owner and !@revoked and is_nil(@form)}
+          id="machine-add-runner"
+          type="button"
+          class="btn btn-primary btn-sm"
+          phx-click="new_runner"
+        >
+          Add a runner
+        </button>
+      </div>
+
+      <.callout id="machine-runners-steering" kind={:info} class="mt-2">
+        <div class="card-prose">{SlipdockWeb.RichText.markdown(Steering.notice())}</div>
+      </.callout>
+
+      <.runner_form
+        :if={@form}
+        form={@form}
+        editing={@editing}
+        boards={@boards}
+        outside={@outside}
+      />
+
+      <ul class="mt-4 divide-y divide-base-content/10">
+        <li :for={r <- @runners} id={"machine-runner-#{r.id}"} class="space-y-2 py-3 text-sm">
+          <.runner_row
+            runner={r}
+            jobs={@jobs}
+            machine={@machine}
+            board_names={@board_names}
+            role={@role}
+            revoked={@revoked}
+            probes={@probes}
+            warnings={@warnings}
+          />
+        </li>
+      </ul>
+      <.empty_state
+        :if={@runners == []}
+        id="machine-runners-none"
+        icon="hero-cpu-chip"
+        title="No runners yet"
+        class="mt-3"
+        compact
+      >
+        {if @role == :owner and !@revoked,
+          do: "Add one to have this machine take a pool's jobs.",
+          else: "Its owner adds them here."}
+      </.empty_state>
+    </section>
+    """
+  end
+
+  attr :runner, :map, required: true
+  attr :jobs, :any, required: true
+  attr :machine, :any, required: true
+  attr :board_names, :any, required: true
+  attr :role, :any, required: true
+  attr :revoked, :any, required: true
+  attr :probes, :any, required: true
+  attr :warnings, :any, required: true
+
+  # One runner's line: its state, settings, job, probe and what the machine said.
+  defp runner_row(assigns) do
+    ~H"""
+    <% {state, tone} = runner_state(@runner, @jobs) %>
+    <% limits = runner_outside(@machine, @runner) %>
+    <% job = @jobs[@runner.id] %>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-medium">{@runner.name}</span>
+      <span
+        data-role="runner-state"
+        class={["rounded px-1.5 py-0.5 text-2xs font-medium", tone]}
+      >{state}</span>
+      <span class="text-xs text-base-content/60">
+        {board_name(@board_names, @runner.board_id)} · pool {@runner.pool} · v{@runner.config_version}
+      </span>
+      <span class="flex-1" />
+      <span :if={@role == :owner and !@revoked} class="flex gap-1">
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs"
+          phx-click="edit_runner"
+          phx-value-id={@runner.id}
+        >Edit</button>
+        <button
+          :if={is_nil(@runner.paused_at)}
+          type="button"
+          class="btn btn-ghost btn-xs"
+          data-role="probe-runner"
+          phx-click="probe_runner"
+          phx-value-id={@runner.id}
+        >Probe</button>
+        <button
+          :if={is_nil(@runner.paused_at)}
+          type="button"
+          class="btn btn-ghost btn-xs"
+          phx-click="pause_runner"
+          phx-value-id={@runner.id}
+        >Pause</button>
+        <button
+          :if={@runner.paused_at}
+          type="button"
+          class="btn btn-ghost btn-xs"
+          phx-click="resume_runner"
+          phx-value-id={@runner.id}
+        >Resume</button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-error btn-xs"
+          phx-click="remove_runner"
+          phx-value-id={@runner.id}
+          data-confirm={"Remove #{@runner.name}? The machine finishes the job it holds, then stops it."}
+        >Remove</button>
+      </span>
+    </div>
+    <p class="text-xs text-base-content/60">
+      {@runner.config["agent"]} in <span class="field-mono">{@runner.config["directory"]}</span>
+      · {@runner.config["permission_mode"]} · {@runner.config["timeout_minutes"]} min · runs as {@runner.config[
+        "executor"
+      ]}
+      <span :if={@runner.config["executor"] == "container"} data-role="runner-image">
+        from <span class="field-mono">{@runner.config["image"]}</span>{network_note(@runner.config)}
+      </span>
+    </p>
+    <p :if={job} class="text-xs" data-role="runner-job">
+      Working on job #{job.id}<span :if={job.card}>:
+      <.link navigate={~p"/boards/#{job.card.board_id}/cards/#{job.card.id}"} class="link">#{job.card.id} {job.card.title}</.link></span>
+    </p>
+    <.probe_result :if={@probes[@runner.id]} runner={@runner} probe={@probes[@runner.id]} />
+    <.callout
+      :if={@runner.rejected_version}
+      id={"machine-runner-#{@runner.id}-rejection"}
+      kind={:error}
+      title={"The machine refused v#{@runner.rejected_version}"}
+    >
+      <p>{@runner.rejection}</p>
+      <p :if={limits != []} class="mt-1">
+        The ceiling: {Enum.join(limits, "; ")}.
+      </p>
+      <p class="mt-1 text-base-content/60">
+        {if @runner.accepted_version,
+          do: "It still runs v#{@runner.accepted_version}, the last it accepted.",
+          else: "It has accepted no settings for this runner yet, so it runs nothing."}
+      </p>
+    </.callout>
+    <.callout
+      :for={warning <- @warnings[@runner.id] || []}
+      id={"machine-runner-#{@runner.id}-warning"}
+      kind={:warning}
+    >
+      {SlipdockWeb.RichText.markdown(warning)}
+    </.callout>
+    <.callout
+      :if={is_nil(@runner.rejected_version) and limits != []}
+      id={"machine-runner-#{@runner.id}-outside"}
+      kind={:warning}
+    >
+      Outside the ceiling, so the machine will refuse it: {Enum.join(limits, "; ")}.
+    </.callout>
+    """
+  end
+
+  attr :changes, :any, required: true
+
+  defp changes_section(assigns) do
+    ~H"""
+    <section
+      id="machine-log"
+      class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10"
+    >
+      <h2 class="section-title">Changes</h2>
+      <p class="mt-1 text-sm text-base-content/60">
+        What the machine said of each setting it was sent, each board added or removed, and
+        each worktree left with uncommitted changes that it pruned.
+      </p>
+      <ul class="mt-3 space-y-1 text-sm">
+        <li :for={c <- @changes} class="flex flex-wrap gap-2">
+          <span class={outcome_tone(c.outcome)}>{outcome_text(c.outcome)}</span>
+          <span :if={c.runner_name}>{c.runner_name} v{c.version}</span>
+          <span :if={c.reason} class="text-base-content/70">— {c.reason}</span>
+          <span class="text-xs text-base-content/60"><.timestamp at={c.inserted_at} /></span>
+        </li>
+      </ul>
+      <.empty_state
+        :if={@changes == []}
+        id="machine-log-none"
+        icon="hero-clock"
+        title="Nothing yet"
+        class="mt-3"
+        compact
+      >
+        Each setting the machine accepts or refuses is listed here.
+      </.empty_state>
+    </section>
     """
   end
 

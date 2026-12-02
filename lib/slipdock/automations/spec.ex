@@ -611,93 +611,82 @@ defmodule Slipdock.Automations.Spec do
       ", " <> action_summary(actions(spec)) <> "."
   end
 
-  defp trigger_summary(%{"type" => type} = t) do
-    case type do
-      "card_created" ->
-        "a card is added" <> where(t["column"], "to")
+  # One clause per trigger type, so no one function is over credo's limit.
+  defp trigger_summary(%{"type" => "card_created"} = t),
+    do: "a card is added" <> where(t["column"], "to")
 
-      "card_entered" ->
-        "a card arrives" <> where(t["column"], "in")
+  defp trigger_summary(%{"type" => "card_entered"} = t),
+    do: "a card arrives" <> where(t["column"], "in")
 
-      "card_activity" ->
-        "anything happens to a card"
+  defp trigger_summary(%{"type" => "card_activity"}), do: "anything happens to a card"
 
-      "card_moved" ->
-        "a card moves" <> where(t["from"], "out of") <> where(t["to"], "into")
+  defp trigger_summary(%{"type" => "card_moved"} = t),
+    do: "a card moves" <> where(t["from"], "out of") <> where(t["to"], "into")
 
-      "card_updated" ->
-        "a card's " <> noun(to_string(t["field"] || "details")) <> " changes"
+  defp trigger_summary(%{"type" => "card_updated"} = t),
+    do: "a card's " <> noun(to_string(t["field"] || "details")) <> " changes"
 
-      "card_completed" ->
-        "a card is completed"
+  defp trigger_summary(%{"type" => "card_completed"}), do: "a card is completed"
+  defp trigger_summary(%{"type" => "card_reopened"}), do: "a card is reopened"
+  defp trigger_summary(%{"type" => "card_archived"}), do: "a card is archived"
+  defp trigger_summary(%{"type" => "card_woken"}), do: "a snoozed card wakes up"
+  defp trigger_summary(%{"type" => "card_unblocked"}), do: "a card's last blocker is done"
 
-      "card_reopened" ->
-        "a card is reopened"
+  defp trigger_summary(%{"type" => "card_assigned"} = t),
+    do: "a card is assigned" <> where(t["assignee"], "to")
 
-      "card_archived" ->
-        "a card is archived"
+  defp trigger_summary(%{"type" => "comment_added"}), do: "a card gets a comment"
 
-      "card_woken" ->
-        "a snoozed card wakes up"
+  defp trigger_summary(%{"type" => "tag_added"} = t),
+    do: "a card is tagged" <> where(t["tag"], "")
 
-      "card_unblocked" ->
-        "a card's last blocker is done"
-
-      "card_assigned" ->
-        "a card is assigned" <> where(t["assignee"], "to")
-
-      "comment_added" ->
-        "a card gets a comment"
-
-      "tag_added" ->
-        "a card is tagged" <> where(t["tag"], "")
-
-      "flag_added" ->
-        "a card is flagged" <>
-          if(Enum.member?([nil, "flagged"], t["flag"]), do: "", else: " as #{t["flag"]}")
-
-      "card_emailed" ->
-        "a card arrives by email" <> where(t["column"], "in")
-
-      "page_emailed" ->
-        case t["how"] do
-          "new" -> "mail makes a page"
-          "added" -> "mail adds to a page"
-          _ -> "a page arrives by email"
-        end <> where(t["folder"], "in")
-
-      "job_finished" ->
-        "a#{if t["pool"], do: " #{t["pool"]}", else: ""} runner job ends" <>
-          job_outcome_summary(t["outcome"])
-
-      "health_flagged" ->
-        "the health monitor flags something stuck" <>
-          if(t["detector"], do: " (#{t["detector"]})", else: "")
-
-      "card_stale" ->
-        "a card goes #{t["days"]} days untouched" <> where(t["column"], "in")
-
-      "card_due_soon" ->
-        "a card is due within #{due_window(t)}"
-
-      "card_overdue" ->
-        "a card is overdue" <> by_days(t["by_days"])
-
-      "card_starts_soon" ->
-        "a card starts within #{t["within_days"] || 1} days"
-
-      "schedule" ->
-        "the clock reaches #{t["at"] || "09:00"}" <> weekday(t["weekday"])
-
-      "list_top" ->
-        "nothing it sent is still open, take the top #{unassigned(t)}card of #{t["column"]}" <>
-          backfill(t)
-
-      other ->
-        other
-    end
+  defp trigger_summary(%{"type" => "flag_added"} = t) do
+    "a card is flagged" <>
+      if(Enum.member?([nil, "flagged"], t["flag"]), do: "", else: " as #{t["flag"]}")
   end
 
+  defp trigger_summary(%{"type" => "card_emailed"} = t),
+    do: "a card arrives by email" <> where(t["column"], "in")
+
+  defp trigger_summary(%{"type" => "page_emailed"} = t) do
+    case t["how"] do
+      "new" -> "mail makes a page"
+      "added" -> "mail adds to a page"
+      _ -> "a page arrives by email"
+    end <> where(t["folder"], "in")
+  end
+
+  defp trigger_summary(%{"type" => "job_finished"} = t) do
+    "a#{if t["pool"], do: " #{t["pool"]}", else: ""} runner job ends" <>
+      job_outcome_summary(t["outcome"])
+  end
+
+  defp trigger_summary(%{"type" => "health_flagged"} = t) do
+    "the health monitor flags something stuck" <>
+      if(t["detector"], do: " (#{t["detector"]})", else: "")
+  end
+
+  defp trigger_summary(%{"type" => "card_stale"} = t),
+    do: "a card goes #{t["days"]} days untouched" <> where(t["column"], "in")
+
+  defp trigger_summary(%{"type" => "card_due_soon"} = t),
+    do: "a card is due within #{due_window(t)}"
+
+  defp trigger_summary(%{"type" => "card_overdue"} = t),
+    do: "a card is overdue" <> by_days(t["by_days"])
+
+  defp trigger_summary(%{"type" => "card_starts_soon"} = t),
+    do: "a card starts within #{t["within_days"] || 1} days"
+
+  defp trigger_summary(%{"type" => "schedule"} = t),
+    do: "the clock reaches #{t["at"] || "09:00"}" <> weekday(t["weekday"])
+
+  defp trigger_summary(%{"type" => "list_top"} = t) do
+    "nothing it sent is still open, take the top #{unassigned(t)}card of #{t["column"]}" <>
+      backfill(t)
+  end
+
+  defp trigger_summary(%{"type" => other}), do: other
   defp trigger_summary(_), do: "something happens"
 
   defp job_outcome_summary(nil), do: ""
@@ -858,7 +847,7 @@ defmodule Slipdock.Automations.Spec do
 
   defp action_summary(actions), do: Enum.map_join(actions, ", then ", &one_action/1)
 
-  # Verified work (#2731), apart: `one_action/1` is over credo's limit.
+  # One clause per action type, so no one function is over credo's limit.
   defp one_action(%{"type" => "set_bar"} = a),
     do: if(a["bar"] == "none", do: "clear its bar", else: "set its bar")
 
@@ -867,90 +856,54 @@ defmodule Slipdock.Automations.Spec do
   defp one_action(%{"type" => "set_profile", "profile" => "none"}), do: "clear its profile"
   defp one_action(%{"type" => "set_profile"} = a), do: "set its profile to #{a["profile"]}"
 
-  defp one_action(%{"type" => type} = a) do
-    case type do
-      "email" ->
-        "email #{list(a["to"])}"
+  defp one_action(%{"type" => "email"} = a), do: "email #{list(a["to"])}"
+  defp one_action(%{"type" => "notify_assignee"}), do: "email the assignee"
 
-      "notify_assignee" ->
-        "email the assignee"
+  defp one_action(%{"type" => "alert"} = a),
+    do: "raise #{article(a["severity"] || "info")} alert"
 
-      "alert" ->
-        "raise #{article(a["severity"] || "info")} alert"
+  defp one_action(%{"type" => "move_card"} = a), do: "move it to #{a["column"]}"
+  defp one_action(%{"type" => "set_priority"} = a), do: "set its priority to #{a["priority"]}"
+  defp one_action(%{"type" => "set_colours"} = a), do: "colour it " <> colours_summary(a)
+  defp one_action(%{"type" => "add_tags"} = a), do: "tag it #{list(a["tags"])}"
+  defp one_action(%{"type" => "remove_tags"} = a), do: "untag #{list(a["tags"])}"
+  defp one_action(%{"type" => "add_flags"} = a), do: flag_phrase(a["flags"])
+  defp one_action(%{"type" => "remove_flags"} = a), do: unflag_phrase(a["flags"])
+  defp one_action(%{"type" => "assign"} = a), do: "assign it to #{a["assignee"]}"
+  defp one_action(%{"type" => "unassign"}), do: "unassign it"
+  defp one_action(%{"type" => "comment"}), do: "comment on it"
+  defp one_action(%{"type" => "set_due_date"} = a), do: "set its due date #{due_target(a)}"
+  defp one_action(%{"type" => "clear_due_date"}), do: "clear its due date"
+  defp one_action(%{"type" => "complete_card"}), do: "complete it"
+  defp one_action(%{"type" => "reopen_card"}), do: "reopen it"
+  defp one_action(%{"type" => "archive_card"}), do: "archive it"
 
-      "move_card" ->
-        "move it to #{a["column"]}"
+  defp one_action(%{"type" => "add_checklist_items"} = a),
+    do: "add #{length(List.wrap(a["items"]))} checklist items"
 
-      "set_priority" ->
-        "set its priority to #{a["priority"]}"
-
-      "set_colours" ->
-        "colour it " <> colours_summary(a)
-
-      "add_tags" ->
-        "tag it #{list(a["tags"])}"
-
-      "remove_tags" ->
-        "untag #{list(a["tags"])}"
-
-      "add_flags" ->
-        flag_phrase(a["flags"])
-
-      "remove_flags" ->
-        unflag_phrase(a["flags"])
-
-      "assign" ->
-        "assign it to #{a["assignee"]}"
-
-      "unassign" ->
-        "unassign it"
-
-      "comment" ->
-        "comment on it"
-
-      "set_due_date" ->
-        "set its due date #{due_target(a)}"
-
-      "clear_due_date" ->
-        "clear its due date"
-
-      "complete_card" ->
-        "complete it"
-
-      "reopen_card" ->
-        "reopen it"
-
-      "archive_card" ->
-        "archive it"
-
-      "add_checklist_items" ->
-        "add #{length(List.wrap(a["items"]))} checklist items"
-
-      "create_card" ->
-        if(a["title"], do: "create “#{a["title"]}”", else: "create a card") <>
-          where(a["column"], "in")
-
-      "create_page" ->
-        "start a wiki page" <> page_title(a["title"])
-
-      "webhook" ->
-        "#{String.upcase(to_string(a["method"] || "post"))} #{a["url"]}"
-
-      "log" ->
-        "note it in the activity log"
-
-      "garden" ->
-        "look the board over for tidy-ups and raise an alert"
-
-      "runner" ->
-        "send it to the #{a["pool"]} runners (#{a["kind"] || "claude"})" <>
-          if(a["wait_while_doing"] == true, do: " once nothing is in progress", else: "") <>
-          requeue_summary(a["requeue_stuck"])
-
-      other ->
-        other
-    end
+  defp one_action(%{"type" => "create_card"} = a) do
+    if(a["title"], do: "create “#{a["title"]}”", else: "create a card") <>
+      where(a["column"], "in")
   end
+
+  defp one_action(%{"type" => "create_page"} = a),
+    do: "start a wiki page" <> page_title(a["title"])
+
+  defp one_action(%{"type" => "webhook"} = a),
+    do: "#{String.upcase(to_string(a["method"] || "post"))} #{a["url"]}"
+
+  defp one_action(%{"type" => "log"}), do: "note it in the activity log"
+
+  defp one_action(%{"type" => "garden"}),
+    do: "look the board over for tidy-ups and raise an alert"
+
+  defp one_action(%{"type" => "runner"} = a) do
+    "send it to the #{a["pool"]} runners (#{a["kind"] || "claude"})" <>
+      if(a["wait_while_doing"] == true, do: " once nothing is in progress", else: "") <>
+      requeue_summary(a["requeue_stuck"])
+  end
+
+  defp one_action(%{"type" => other}), do: other
 
   # "flagged" is the plain flag: on its own it is "flag it", not "flag it
   # flagged". Beside named flags it reads as one more of them.

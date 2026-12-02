@@ -1560,134 +1560,53 @@ defmodule SlipdockWeb.BoardLive.Show do
       </:menu>
 
       <%!-- Every view but the board's own: the same toolbar, then the view. --%>
-      <div :if={@mode != :board and !@card_only} class="flex h-full flex-col">
-        <.swim_toolbar
-          mode={@mode}
-          board={@board}
-          config={@swim}
-          view={@swim_view}
-          dirty={@swim_dirty}
-          grid={@grid}
-          nav={view_nav(assigns)}
-          form_key={@form_key}
-          can_write={@can_write}
-          can_manage={@can_manage}
-          view_only={@view_only}
-          allowed_views={@allowed_views}
-          view_grants={@view_grants}
-          groups={@groups}
-          share_key={@share_key}
-          favourites={@favourites}
-          card_view_names={@card_view_names}
-        >
-          <:leading>
-            <.view_tabs
-              :if={!@view_only}
-              board={@board}
-              mode={@mode}
-              view={@swim_view}
-              marks={@favourites}
-            />
-          </:leading>
-          <%!-- This board's own buttons sit at the end of its toolbar, right
-                of Views (#1133): the header's top row is the app's alone. --%>
-          <:trailing>
-            <.board_actions
-              board={@board}
-              paths={@paths}
-              can_manage={@can_manage}
-              can_write={@can_write}
-              card_only={@card_only}
-              view_only={@view_only}
-              sprint_of={@sprint_of}
-              ai?={@ai?}
-              rules={@rules}
-              inbound={@inbound}
-            />
-          </:trailing>
-        </.swim_toolbar>
-        <.pause_banner pauses={@pauses} can_manage={@can_manage} />
-        <.release_banner release={@release} can_manage={@can_manage} />
-        <.muted_banner waiting_muted={@waiting_muted} board_id={@board.id} />
-        <div class="min-h-0 flex-1">
-          <.table_view
-            :if={@mode == :table}
-            narrow={@narrow?}
-            board={@board}
-            config={@swim}
-            rows={@table_rows}
-            collapsed={@swim_collapsed}
-            can_write={@can_write}
-            assignable={@assignable}
-            can_edit_fields={@can_edit_fields}
-            focus_field={@focus_field}
-            quick_preview={@quick_preview}
-          />
-          <.timeline_view
-            :if={@mode == :timeline}
-            narrow={@narrow?}
-            board={@board}
-            config={@swim}
-            timeline={@timeline}
-            collapsed={@swim_collapsed}
-            can_write={@can_write}
-          />
-          <.outline_view
-            :if={@mode == :outline}
-            board={@board}
-            config={@swim}
-            outline={@outline}
-            collapsed={@swim_collapsed}
-            can_write={@can_write}
-            quick_preview={@quick_preview}
-            adding={@outline_adding}
-            page={@outline_page}
-          />
-          <.prioritise_view
-            :if={@mode == :prioritise}
-            narrow={@narrow?}
-            config={@swim}
-            prioritise={@prioritise}
-            can_write={@can_write}
-            can_manage={@can_manage}
-          />
-          <.narrative_view
-            :if={@mode == :narrative}
-            board={@board}
-            config={@swim}
-            narrative={@narrative}
-            collapsed={@swim_collapsed}
-            view_name={@swim_view && @swim_view.name}
-            ai={@ai?}
-            current_user={@current_user}
-          />
-          <.calendar_view
-            :if={@mode == :calendar}
-            narrow={@narrow?}
-            board={@board}
-            config={@swim}
-            calendar={@calendar}
-            expanded={@cal_expanded}
-            collapsed={@swim_collapsed}
-            adding={@swim_adding}
-            form_key={@form_key}
-            can_write={@can_write}
-          />
-          <.swim_grid
-            :if={@mode == :swimlanes}
-            narrow={@narrow?}
-            board={@board}
-            grid={@grid}
-            config={@swim}
-            collapsed={@swim_collapsed}
-            adding={@swim_adding}
-            form_key={@form_key}
-            can_write={@can_write}
-            favourites={@favourites}
-            zone={@zone}
-          />
-        </div>
-      </div>
+      <.mode_view
+        :if={@mode != :board and !@card_only}
+        mode={@mode}
+        board={@board}
+        swim={@swim}
+        swim_view={@swim_view}
+        swim_dirty={@swim_dirty}
+        grid={@grid}
+        nav={view_nav(assigns)}
+        form_key={@form_key}
+        can_write={@can_write}
+        can_manage={@can_manage}
+        view_only={@view_only}
+        allowed_views={@allowed_views}
+        view_grants={@view_grants}
+        groups={@groups}
+        share_key={@share_key}
+        favourites={@favourites}
+        card_view_names={@card_view_names}
+        paths={@paths}
+        card_only={@card_only}
+        sprint_of={@sprint_of}
+        ai?={@ai?}
+        rules={@rules}
+        inbound={@inbound}
+        pauses={@pauses}
+        release={@release}
+        waiting_muted={@waiting_muted}
+        narrow?={@narrow?}
+        table_rows={@table_rows}
+        swim_collapsed={@swim_collapsed}
+        assignable={@assignable}
+        can_edit_fields={@can_edit_fields}
+        focus_field={@focus_field}
+        quick_preview={@quick_preview}
+        timeline={@timeline}
+        outline={@outline}
+        outline_adding={@outline_adding}
+        outline_page={@outline_page}
+        prioritise={@prioritise}
+        narrative={@narrative}
+        current_user={@current_user}
+        calendar={@calendar}
+        cal_expanded={@cal_expanded}
+        swim_adding={@swim_adding}
+        zone={@zone}
+      />
 
       <div
         :if={@card_only}
@@ -1762,42 +1681,12 @@ defmodule SlipdockWeb.BoardLive.Show do
         destinations={@bulk_destinations}
       />
 
-      <div id="display-prefs" phx-hook="DisplayPrefs" class="hidden"></div>
-
-      <div
-        id="board-keys"
-        phx-hook="BoardKeys"
-        data-board={to_string(@mode == :board and !@card_only)}
-        data-move={to_string(@mode == :board and @can_write and !@card_only)}
-        data-focus={@focus && if(@focus.holding?, do: "hold", else: "point")}
-        class="hidden"
-      >
-      </div>
-
-      <%!-- Asks now and then whether the page has missed a change, and says
-            so when the connection stops answering (#2918,
-            `assets/js/board_resync.js`). Ignored by patches: the notice is
-            the browser's to show, and only a reconnect hides it. --%>
-      <div id="board-resync" phx-hook="BoardResync" phx-update="ignore">
-        <div
-          id="board-stale"
-          data-stale-notice
-          role="status"
-          hidden
-          class="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4"
-        >
-          <div
-            class="kanban-toast-in flex w-fit max-w-full items-center gap-3 rounded-box bg-base-100 p-3.5 text-sm text-base-content shadow-xl ring-1 ring-base-content/10"
-            style="pointer-events: auto"
-          >
-            <.icon name="hero-exclamation-triangle" class="size-5 shrink-0 text-warning" />
-            <p class="min-w-0 flex-1">
-              This board may be out of date: its connection stopped answering. Trying again…
-            </p>
-            <a href="" id="board-stale-reload" class="btn btn-primary btn-sm">Reload</a>
-          </div>
-        </div>
-      </div>
+      <.board_hooks
+        mode={@mode}
+        card_only={@card_only}
+        can_write={@can_write}
+        focus={@focus}
+      />
 
       <.focus_toast :if={@focus} focus={@focus} focus_title={@focus_title} />
 
@@ -1811,32 +1700,13 @@ defmodule SlipdockWeb.BoardLive.Show do
         current_user={@current_user}
         can_write={@can_write}
       />
-      <%!-- The move picker stands in for the card while it is open: two
-            full-screen modals on a phone is one too many, and the card's own
-            click-away would fire on every tap inside the picker. Closing the
-            picker brings the card back, because the panel never changed. The
-            Snooze… picker (W-1803) stands in for it the same way. --%>
-      <%!-- A placed wiki page's panel: everything a card's sidebar sets, for
-            a document. Opened by clicking the tile's body; the document
-            itself is one click on the tile's icon. --%>
-      <.live_component
-        :if={@page_id}
-        module={SlipdockWeb.BoardLive.PageComponent}
-        id="page-panel"
-        page_id={@page_id}
-        board={@board}
-        users={@assignable}
-        current_user={@current_user}
-        close_path={@paths.close}
-      />
-      <.live_component
-        :if={
-          @panel == :card and not is_nil(@card) and not @moving_board and not @sprint_picking and
-            is_nil(@snoozing)
-        }
-        module={SlipdockWeb.BoardLive.CardComponent}
-        id="card-panel"
+      <.card_panels
+        panel={@panel}
         card={@card}
+        moving_board={@moving_board}
+        sprint_picking={@sprint_picking}
+        snoozing={@snoozing}
+        page_id={@page_id}
         card_view={assigns[:card_view]}
         board={@board}
         current_user={@current_user}
@@ -1844,89 +1714,32 @@ defmodule SlipdockWeb.BoardLive.Show do
         swim_view={@swim_view}
         mode={@mode}
         swim_query={@swim_query}
-        users={@assignable}
+        assignable={@assignable}
         mention_people={@mention_people}
-        close_path={@paths.close}
-        tags_path={@paths.tags}
+        paths={@paths}
         templates={@templates}
         groups={@groups}
         favourites={@favourites}
         ai?={@ai?}
-        parent={List.last(@ancestry)}
-        waiting={Slipdock.Work.Tree.of(@waiting_tree, @card.id)}
-        close_navigate={@card_only}
-        at={@card_at}
+        ancestry={@ancestry}
+        waiting_tree={@waiting_tree}
+        card_only={@card_only}
+        card_at={@card_at}
         narrow?={@narrow?}
       />
-      <.live_component
-        :if={@can_write}
-        module={SlipdockWeb.BoardLive.ColumnComponent}
-        id="column-settings"
+      <.side_panels
+        panel={@panel}
+        card={@card}
         board={@board}
         current_user={@current_user}
-      />
-      <.live_component
-        module={SlipdockWeb.BoardLive.MoveBoardComponent}
-        id="move-board"
-        current_user={@current_user}
-        open_card_id={@panel == :card && @card && @card.id}
-      />
-      <.live_component
-        :if={@inbound}
-        module={SlipdockWeb.InboundAddressesComponent}
-        id="board-inbound"
-        board={@board}
-        current_user={@current_user}
-      />
-      <.live_component
-        module={SlipdockWeb.BoardLive.SprintComponent}
-        id="sprints"
-        board={@board}
-        current_user={@current_user}
-      />
-      <.live_component
-        :if={@panel == :tags}
-        module={SlipdockWeb.BoardLive.TagsComponent}
-        id="tags"
-        board={@board}
-        current_user={@current_user}
-        close_path={@paths.close}
-      />
-      <.live_component
-        :if={@panel == :activity}
-        module={SlipdockWeb.BoardLive.ActivityComponent}
-        id="activity"
-        board={@board}
-        current_user={@current_user}
-        close_path={@paths.close}
-      />
-      <.live_component
-        :if={@panel == :archive}
-        module={SlipdockWeb.BoardLive.ArchiveComponent}
-        id="archive"
-        board={@board}
-        query={@archive_query}
-        current_user={@current_user}
-        close_path={@paths.close}
-      />
-      <.live_component
-        :if={@panel == :automations and @can_manage}
-        module={SlipdockWeb.BoardLive.AutomationsComponent}
-        id="automations"
-        board={@board}
-        current_user={@current_user}
+        can_write={@can_write}
+        can_manage={@can_manage}
+        inbound={@inbound}
+        paths={@paths}
+        archive_query={@archive_query}
         ai?={@ai?}
-        close_path={@paths.close}
-      />
-      <.live_component
-        :if={@panel == :settings and @can_manage}
-        module={SlipdockWeb.BoardLive.SettingsComponent}
-        id="settings"
-        board={@board}
-        current_user={@current_user}
         groups={@groups}
-        tab={@settings_tab}
-        close_path={@paths.close}
+        settings_tab={@settings_tab}
       />
     </Layouts.app>
     """
@@ -1954,4 +1767,340 @@ defmodule SlipdockWeb.BoardLive.Show do
 
   defp waiting_muted(nil, _board), do: nil
   defp waiting_muted(user, board), do: Slipdock.Work.muted_by(user, board)
+
+  defp mode_view(assigns) do
+    ~H"""
+    <div class="flex h-full flex-col">
+      <.swim_toolbar
+        mode={@mode}
+        board={@board}
+        config={@swim}
+        view={@swim_view}
+        dirty={@swim_dirty}
+        grid={@grid}
+        nav={@nav}
+        form_key={@form_key}
+        can_write={@can_write}
+        can_manage={@can_manage}
+        view_only={@view_only}
+        allowed_views={@allowed_views}
+        view_grants={@view_grants}
+        groups={@groups}
+        share_key={@share_key}
+        favourites={@favourites}
+        card_view_names={@card_view_names}
+      >
+        <:leading>
+          <.view_tabs
+            :if={!@view_only}
+            board={@board}
+            mode={@mode}
+            view={@swim_view}
+            marks={@favourites}
+          />
+        </:leading>
+        <%!-- This board's own buttons sit at the end of its toolbar, right
+              of Views (#1133): the header's top row is the app's alone. --%>
+        <:trailing>
+          <.board_actions
+            board={@board}
+            paths={@paths}
+            can_manage={@can_manage}
+            can_write={@can_write}
+            card_only={@card_only}
+            view_only={@view_only}
+            sprint_of={@sprint_of}
+            ai?={@ai?}
+            rules={@rules}
+            inbound={@inbound}
+          />
+        </:trailing>
+      </.swim_toolbar>
+      <.pause_banner pauses={@pauses} can_manage={@can_manage} />
+      <.release_banner release={@release} can_manage={@can_manage} />
+      <.muted_banner waiting_muted={@waiting_muted} board_id={@board.id} />
+      <div class="min-h-0 flex-1">
+        <.mode_view_body
+          mode={@mode}
+          narrow?={@narrow?}
+          board={@board}
+          swim={@swim}
+          table_rows={@table_rows}
+          swim_collapsed={@swim_collapsed}
+          can_write={@can_write}
+          assignable={@assignable}
+          can_edit_fields={@can_edit_fields}
+          focus_field={@focus_field}
+          quick_preview={@quick_preview}
+          timeline={@timeline}
+          outline={@outline}
+          outline_adding={@outline_adding}
+          outline_page={@outline_page}
+          prioritise={@prioritise}
+          can_manage={@can_manage}
+          narrative={@narrative}
+          swim_view={@swim_view}
+          ai?={@ai?}
+          current_user={@current_user}
+          calendar={@calendar}
+          cal_expanded={@cal_expanded}
+          swim_adding={@swim_adding}
+          form_key={@form_key}
+          grid={@grid}
+          favourites={@favourites}
+          zone={@zone}
+        />
+      </div>
+    </div>
+    """
+  end
+
+  defp mode_view_body(assigns) do
+    ~H"""
+    <.table_view
+      :if={@mode == :table}
+      narrow={@narrow?}
+      board={@board}
+      config={@swim}
+      rows={@table_rows}
+      collapsed={@swim_collapsed}
+      can_write={@can_write}
+      assignable={@assignable}
+      can_edit_fields={@can_edit_fields}
+      focus_field={@focus_field}
+      quick_preview={@quick_preview}
+    />
+    <.timeline_view
+      :if={@mode == :timeline}
+      narrow={@narrow?}
+      board={@board}
+      config={@swim}
+      timeline={@timeline}
+      collapsed={@swim_collapsed}
+      can_write={@can_write}
+    />
+    <.outline_view
+      :if={@mode == :outline}
+      board={@board}
+      config={@swim}
+      outline={@outline}
+      collapsed={@swim_collapsed}
+      can_write={@can_write}
+      quick_preview={@quick_preview}
+      adding={@outline_adding}
+      page={@outline_page}
+    />
+    <.prioritise_view
+      :if={@mode == :prioritise}
+      narrow={@narrow?}
+      config={@swim}
+      prioritise={@prioritise}
+      can_write={@can_write}
+      can_manage={@can_manage}
+    />
+    <.narrative_view
+      :if={@mode == :narrative}
+      board={@board}
+      config={@swim}
+      narrative={@narrative}
+      collapsed={@swim_collapsed}
+      view_name={@swim_view && @swim_view.name}
+      ai={@ai?}
+      current_user={@current_user}
+    />
+    <.calendar_view
+      :if={@mode == :calendar}
+      narrow={@narrow?}
+      board={@board}
+      config={@swim}
+      calendar={@calendar}
+      expanded={@cal_expanded}
+      collapsed={@swim_collapsed}
+      adding={@swim_adding}
+      form_key={@form_key}
+      can_write={@can_write}
+    />
+    <.swim_grid
+      :if={@mode == :swimlanes}
+      narrow={@narrow?}
+      board={@board}
+      grid={@grid}
+      config={@swim}
+      collapsed={@swim_collapsed}
+      adding={@swim_adding}
+      form_key={@form_key}
+      can_write={@can_write}
+      favourites={@favourites}
+      zone={@zone}
+    />
+    """
+  end
+
+  defp board_hooks(assigns) do
+    ~H"""
+    <div id="display-prefs" phx-hook="DisplayPrefs" class="hidden"></div>
+
+    <div
+      id="board-keys"
+      phx-hook="BoardKeys"
+      data-board={to_string(@mode == :board and !@card_only)}
+      data-move={to_string(@mode == :board and @can_write and !@card_only)}
+      data-focus={@focus && if(@focus.holding?, do: "hold", else: "point")}
+      class="hidden"
+    >
+    </div>
+
+    <%!-- Asks now and then whether the page has missed a change, and says
+          so when the connection stops answering (#2918,
+          `assets/js/board_resync.js`). Ignored by patches: the notice is
+          the browser's to show, and only a reconnect hides it. --%>
+    <div id="board-resync" phx-hook="BoardResync" phx-update="ignore">
+      <div
+        id="board-stale"
+        data-stale-notice
+        role="status"
+        hidden
+        class="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4"
+      >
+        <div
+          class="kanban-toast-in flex w-fit max-w-full items-center gap-3 rounded-box bg-base-100 p-3.5 text-sm text-base-content shadow-xl ring-1 ring-base-content/10"
+          style="pointer-events: auto"
+        >
+          <.icon name="hero-exclamation-triangle" class="size-5 shrink-0 text-warning" />
+          <p class="min-w-0 flex-1">
+            This board may be out of date: its connection stopped answering. Trying again…
+          </p>
+          <a href="" id="board-stale-reload" class="btn btn-primary btn-sm">Reload</a>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  defp card_panels(assigns) do
+    ~H"""
+    <%!-- The move picker stands in for the card while it is open: two
+          full-screen modals on a phone is one too many, and the card's own
+          click-away would fire on every tap inside the picker. Closing the
+          picker brings the card back, because the panel never changed. The
+          Snooze… picker (W-1803) stands in for it the same way. --%>
+    <%!-- A placed wiki page's panel: everything a card's sidebar sets, for
+          a document. Opened by clicking the tile's body; the document
+          itself is one click on the tile's icon. --%>
+    <.live_component
+      :if={@page_id}
+      module={SlipdockWeb.BoardLive.PageComponent}
+      id="page-panel"
+      page_id={@page_id}
+      board={@board}
+      users={@assignable}
+      current_user={@current_user}
+      close_path={@paths.close}
+    />
+    <.live_component
+      :if={
+        @panel == :card and not is_nil(@card) and not @moving_board and not @sprint_picking and
+          is_nil(@snoozing)
+      }
+      module={SlipdockWeb.BoardLive.CardComponent}
+      id="card-panel"
+      card={@card}
+      card_view={@card_view}
+      board={@board}
+      current_user={@current_user}
+      swim={@swim}
+      swim_view={@swim_view}
+      mode={@mode}
+      swim_query={@swim_query}
+      users={@assignable}
+      mention_people={@mention_people}
+      close_path={@paths.close}
+      tags_path={@paths.tags}
+      templates={@templates}
+      groups={@groups}
+      favourites={@favourites}
+      ai?={@ai?}
+      parent={List.last(@ancestry)}
+      waiting={Slipdock.Work.Tree.of(@waiting_tree, @card.id)}
+      close_navigate={@card_only}
+      at={@card_at}
+      narrow?={@narrow?}
+    />
+    """
+  end
+
+  defp side_panels(assigns) do
+    ~H"""
+    <.live_component
+      :if={@can_write}
+      module={SlipdockWeb.BoardLive.ColumnComponent}
+      id="column-settings"
+      board={@board}
+      current_user={@current_user}
+    />
+    <.live_component
+      module={SlipdockWeb.BoardLive.MoveBoardComponent}
+      id="move-board"
+      current_user={@current_user}
+      open_card_id={@panel == :card && @card && @card.id}
+    />
+    <.live_component
+      :if={@inbound}
+      module={SlipdockWeb.InboundAddressesComponent}
+      id="board-inbound"
+      board={@board}
+      current_user={@current_user}
+    />
+    <.live_component
+      module={SlipdockWeb.BoardLive.SprintComponent}
+      id="sprints"
+      board={@board}
+      current_user={@current_user}
+    />
+    <.live_component
+      :if={@panel == :tags}
+      module={SlipdockWeb.BoardLive.TagsComponent}
+      id="tags"
+      board={@board}
+      current_user={@current_user}
+      close_path={@paths.close}
+    />
+    <.live_component
+      :if={@panel == :activity}
+      module={SlipdockWeb.BoardLive.ActivityComponent}
+      id="activity"
+      board={@board}
+      current_user={@current_user}
+      close_path={@paths.close}
+    />
+    <.live_component
+      :if={@panel == :archive}
+      module={SlipdockWeb.BoardLive.ArchiveComponent}
+      id="archive"
+      board={@board}
+      query={@archive_query}
+      current_user={@current_user}
+      close_path={@paths.close}
+    />
+    <.live_component
+      :if={@panel == :automations and @can_manage}
+      module={SlipdockWeb.BoardLive.AutomationsComponent}
+      id="automations"
+      board={@board}
+      current_user={@current_user}
+      ai?={@ai?}
+      close_path={@paths.close}
+    />
+    <.live_component
+      :if={@panel == :settings and @can_manage}
+      module={SlipdockWeb.BoardLive.SettingsComponent}
+      id="settings"
+      board={@board}
+      current_user={@current_user}
+      groups={@groups}
+      tab={@settings_tab}
+      close_path={@paths.close}
+    />
+    """
+  end
 end

@@ -1350,6 +1350,35 @@ defmodule SlipdockCLI.Render do
   defp release_field(_release), do: :ok
 
   def card(c) do
+    card_heading(c)
+    card_place_fields(c)
+    card_ship_fields(c)
+    card_plan_fields(c)
+    card_people_fields(c)
+    card_links_field(c["links"])
+    card_url_fields(c)
+    card_data_fields(c)
+    card_values_fields(c)
+    card_docs_field(c["docs"])
+    card_state_fields(c)
+    copied_from_field(c["copied_from"])
+    card_tree_fields(c)
+    card_description_block(c)
+    card_bar_block(c)
+    card_paths_block(c)
+    card_verify_block(c)
+    card_evidence_block(c)
+
+    # How the work ships, on a board that ships by pull request (#1655).
+    if sh = c["shipping"], do: shipping_block(sh)
+
+    if h = c["handbook"], do: handbook_block(h)
+
+    card_checklist_block(c)
+    card_comments_block(c)
+  end
+
+  defp card_heading(c) do
     IO.puts(
       bold("##{c["id"]} #{c["title"]}") <> if(c["completed"], do: "  ✓ completed", else: "")
     )
@@ -1358,13 +1387,18 @@ defmodule SlipdockCLI.Render do
       "Board/column",
       "board ##{c["board_id"]} · #{c["column"]} (column ##{c["column_id"]}, position #{c["position"]})"
     )
+  end
 
+  defp card_place_fields(c) do
     if stands = standing(c), do: where_it_stands(stands)
     if w = c["wait"], do: wait_fields(w)
     if s = c["state"], do: field("State", s)
     if d = c["driver"], do: field("Driver", d)
     origin_field(c)
     if a = age_text(c), do: field("In list", a)
+  end
+
+  defp card_ship_fields(c) do
     # Where it has shipped, and the deploy it says caused it (#1134).
     Enum.each(
       c["shipped"] || [],
@@ -1378,7 +1412,9 @@ defmodule SlipdockCLI.Render do
     if i = c["incident_of"], do: field("Incident of", "deploy ##{i}")
     release_field(c["release"])
     lead_time_fields(c["lead_time"])
+  end
 
+  defp card_plan_fields(c) do
     field("Priority", c["priority"])
 
     field(
@@ -1394,6 +1430,9 @@ defmodule SlipdockCLI.Render do
     field("Start", c["start_date"] || "-")
     field("Due", c["due_date"] || "-")
     field("% complete", if(p = c["percent_complete"], do: "#{p}%", else: "-"))
+  end
+
+  defp card_people_fields(c) do
     field("Time", time_text(c, true) || "-")
     field("Assignee", assignees(c, &"#{&1["name"]} <#{&1["email"]}>") || "-")
     loop_field(c["loop"])
@@ -1402,18 +1441,24 @@ defmodule SlipdockCLI.Render do
     field("Blocked by", dependency_list(c["blocked_by"], c["board_id"]))
     field("Blocks", dependency_list(c["blocks"], c["board_id"]))
     incident_fields(c)
+  end
 
-    if not Enum.member?([nil, []], c["links"]) do
+  defp card_links_field(links) do
+    if not Enum.member?([nil, []], links) do
       field(
         "Links",
-        Enum.map_join(c["links"], "; ", fn l ->
-          arrow = if l["direction"] == "out", do: "→", else: "←"
-
-          "#{l["kind"]} #{arrow} ##{l["card"]["id"]} #{l["card"]["title"]}#{if l["card"]["board"], do: " (#{l["card"]["board"]})", else: ""} [link ##{l["id"]}]"
-        end)
+        Enum.map_join(links, "; ", &card_link_text/1)
       )
     end
+  end
 
+  defp card_link_text(l) do
+    arrow = if l["direction"] == "out", do: "→", else: "←"
+
+    "#{l["kind"]} #{arrow} ##{l["card"]["id"]} #{l["card"]["title"]}#{if l["card"]["board"], do: " (#{l["card"]["board"]})", else: ""} [link ##{l["id"]}]"
+  end
+
+  defp card_url_fields(c) do
     if not Enum.member?([nil, []], c["urls"]) do
       field(
         "Web links",
@@ -1426,13 +1471,17 @@ defmodule SlipdockCLI.Render do
     if not Enum.member?([nil, []], c["attachments"]) do
       field("Files", Enum.map_join(c["attachments"], "; ", &attachment_line/1))
     end
+  end
 
+  defp card_data_fields(c) do
     if not Enum.member?([nil, "day"], c["date_precision"]),
       do: field("Precision", c["date_precision"])
 
     if c["stated_health"], do: field("Reported", c["stated_health"])
     if (c["votes"] || 0) > 0, do: field("Votes", c["votes"])
+  end
 
+  defp card_values_fields(c) do
     if not Enum.member?([nil, %{}], c["fields"]) do
       field("Fields", Enum.map_join(c["fields"], " · ", fn {k, v} -> "#{k}=#{field_text(v)}" end))
     end
@@ -1440,16 +1489,20 @@ defmodule SlipdockCLI.Render do
     if not Enum.member?([nil, %{}], c["scores"]) do
       field("Scores", Enum.map_join(c["scores"], " · ", fn {k, v} -> "#{k}=#{score(v)}" end))
     end
+  end
 
-    if not Enum.member?([nil, []], c["docs"]) do
+  defp card_docs_field(docs) do
+    if not Enum.member?([nil, []], docs) do
       field(
         "Docs",
-        Enum.map_join(c["docs"], "; ", fn d ->
-          "#{if d["pinned"], do: "★ ", else: ""}#{d["code"]} #{d["title"]}"
-        end)
+        Enum.map_join(docs, "; ", &card_doc_text/1)
       )
     end
+  end
 
+  defp card_doc_text(d), do: "#{if d["pinned"], do: "★ ", else: ""}#{d["code"]} #{d["title"]}"
+
+  defp card_state_fields(c) do
     if s = c["stand_in_for"] do
       field("Stand-in", "for ##{s["id"]}" <> stand_in_where(s) <> " · #{s["status"]}")
     end
@@ -1464,9 +1517,9 @@ defmodule SlipdockCLI.Render do
       c["series_id"] -> field("Repeats", "an earlier instance of series ##{c["series_id"]}")
       true -> :ok
     end
+  end
 
-    copied_from_field(c["copied_from"])
-
+  defp card_tree_fields(c) do
     if sb = c["sub_board"] do
       lists = Enum.map_join(sb["columns"], ", ", &"#{&1["name"]} (#{&1["cards"]})")
       field("Subcards", "board ##{sb["id"]} · #{sb["completed"]}/#{sb["total"]} done · #{lists}")
@@ -1486,25 +1539,33 @@ defmodule SlipdockCLI.Render do
     if c["archived_at"], do: field("Archived", c["archived_at"])
     field("Created", by_line(c["inserted_at"], c["created_by"]))
     field("Updated", by_line(c["updated_at"], c["updated_by"]))
+  end
 
+  defp card_description_block(c) do
     if not Enum.member?([nil, ""], c["description"]) do
       IO.puts("")
       IO.puts(bold("Description"))
       IO.puts(indent(c["description"]))
     end
+  end
 
+  defp card_bar_block(c) do
     if not Enum.member?([nil, ""], c["bar"]) do
       IO.puts("")
       IO.puts(bold("Bar") <> dim(if c["bar_locked_at"], do: "  locked", else: "  not locked yet"))
       IO.puts(indent(c["bar"]))
     end
+  end
 
+  defp card_paths_block(c) do
     if not Enum.member?([nil, []], c["paths"]) do
       IO.puts("")
       IO.puts(bold("Paths"))
       c["paths"] |> Enum.join("\n") |> indent() |> IO.puts()
     end
+  end
 
+  defp card_verify_block(c) do
     if state = c["verify_state"] do
       IO.puts("")
       rejected = if n = c["verify_rejections"], do: dim("  · rejected #{n}×"), else: ""
@@ -1514,7 +1575,9 @@ defmodule SlipdockCLI.Render do
 
       put_verify_checks(state, c["verify_checks"])
     end
+  end
 
+  defp card_evidence_block(c) do
     if Enum.any?(
          ~w(evidence evidence_commit evidence_branch evidence_tests evidence_suite evidence_pr evidence_no_code),
          &c[&1]
@@ -1523,29 +1586,32 @@ defmodule SlipdockCLI.Render do
       at = if s = c["evidence_commit"], do: "  at #{s}", else: ""
       on = if b = c["evidence_branch"], do: " on #{b}", else: ""
       IO.puts(bold("Evidence") <> dim(at <> on))
-      if c["evidence"], do: IO.puts(indent(c["evidence"]))
-      if pr = c["evidence_pr"], do: IO.puts(indent("pull request: " <> pr))
-      put_labelled("no code", c["evidence_no_code"])
-      if s = c["evidence_suite"], do: IO.puts(indent("suite: " <> suite_text(s)))
-      for t <- c["evidence_tests"] || [], do: IO.puts(indent("test: " <> t))
+      card_evidence_body(c)
     end
+  end
 
-    # How the work ships, on a board that ships by pull request (#1655).
-    if sh = c["shipping"], do: shipping_block(sh)
+  defp card_evidence_body(c) do
+    if c["evidence"], do: IO.puts(indent(c["evidence"]))
+    if pr = c["evidence_pr"], do: IO.puts(indent("pull request: " <> pr))
+    put_labelled("no code", c["evidence_no_code"])
+    if s = c["evidence_suite"], do: IO.puts(indent("suite: " <> suite_text(s)))
+    for t <- c["evidence_tests"] || [], do: IO.puts(indent("test: " <> t))
+  end
 
-    if h = c["handbook"], do: handbook_block(h)
-
+  defp card_checklist_block(c) do
     if c["checklist"]["total"] > 0 do
       IO.puts("")
       IO.puts(bold("Checklist") <> dim("  #{c["checklist"]["done"]}/#{c["checklist"]["total"]}"))
 
-      Enum.each(c["checklist"]["items"], fn i ->
-        IO.puts(
-          "  [#{if i["done"], do: "x", else: " "}] #{i["text"]}  " <> dim("(item ##{i["id"]})")
-        )
-      end)
+      Enum.each(c["checklist"]["items"], &card_checklist_item/1)
     end
+  end
 
+  defp card_checklist_item(i) do
+    IO.puts("  [#{if i["done"], do: "x", else: " "}] #{i["text"]}  " <> dim("(item ##{i["id"]})"))
+  end
+
+  defp card_comments_block(c) do
     if c["comments"] != [] do
       IO.puts("")
       IO.puts(bold("Comments"))

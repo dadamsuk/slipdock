@@ -109,4 +109,41 @@ defmodule SlipdockCLI.DependencyRenderTest do
     assert line =~ "blocked-by:#8"
     refute line =~ "#7"
   end
+
+  test "links show their direction, and the other card's board when it has one" do
+    links = [
+      %{
+        "id" => 1,
+        "kind" => "relates",
+        "direction" => "out",
+        "card" => %{"id" => 9, "title" => "There", "board" => "plat"}
+      },
+      %{
+        "id" => 2,
+        "kind" => "duplicates",
+        "direction" => "in",
+        "card" => %{"id" => 8, "title" => "Here"}
+      }
+    ]
+
+    out = capture_io(fn -> Render.card(%{card([]) | "links" => links}) end)
+
+    assert out =~ "relates → #9 There (plat) [link #1]; duplicates ← #8 Here [link #2]"
+  end
+
+  test "votes show only when there are some" do
+    refute capture_io(fn -> Render.card(Map.put(card([]), "votes", 0)) end) =~ "Votes"
+    assert capture_io(fn -> Render.card(Map.put(card([]), "votes", 2)) end) =~ "Votes"
+  end
+
+  test "the checklist shows only when it has items, ticking the done ones" do
+    refute capture_io(fn -> Render.card(card([])) end) =~ "Checklist"
+
+    items = [%{"id" => 4, "text" => "one", "done" => true}]
+    checklist = %{"done" => 1, "total" => 1, "items" => items}
+    out = capture_io(fn -> Render.card(%{card([]) | "checklist" => checklist}) end)
+
+    assert out =~ "Checklist"
+    assert out =~ "[x] one"
+  end
 end
