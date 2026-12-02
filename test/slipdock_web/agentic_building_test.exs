@@ -97,6 +97,19 @@ defmodule SlipdockWeb.AgenticBuildingTest do
       refute Repo.get!(Board, plain.id).agentic_building
     end
 
+    test "names no lane column, and the boards table has none (#3194)" do
+      refute AgenticBuilding.backfill_sql() =~ ~r/\b(lanes|lane_mode|shared_paths)\b/
+
+      %{rows: rows} =
+        Repo.query!(
+          "SELECT column_name FROM information_schema.columns WHERE table_name = 'boards'"
+        )
+
+      columns = List.flatten(rows)
+      assert "agentic_building" in columns
+      for gone <- ~w(lanes lane_mode shared_paths), do: refute(gone in columns)
+    end
+
     test "the migration runs that same text" do
       [migration] = Path.wildcard("priv/repo/migrations/*_add_board_agentic_building.exs")
       assert File.read!(migration) =~ "execute Slipdock.AgenticBuilding.backfill_sql()"
