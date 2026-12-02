@@ -9,7 +9,7 @@ import assert from "node:assert/strict"
 let copies = 0
 
 // `then` runs with the fakes still in place, for a listener to be fired.
-async function load({localStorage, dark = true}, then = () => {}) {
+async function load({localStorage, dark = true, computedStyle = () => ({getPropertyValue: () => ""})}, then = () => {}) {
   const attrs = {}
   const listeners = {}
   const html = {
@@ -26,7 +26,7 @@ async function load({localStorage, dark = true}, then = () => {}) {
   }
   globalThis.document = {documentElement: html, querySelector: () => null}
   globalThis.matchMedia = () => ({matches: dark, addEventListener() {}})
-  globalThis.getComputedStyle = () => ({getPropertyValue: () => ""})
+  globalThis.getComputedStyle = computedStyle
   globalThis.window = {addEventListener: (type, fn) => { listeners[type] = fn }}
   Object.defineProperty(globalThis, "localStorage", {configurable: true, ...localStorage})
   try {
@@ -77,4 +77,16 @@ test("where reading localStorage throws, choosing a theme still sets it", async 
   })
   assert.equal(attrs["data-theme"], "dark")
   assert.equal(attrs["data-theme-source"], "user")
+})
+
+test("where the theme-color sync throws, the theme is still set and the error is logged, not dropped", async t => {
+  const logged = t.mock.method(console, "error", () => {})
+  const {attrs, listeners} = await load({
+    localStorage: {value: fake()},
+    computedStyle: () => { throw new Error("no styles") },
+  })
+  assert.equal(attrs["data-theme"], "dark")
+  assert.equal(typeof listeners["phx:set-theme"], "function")
+  assert.equal(logged.mock.callCount(), 1)
+  assert.match(logged.mock.calls[0].arguments[0], /theme-color/)
 })

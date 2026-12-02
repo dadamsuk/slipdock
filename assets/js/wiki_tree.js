@@ -746,7 +746,11 @@ export const WikiTree = {
     if (!current || current === this.revealed || this.filtering) return
     this.revealed = current
     let path = []
-    try { path = JSON.parse(this.el.dataset.reveal || "[]") } catch (_e) {}
+    try {
+      path = JSON.parse(this.el.dataset.reveal || "[]")
+    } catch (e) {
+      console.error("wiki tree: data-reveal is not JSON; opening only what is loaded", e)
+    }
     const missing = path.filter(k => !this.model.kids.has(k))
     path.forEach(k => this.model.open.add(k))
     // Its own container may be loaded only part of the way: a big folder

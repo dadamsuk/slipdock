@@ -82,7 +82,7 @@ export function shouldShow(event, {userId, store = storage(), N = notificationAp
 export function show(event, {N = notificationApi(), win = globalThis} = {}) {
   const toast = new N(event.title, {body: event.body || "", tag: event.id})
   toast.onclick = () => {
-    try { win.focus() } catch (_) { /* not allowed */ }
+    try { win.focus() } catch (_) { /* a browser may refuse focus from a toast; the card still opens below */ }
     if (toast.close) toast.close()
     if (event.path) win.location.assign(event.path)
   }

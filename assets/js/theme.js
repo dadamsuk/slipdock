@@ -17,6 +17,11 @@ restorePane(document.documentElement, storage());
 restoreLabelWidth(document.documentElement, storage());
 
 (() => {
+  // The theme-color meta is cosmetic: a failure there must not stop the
+  // listeners below being registered, but it is worth seeing in the console.
+  const syncColour = () => {
+    try { syncThemeColor() } catch (e) { console.error("theme: could not sync the theme-color meta", e) }
+  };
   const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
   const setTheme = (theme) => {
@@ -29,12 +34,12 @@ restoreLabelWidth(document.documentElement, storage());
       document.documentElement.setAttribute("data-theme", theme);
       document.documentElement.setAttribute("data-theme-source", "user");
     }
-    try { syncThemeColor() } catch (_e) {}
+    syncColour()
   };
   if (!document.documentElement.hasAttribute("data-theme")) {
     setTheme(read("phx:theme") || "system");
   } else {
-    try { syncThemeColor() } catch (_e) {}
+    syncColour()
   }
   window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
   window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
@@ -43,6 +48,6 @@ restoreLabelWidth(document.documentElement, storage());
     if (document.documentElement.getAttribute("data-theme-source") === "system") {
       document.documentElement.setAttribute("data-theme", systemTheme());
     }
-    try { syncThemeColor() } catch (_e) {}
+    syncColour()
   });
 })();
