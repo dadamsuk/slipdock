@@ -11,6 +11,7 @@ defmodule SlipdockWeb.Ops.CaptureExtractionTest do
   import Slipdock.Fixtures
 
   alias Slipdock.{Accounts, Repo}
+  alias Slipdock.Boards.Comment
   alias Slipdock.Runners.Job
   alias Slipdock.Wiki.KnowledgeBase
 
@@ -124,6 +125,8 @@ defmodule SlipdockWeb.Ops.CaptureExtractionTest do
       job = Repo.get!(Job, ctx.job)
       assert job.status == "running"
       assert job.step == "reading the page"
+      # No card: the note is a comment nowhere.
+      assert Repo.aggregate(Comment, :count) == 0
       assert job.log_tail == "3 facts"
 
       log = ctx.conn |> get("/api/jobs/#{ctx.job}/log") |> json_response(200)
@@ -155,6 +158,8 @@ defmodule SlipdockWeb.Ops.CaptureExtractionTest do
                |> json_response(200)
 
       assert Repo.get!(Job, ctx.job).step == "reading"
+      assert Repo.get!(Job, ctx.job).log_tail == "a note"
+      assert Repo.aggregate(Comment, :count) == 0
 
       assert %{"job" => %{"status" => "done"}} =
                ctx.conn
