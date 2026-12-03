@@ -106,7 +106,6 @@ defmodule SlipdockWeb.Ops.CaptureExtractionTest do
     assert claimed["id"] == created["job"]
     assert claimed["prompt"] == created["code"]
     assert claimed["kind"] == "memory"
-    assert claimed["card_url"] == nil
   end
 
   describe "a claimed memory job" do

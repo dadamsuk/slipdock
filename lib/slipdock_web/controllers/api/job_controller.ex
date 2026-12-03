@@ -417,8 +417,10 @@ defmodule SlipdockWeb.API.JobController do
          {:ok, runner, reporter} <- reporter(job, conn),
          log = if(reporter == :session, do: params["log"] || params["note"]),
          {:ok, answer} <- Runners.heartbeat(runner, job.id, log, step: params["step"]) do
+      note = blank(params["note"])
+
       # A job with no card (#4379) keeps its note in its log alone.
-      if (note = blank(params["note"])) && match?(%Boards.Card{}, card),
+      if note && match?(%Boards.Card{}, card),
         do: Boards.Comments.add_comment(card, note, by: conn.assigns.current_user)
 
       json(conn, %{status: to_string(answer)})

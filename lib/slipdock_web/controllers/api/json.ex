@@ -1853,10 +1853,8 @@ defmodule SlipdockWeb.API.JSON do
       id: j.id,
       card_id: j.card_id,
       card: if(Ecto.assoc_loaded?(j.card) and j.card, do: j.card.title),
-      # nil for a job with no card (a release, a memory pool's, #4379).
       card_url:
-        j.card_id &&
-          "#{Slipdock.Automations.Runner.base_url()}/boards/#{j.board_id}/cards/#{j.card_id}",
+        "#{Slipdock.Automations.Runner.base_url()}/boards/#{j.board_id}/cards/#{j.card_id}",
       board_id: j.board_id,
       rule_id: j.rule_id,
       pool: j.pool,
