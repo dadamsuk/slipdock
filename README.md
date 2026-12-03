@@ -183,6 +183,8 @@ list, a paragraph for each.
   [quick notes](docs/manual/quick-notes.md) and
   [meeting pages](docs/manual/wiki.md#meeting-recordings-from-google-drive)
   that play a recording in step with its transcript.
+- [Captured conversations](docs/manual/quick-notes.md#captured-conversations):
+  a coding session or a chat kept as one trimmed page per session.
 
 **Automations and AI**
 
@@ -349,7 +351,7 @@ that address, and approve it in the browser. In Claude Code:
 claude mcp add --transport http slipdock https://your-server/mcp   # then /mcp to sign in
 ```
 
-The client gets 57 tools, each checked exactly as the API checks the same
+The client gets 58 tools, each checked exactly as the API checks the same
 token, so a read-only or board-scoped token stays that way:
 
 | For | Tools |
@@ -357,7 +359,7 @@ token, so a read-only or board-scoped token stays that way:
 | Finding your way | `whoami`, `get_guide`, `list_boards`, `get_board`, `list_cards`, `get_card`, `search`, `ask`, `activity` |
 | Cards | `create_card`, `update_card`, `move_card`, `comment`, `leave_handoff`, `complete_card`, `verify_card`, `status_update`, `archive_card`, `delete_card`, `card_views` |
 | Boards | `create_board`, `update_board`, `archive_board`, `delete_board`, `create_list`, `delete_list`, `create_tag`, `garden`, `garden_decide`, `propose_memory_fact` |
-| The wiki | `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `write_page`, `update_page`, `revert_page`, `quick_note`, `page_tool`, `file_folder`, `share`, `manage_wiki` |
+| The wiki | `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `write_page`, `update_page`, `revert_page`, `quick_note`, `capture_conversation`, `page_tool`, `file_folder`, `share`, `manage_wiki` |
 | Files | `download_file`, `upload_file`, `delete_attachment` |
 | Automations and Tools | `list_automations`, `manage_automation`, `list_tools`, `install_tool`, `skill_registry` |
 | Runner jobs and releases | `claim_job`, `job_progress`, `finish_job`, `job_log`, `keep_job_log`, `release_now` |

@@ -3,7 +3,9 @@ defmodule SlipdockWeb.CaptureRemovedTest do
   Meeting and chat capture are gone (W-2330, #1818): no page, route, MCP tool
   or prompt, CLI command, admin setting or skill is left for them. Old links
   answer 404. What Vault's meeting notes use (the transcription server
-  settings, a card's Transcribe, the wiki's recordings) stays.
+  settings, a card's Transcribe, the wiki's recordings) stays. A
+  conversation's transcript saved as a page (`capture_conversation`, #4376)
+  is a new thing of its own and isn't swept for here.
   """
   use SlipdockWeb.ConnCase, async: true
 
@@ -112,7 +114,9 @@ defmodule SlipdockWeb.CaptureRemovedTest do
     test "names no capture, meetings or voiceprint command, nor their settings" do
       help = Slipdock.DocsText.read!(Path.join(@root, "cli/help.txt"))
 
-      refute help =~ ~r/^\s+(meetings|capture|capture-chat|voiceprint)\b/m
+      refute help =~ ~r/^\s+(meetings|capture-chat|voiceprint)\b/m
+      # `capture --file` is a conversation's transcript (#4376), not a meeting.
+      refute help =~ ~r/^\s+capture (new|ls|show|resolve|commit|schema)\b/m
       refute help =~ "admin meetings"
       refute help =~ "meetings_"
       refute help =~ "chat_capture_enabled"

@@ -278,6 +278,14 @@ WIKI  (Markdown pages on a board: how it works, what was decided and why.
                                       now, [[!toc]] expanded
   note <text...>                      save a quick note in your wiki; the server
                                       names and files it, and says where (--body - reads stdin)
+  capture --file F --source code|chat --session ID [--project P] [--started T] [--ended T]
+                                      a conversation's transcript (a Claude Code session
+                                      file, or a chat as text; --file - reads stdin) as one
+                                      page per session in your Knowledge Base, under
+                                      Conversations/YYYY-MM/; the server trims it (tool
+                                      output, file contents and thinking dropped, 60,000
+                                      characters at most); the same --session again is a
+                                      new revision of its page, extraction: pending again
   page new <board> <title...>         write a page
       --body TEXT | --file F | --body -   (- reads the body from stdin)
                     a --- front matter block at its top is kept as the

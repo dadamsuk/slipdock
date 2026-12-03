@@ -87,6 +87,13 @@ defmodule SlipdockWeb.Endpoint do
              json_decoder: Phoenix.json_library()
            )
 
+  @transcript_parsers Plug.Parsers.init(
+                        parsers: [:urlencoded, :json],
+                        length: 64_000_000,
+                        pass: ["*/*"],
+                        json_decoder: Phoenix.json_library()
+                      )
+
   # `/mcp` reads its own body. JSON-RPC has its own answer to a body that is
   # not JSON (`-32700`), and `Plug.Parsers` would raise a 400 HTML page first.
   # In tests a request runs in the test's own process, which goes on to make
@@ -112,6 +119,12 @@ defmodule SlipdockWeb.Endpoint do
   # Inbound mail is raw MIME, signed as sent: the controller reads it itself,
   # untouched, and checks the signature over exactly those bytes.
   defp parse_body(%Plug.Conn{path_info: ["api", "inbound", "email"]} = conn, _opts), do: conn
+  # A conversation is sent whole and trimmed here (#4376), and a coding
+  # session's file, tool output and all, is often more than the 8 MB the
+  # JSON parser takes by default.
+  defp parse_body(%Plug.Conn{path_info: ["api", "conversations"]} = conn, _opts),
+    do: Plug.Parsers.call(conn, @transcript_parsers)
+
   defp parse_body(conn, _opts), do: Plug.Parsers.call(conn, @parsers)
 
   plug Plug.MethodOverride

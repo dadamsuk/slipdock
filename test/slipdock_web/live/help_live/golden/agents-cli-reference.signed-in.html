@@ -174,7 +174,7 @@ Favourites</a>
 Wiki</a>
 <span class="text-xs text-base-content/50">
 
-          45
+          46
         </span>
 </li>
 <li>
@@ -1939,6 +1939,34 @@ note</span>
 </dt>
 <dd class="mt-1 break-words text-sm text-base-content/70">
 save a quick note in your wiki; the server names and files it, and says where (--body - reads stdin)</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+capture</span>
+<span class="inline-block max-w-full">
+--file</span>
+<span class="inline-block max-w-full">
+F</span>
+<span class="inline-block max-w-full">
+--source</span>
+<span class="inline-block max-w-full">
+code|chat</span>
+<span class="inline-block max-w-full">
+--session</span>
+<span class="inline-block max-w-full">
+ID</span>
+<span class="inline-block max-w-full">
+[--project P]</span>
+<span class="inline-block max-w-full">
+[--started T]</span>
+<span class="inline-block max-w-full">
+[--ended T]</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+a conversation&#39;s transcript (a Claude Code session file, or a chat as text; --file - reads stdin) as one page per session in your Knowledge Base, under Conversations/YYYY-MM/; the server trims it (tool output, file contents and thinking dropped, 60,000 characters at most); the same --session again is a new revision of its page, extraction: pending again</dd>
 </div>
 <div class="min-w-0 py-3" data-role="cli-command">
 <dt>

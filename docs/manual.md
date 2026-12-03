@@ -73,6 +73,7 @@ The manual is in parts, one page each. Every section and what it covers:
 - [Favourites](manual/favourites.md)
 - [On a phone](manual/on-a-phone.md)
 - [Quick notes](manual/quick-notes.md)
+  - [Captured conversations](manual/quick-notes.md#captured-conversations)
 - [AI tools beside a page](manual/ai-tools-beside-a-page.md)
 - [Keyboard](manual/keyboard.md)
   - [A board's own key](manual/keyboard.md#a-boards-own-key)

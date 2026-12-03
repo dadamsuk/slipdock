@@ -334,6 +334,75 @@
     }
   },
   {
+    "name": "capture_conversation",
+    "summary": "Saves a transcript (Claude Code JSONL or chat text) as one page per session_id in the Knowledge Base's Conversations/YYYY-MM/, trimmed to what was said. The same session_id again is a new revision, extraction: pending again.",
+    "verb": "POST",
+    "path": "/api/conversations",
+    "writes": true,
+    "params": [
+      {
+        "name": "transcript",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "source",
+        "type": {
+          "enum": [
+            "code",
+            "chat"
+          ]
+        },
+        "required": true
+      },
+      {
+        "name": "session_id",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "project",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "started",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "ended",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "cli": {
+      "command": "capture",
+      "positional": [],
+      "flags": {
+        "ended": {
+          "param": "ended"
+        },
+        "file": {
+          "param": "transcript",
+          "read": "file"
+        },
+        "project": {
+          "param": "project"
+        },
+        "session": {
+          "param": "session_id"
+        },
+        "source": {
+          "param": "source"
+        },
+        "started": {
+          "param": "started"
+        }
+      }
+    }
+  },
+  {
     "name": "page_tool",
     "summary": "Runs a model over a wiki page on your AI key and returns the answer; writes nothing. tool: summarise, key_points, actions, titles or improve.",
     "verb": "POST",
