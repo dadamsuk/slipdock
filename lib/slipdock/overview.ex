@@ -11,10 +11,12 @@ defmodule Slipdock.Overview do
   way the numbers here are the numbers a limit would meet, and the totals add
   up without counting a shared board twice.
 
-  `boards` is the live top-level boards, as the board limit sees them. Lists,
-  cards, pages, files and storage are counted wherever they sit, archived
-  board or not, because they are still on the disk. Archived cards and pages
-  are not counted, again as the quota does.
+  `boards` is the live top-level boards, as the board limit sees them, and
+  `lists` is the lists on those same boards: a sub-board's lists are not
+  counted, as the sub-board is not counted as a board. Cards, pages, files and
+  storage are counted wherever they sit, sub-board or archived board, because
+  they are still on the disk. Archived cards and pages are not counted, again
+  as the quota does.
 
   ## Last seen
 
@@ -100,16 +102,17 @@ defmodule Slipdock.Overview do
     })
   end
 
-  # Lists on every board in each person's trees, sub-boards included.
+  # Lists on the boards `boards` counts: live, top-level, not a wiki. A
+  # sub-board's lists are left out, as the sub-board is.
   defp lists_by_owner(ids) do
     from(c in Column,
       join: b in Board,
       on: b.id == c.board_id,
-      join: root in Board,
-      on: root.id == coalesce(b.root_id, b.id),
-      where: root.owner_id in ^ids,
-      group_by: root.owner_id,
-      select: {root.owner_id, count(c.id)}
+      where:
+        b.owner_id in ^ids and is_nil(b.root_id) and is_nil(b.archived_at) and
+          (is_nil(b.kind) or b.kind != "wiki"),
+      group_by: b.owner_id,
+      select: {b.owner_id, count(c.id)}
     )
     |> Repo.all()
     |> Map.new()
