@@ -18,7 +18,7 @@ defmodule Slipdock.CardStateEpicJobTest do
 
   setup do
     owner = user_fixture("epic-job-owner@example.com")
-    board = board_fixture(%{"name" => "Epic jobs"}, owner: owner)
+    board = board_fixture(%{"name" => "Epic jobs", "waiting_unowned" => true}, owner: owner)
     [_backlog, _todo, doing, _done] = board.columns
     {:ok, runner, _} = Runners.create_runner(board, %{"name" => "dedev", "pool" => "dev"})
 

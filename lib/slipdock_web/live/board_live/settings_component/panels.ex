@@ -198,6 +198,19 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent.Panels do
           with others. Off, only you can. Covers the boards under its cards too.
         </.switch_field>
       </div>
+      <%!-- Waiting on you's "In progress with nobody on it" (#4373). Off
+                by default, and read on the top board of the tree. --%>
+      <div :if={is_nil(@board.parent_card_id)} class="space-y-1">
+        <.switch_field
+          field={@form[:waiting_unowned]}
+          id="board-waiting-unowned"
+          label="Tell me about cards in progress with nobody on them"
+        >
+          A card that has sat in an in-progress list for an hour with nobody assigned, no
+          runner job and no open question goes on your Waiting on you. Covers the boards
+          under its cards too.
+        </.switch_field>
+      </div>
       <%!-- Deploys and DORA metrics (#1134). Off by default, and while
                 off the deploy endpoint refuses posts for the board. --%>
       <div class="space-y-1">

@@ -257,7 +257,8 @@ first, each with its reason and how long it has waited — open waits on
 you or on anyone on your cards, your cards flagged `review` or
 `waiting`, cards the runner gave up on or whose newest job failed on
 boards you own, cards in a doing list for over an hour with nobody
-on them, and cards still in a Scheduled list after the end of their due
+on them (`needs_owner`, only where the top board's owner turned on
+`waiting_unowned` with `PATCH /api/boards/:board`; off by default), and cards still in a Scheduled list after the end of their due
 day (`scheduled_missed`) — then `sections`, your cards by when they are due.
 A card awaiting verification on a tree you own (reason `verify`) is on
 you only when no runner has it in hand: not while a verify job for it

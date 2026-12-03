@@ -1268,7 +1268,8 @@ first, each with its reason and how long it has waited — open waits on
 you or on anyone on your cards, your cards flagged `review` or
 `waiting`, cards the runner gave up on or whose newest job failed on
 boards you own, cards in a doing list for over an hour with nobody
-on them, and cards still in a Scheduled list after the end of their due
+on them (`needs_owner`, only where the top board's owner turned on
+`waiting_unowned` with `PATCH /api/boards/:board`; off by default), and cards still in a Scheduled list after the end of their due
 day (`scheduled_missed`) — then `sections`, your cards by when they are due.
 A card awaiting verification on a tree you own (reason `verify`) is on
 you only when no runner has it in hand: not while a verify job for it
@@ -4651,13 +4652,14 @@ POST   /api/runner/claim
     PATCH  /api/boards/:board
            set_board: takes name, code, shortcut, description, color, simple, kind, default_view,
            add_card, add_page, add_document, page_card_features, show_pulse, close_on_complete,
-           editors_may_share, vote_budget, vote_max, automation_wip, agentic_building,
-           delivery_metrics, incident_tag, hotfix_window_hours, not_shipped_minutes,
-           card_ref_pattern, handoff_label, handoff_prompt, inbound_senders, sensitive_paths,
-           bar_required, evidence_required, verify_work, verify_pool, verify_rejection_limit,
-           verify_audit, ship_via, release_mode, release_age_cap_hours, release_command, profiles,
-           profile_tiers, job_log_hours, failure_log_hours, findings_propose_at,
-           wait_default_after, sensitivity, wait_routes; needs to own the board
+           editors_may_share, waiting_unowned, vote_budget, vote_max, automation_wip,
+           agentic_building, delivery_metrics, incident_tag, hotfix_window_hours,
+           not_shipped_minutes, card_ref_pattern, handoff_label, handoff_prompt, inbound_senders,
+           sensitive_paths, bar_required, evidence_required, verify_work, verify_pool,
+           verify_rejection_limit, verify_audit, ship_via, release_mode, release_age_cap_hours,
+           release_command, profiles, profile_tiers, job_log_hours, failure_log_hours,
+           findings_propose_at, wait_default_after, sensitivity, wait_routes; needs to own the
+           board
     DELETE /api/boards/:board
            delete_board: no params; needs to own the board
     POST   /api/boards/:board/archive

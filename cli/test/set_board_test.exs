@@ -94,6 +94,24 @@ defmodule SlipdockCLI.SetBoardTest do
     assert JSON.decode!(body) == %{"editors_may_share" => false}
   end
 
+  test "--waiting-unowned and --no-waiting-unowned send the board's setting (#4373)" do
+    {opts, ["set-board", "docs"], []} =
+      OptionParser.parse(["set-board", "docs", "--waiting-unowned"],
+        strict: SlipdockCLI.switches()
+      )
+
+    assert opts[:waiting_unowned] == true
+
+    serve([{200, @updated}, {200, @updated}])
+    capture_io(fn -> Boards.run("set-board", ["docs"], waiting_unowned: true) end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"waiting_unowned" => true}
+
+    capture_io(fn -> Boards.run("set-board", ["docs"], waiting_unowned: false) end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"waiting_unowned" => false}
+  end
+
   test "--wiki-sort goes to the tree's own route, which a writer may use" do
     {opts, ["set-board", "docs"], []} =
       OptionParser.parse(["set-board", "docs", "--wiki-sort", "modified"],

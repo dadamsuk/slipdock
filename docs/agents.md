@@ -304,7 +304,10 @@ people. An agent can't
 answer a wait it opened. A runner job may wait on its own card or any card
 beneath it: an epic's pass asks about a subcard on the subcard, the job
 parks, and the answer sends the epic again with the subcard named. `slipdock work` (`GET /api/work`) lists what is
-waiting on you, and `whoami` counts it (`waiting_on_you`). See
+waiting on you, and `whoami` counts it (`waiting_on_you`). Cards in
+progress for an hour with nobody on them are on it only where the top
+board's owner turned that on (`waiting_unowned`, `slipdock set-board
+--waiting-unowned`, `update_board`; off by default). See
 [the manual](manual/waiting-on-a-person-waits.md).
 
 **What in an epic's tree waits on you.** `get_card` and `get_board`

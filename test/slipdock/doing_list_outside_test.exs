@@ -24,7 +24,13 @@ defmodule Slipdock.DoingListOutsideTest do
 
   setup do
     owner = user_fixture()
-    board = board_fixture(%{"name" => "Simple tree", "code" => unique_code()}, owner: owner)
+
+    board =
+      board_fixture(
+        %{"name" => "Simple tree", "code" => unique_code(), "waiting_unowned" => true},
+        owner: owner
+      )
+
     [_backlog, _todo, doing, _done] = board.columns
 
     epic = card_fixture(doing, %{"title" => "Epic"})
