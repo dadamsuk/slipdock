@@ -33,7 +33,7 @@ defmodule SlipdockCLI.CaptureTest do
     %{home: home}
   end
 
-  @answer ~s({"capture":{"status":"created","code":"W-9","title":"2026-12-03 14.10 code demo 5f0c2a7e","chars":120,"cut":0}})
+  @answer ~s({"capture":{"status":"created","code":"W-9","title":"2026-12-03 14.10 code demo 5f0c2a7e","chars":120,"cut":0,"job":41}})
 
   defp capture(argv, input \\ "") do
     {opts, args, []} = OptionParser.parse(argv, strict: SlipdockCLI.switches())
@@ -73,6 +73,8 @@ defmodule SlipdockCLI.CaptureTest do
            }
 
     assert out =~ "created W-9  2026-12-03 14.10 code demo 5f0c2a7e"
+    # Its extraction job (#4379).
+    assert out =~ "extraction: job #41 in the memory pool"
   end
 
   test "--file - reads the transcript from stdin" do
@@ -89,5 +91,20 @@ defmodule SlipdockCLI.CaptureTest do
 
     assert {:error, message} = SlipdockCLI.Op.check("capture", body: "x")
     assert message =~ "slipdock capture does not take --body"
+  end
+
+  test "an unchanged capture says no extraction job" do
+    unchanged =
+      ~s({"capture":{"status":"unchanged","code":"W-9","title":"t","chars":5,"cut":0,"job":null}})
+
+    System.put_env("SLIPDOCK_URL", FakeServer.start([{200, unchanged}]))
+
+    {opts, args, []} =
+      OptionParser.parse(~w(--file - --source chat --session c-1), strict: SlipdockCLI.switches())
+
+    out = capture_io([input: "hello"], fn -> Wiki.run("capture", args, opts) end)
+
+    assert out =~ "unchanged W-9"
+    refute out =~ "extraction"
   end
 end

@@ -1035,6 +1035,12 @@ ticked for it, and hooks are left out. Its jobs are of kind `chatgpt`, so a
 rule can send it only the cards it can finish — give it a list or pool of its
 own.
 
+A captured conversation (`capture_conversation`) queues a job with no card in the
+Knowledge Base's `memory` pool: kind `memory`, its prompt the capture page's code, one
+per new or changed capture and none more while it is still unclaimed. A session takes it
+with `claim_job` (board: the Knowledge Base, pool `memory`) and reports and finishes it
+as any job; a `note` on it stays in its log, and it can't park on a wait.
+
 A Claude or ChatGPT session takes jobs from the same queue with the token it already
 has — the MCP tools `claim_job`, `job_progress` and `finish_job`, or
 `slipdock claim-job` — so a `/loop` and a machine's runner never work the same

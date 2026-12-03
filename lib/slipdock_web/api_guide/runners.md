@@ -105,6 +105,15 @@ on it too, sending the job's id as `x-slipdock-job` (the CLI does, from
 `$SLIPDOCK_JOB_ID`). Finishing the job does not close the card, so close it as usual.
 The session shows in the board's runner list as `<token label> (session)`.
 
+**The `memory` pool** (#4379): each new or changed captured conversation
+queues a job on the Knowledge Base, pool and kind `memory`, `card_id`
+null, its `prompt` the capture page's code (`"W-31"`); none more while
+that page's job is still queued, a new one once it was claimed, and one
+whose page was archived or deleted is withdrawn before the next claim.
+Progress, log, cancel and finish work on it as on any job, asked of its
+board; a `note` stays in its log, and `outcome: "waiting"` is refused (no
+card to wait on).
+
 **Who takes a pool's jobs.** The board tree's owner, and a writer of its
 root board the owner granted that pool. Anybody else's claim is a 403
 saying so, and their machine can't add a runner to the pool or move one

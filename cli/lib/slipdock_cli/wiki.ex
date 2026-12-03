@@ -151,6 +151,8 @@ defmodule SlipdockCLI.Wiki do
     |> out(o, fn %{"capture" => c} ->
       IO.puts("#{c["status"]} #{c["code"]}  #{c["title"]}")
       if c["cut"] > 0, do: IO.puts("  #{c["cut"]} characters cut from the middle")
+      # Its extraction job in the memory pool (#4379), new or still queued.
+      if c["job"], do: IO.puts("  extraction: job ##{c["job"]} in the memory pool")
     end)
   end
 

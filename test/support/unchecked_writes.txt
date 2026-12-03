@@ -129,6 +129,7 @@ Slipdock.Runners.finish_waiting/4
 Slipdock.Runners.heartbeat/4
 Slipdock.Runners.pause/4
 Slipdock.Runners.queue/2
+Slipdock.Runners.queue_data/4
 Slipdock.Runners.queue_release/3
 Slipdock.Runners.report_kinds/2
 Slipdock.Runners.resume/4

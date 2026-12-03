@@ -1966,7 +1966,7 @@ ID</span>
 </code>
 </dt>
 <dd class="mt-1 break-words text-sm text-base-content/70">
-a conversation&#39;s transcript (a Claude Code session file, or a chat as text; --file - reads stdin) as one page per session in your Knowledge Base, under Conversations/YYYY-MM/; the server trims it (tool output, file contents and thinking dropped, 60,000 characters at most); the same --session again is a new revision of its page, extraction: pending again</dd>
+a conversation&#39;s transcript (a Claude Code session file, or a chat as text; --file - reads stdin) as one page per session in your Knowledge Base, under Conversations/YYYY-MM/; the server trims it (tool output, file contents and thinking dropped, 60,000 characters at most); the same --session again is a new revision of its page, extraction: pending again; a new or changed page queues one job in the memory runner pool (its prompt the page code)</dd>
 </div>
 <div class="min-w-0 py-3" data-role="cli-command">
 <dt>

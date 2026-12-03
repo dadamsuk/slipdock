@@ -427,6 +427,20 @@ told to take jobs that finds no job tools stops and says so. A session reports b
 own work rather than from a background loop, so it holds its job on a
 20-minute lease instead of 90 seconds.
 
+**The memory pool.** A [captured conversation](quick-notes.md#captured-conversations)
+queues a job in its Knowledge Base's `memory` pool (#4379): kind `memory`, no card, and a prompt
+that is the capture page's code (`W-31`) and nothing else. One is queued for each
+new or changed capture page; while that page's job is still queued, another capture
+of it adds nothing, and once a runner has taken it the next change queues a new one.
+A queued job whose page has since been archived or deleted is withdrawn (cancelled,
+saying so) before the pool's next claim. Take it as any job: a session with
+`claim_job` on the Knowledge Base and pool `memory`, or a machine's runner in that
+pool whose agent is `memory` (allowed by its ceiling), a custom command in the machine's `local.json` that
+gets the code as `$SLIPDOCK_PROMPT` ([Machines](machines.md#what-runs-the-local-file)).
+What it runs is the machine's to say, never the server's. Progress, its log and
+cancel work as for any job; with no card, a `note` stays in the job's log, the job
+is asked of its board (write on the Knowledge Base), and it can't park on a wait.
+
 **Who takes a pool's jobs.** The board tree's owner takes every pool's
 jobs. Anybody else takes a pool's jobs only once the owner grants them that
 pool, and only while they can write the board: on the Automations panel's

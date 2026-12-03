@@ -591,6 +591,8 @@ slipdock set-board <board> --job-log-hours 24 --failure-log-hours 168   # how lo
 slipdock cancel-job <id>                      # queued: at once; running: on the next heartbeat
 slipdock claim-job <board> --pool P           # take the next job as this session ("nothing queued")
                                               # the board owner's, or a writer's granted the pool: refused otherwise
+                                              # --pool memory on your Knowledge Base: a capture's extraction job (kind memory,
+                                              # no card, prompt = the capture page's code; a note stays in its log, no wait)
 slipdock pool-grant <board> <pool> EMAIL [--off]   # owner: let a writer take that pool's jobs (--off: take it back)
 slipdock pool-grants <board>                  # owner: who besides you takes each pool's jobs
 slipdock pause <board> [--pool P] --reason "…"   # owner: hold runner work (tree or pool); a person resumes
@@ -714,7 +716,7 @@ slipdock page read <page>                     # the Markdown source (--json for 
 slipdock page new <board> <title...> [--body TEXT|--file F|--body -] [--parent P] [--summary S] [--message M] [--draft]
 slipdock page ai <page> summarise|key_points|actions|titles|improve   # an AI tool over a page, on your AI key; writes nothing
 slipdock note <text...> | slipdock note --body -   # a quick note: the server names it, files it in the wiki (default: the top of the Knowledge Base) and says where
-slipdock capture --file <path>|- --source code|chat --session <id> [--project P] [--started T] [--ended T]   # a conversation's transcript as one trimmed page per session in Knowledge Base/Conversations/YYYY-MM/; the same --session again is a new revision (MCP capture_conversation)
+slipdock capture --file <path>|- --source code|chat --session <id> [--project P] [--started T] [--ended T]   # a conversation's transcript as one trimmed page per session in Knowledge Base/Conversations/YYYY-MM/; the same --session again is a new revision (MCP capture_conversation); a new or changed page queues one job in the Knowledge Base's memory pool (no card, prompt = the page code; none more while it is unclaimed)
 slipdock page edit <page> [--title T] [--summary S] [--body TEXT|--file F|--body -] [--message M] [--base-hash H] [--draft|--publish]
 slipdock page edit <page> --tag T [--off] | --set-tag T | --no-tags   # the board's tags, by name; a note's own #tags are its text, not these
 slipdock page mv <page> [--parent P | --root] [--position N|top|bottom]

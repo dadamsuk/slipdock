@@ -418,7 +418,8 @@ and MCP) and a link to the page that covers it.
     session or a chat kept as one page per session in `Conversations/YYYY-MM/` of your
     Knowledge Base, trimmed by the server to what was said (tool output, file contents
     and thinking dropped), from `slipdock capture --file <path> --source code --session
-    <id>` in a hook, the API or MCP.
+    <id>` in a hook, the API or MCP. Each new or changed one queues one extraction job in
+    the Knowledge Base's `memory` runner pool, carrying the page's code.
   - [Encrypted notes](wiki.md#encrypted-notes) in Meld Encrypt's format, encrypted and
     decrypted in your browser or the CLI so the server never sees them.
   - Plus a

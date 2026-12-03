@@ -70,6 +70,10 @@ defmodule SlipdockWeb.MCP.Tools.FinishJob do
     end
   end
 
+  # A wait is asked on a card: a job with none finishes as it went.
+  defp park(job, nil, _runner, _args, _summary, _context),
+    do: {:error, "job ##{job.id} has no card to wait on: finish it done or failed"}
+
   # Asks and parks in one step: both, or neither (KTD5).
   defp park(job, card, runner, args, summary, context) do
     with %{} = wait <-
@@ -121,11 +125,24 @@ defmodule SlipdockWeb.MCP.Tools.FinishJob do
   def session_job(args, context) do
     with {:ok, id} <- job_id(args),
          %{} = job <- Runners.get_job(id) || {:error, "no job ##{id}"},
-         {:ok, card} <- Args.refusal(CardWrites.fetch_card(job.card_id)),
-         :ok <- Args.refusal(Authorize.card(Args.auth(context), card, :write)),
+         {:ok, card} <- job_card(job, context),
          {:ok, runner} <- session_runner(job, context) do
       {:ok, job, card, runner}
     end
+  end
+
+  # A job with no card (a memory pool's extraction, #4379) is its board's:
+  # write on that board, and nil for the card.
+  defp job_card(%{card_id: nil} = job, context) do
+    with {:ok, _board} <-
+           Args.refusal(Authorize.fetch_board(Args.auth(context), job.board_id, :write)),
+         do: {:ok, nil}
+  end
+
+  defp job_card(job, context) do
+    with {:ok, card} <- Args.refusal(CardWrites.fetch_card(job.card_id)),
+         :ok <- Args.refusal(Authorize.card(Args.auth(context), card, :write)),
+         do: {:ok, card}
   end
 
   defp job_id(args) do

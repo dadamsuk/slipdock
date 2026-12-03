@@ -166,9 +166,7 @@ defmodule SlipdockCLI.Runners do
         IO.puts("nothing queued")
 
       %{"job" => j} = r ->
-        IO.puts(
-          "claimed job ##{j["id"]} (#{j["kind"]}) for card ##{j["card_id"]} #{j["card_url"]}"
-        )
+        IO.puts("claimed job ##{j["id"]} (#{j["kind"]})" <> claimed_for(j))
 
         IO.puts(
           "report with `slipdock job-progress #{j["id"]}` between steps (lease #{r["lease_seconds"]}s); end with `slipdock finish-job #{j["id"]} --status done`"
@@ -433,4 +431,9 @@ defmodule SlipdockCLI.Runners do
 
   defp trigger(%{"trigger" => "age_cap"}), do: "age cap"
   defp trigger(_other), do: "a trigger"
+
+  # A job with no card (a memory pool's extraction, #4379): its prompt is
+  # the data it carries.
+  defp claimed_for(%{"card_id" => nil}), do: ", no card"
+  defp claimed_for(j), do: " for card ##{j["card_id"]} #{j["card_url"]}"
 end

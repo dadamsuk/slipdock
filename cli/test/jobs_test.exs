@@ -129,4 +129,16 @@ defmodule SlipdockCLI.JobsTest do
     refute out =~ "answered:"
     refute out =~ "left off:"
   end
+
+  test "claim-job of a job with no card (a memory pool's, #4379) says so and prints its prompt" do
+    serve([
+      {200,
+       ~s({"job":{"id":13,"kind":"memory","card_id":null,"card_url":"u","prompt":"W-77"},"lease_seconds":1200,"wait":null,"handoff":null})}
+    ])
+
+    out = capture_io(fn -> Runners.run("claim-job", ["kb"], pool: "memory") end)
+    assert out =~ "claimed job #13 (memory), no card"
+    refute out =~ "for card"
+    assert out =~ "\nW-77"
+  end
 end
