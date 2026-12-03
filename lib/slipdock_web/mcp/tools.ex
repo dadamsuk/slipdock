@@ -53,6 +53,7 @@ defmodule SlipdockWeb.MCP.Tools do
     Tools.WritePage,
     Tools.UpdatePage,
     Tools.QuickNote,
+    Tools.CaptureConversation,
     Tools.PageTool,
     Tools.FileFolder,
     Tools.Share,

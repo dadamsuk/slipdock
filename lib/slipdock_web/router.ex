@@ -608,6 +608,8 @@ defmodule SlipdockWeb.Router do
     get "/tools/:slug/package.tar.gz", ToolController, :package
     get "/me/drive", MeController, :drive
     post "/notes", NoteController, :create
+    # A conversation's transcript, one page per session (#4376).
+    post "/conversations", ConversationController, :create
 
     # The caller's own OpenRouter key: what every AI feature spends for them.
     put "/me/ai-key", MeController, :put_ai_key

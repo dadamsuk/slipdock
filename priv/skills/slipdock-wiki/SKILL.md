@@ -99,6 +99,11 @@ slipdock page append <page> --body - --message "findings from the investigation"
 slipdock page new <board> Retry policy --body - --summary "How retries work" \
     --parent W-12 --message "first draft"
 
+# A conversation's transcript (a Claude Code session file, or a chat as text),
+# trimmed by the server into one page per session in Knowledge Base/Conversations/;
+# the same --session again is a new revision of it. MCP: capture_conversation.
+slipdock capture --file session.jsonl --source code --session <id> --project <p>
+
 # The whole body at once — last resort, and only with --base-hash.
 slipdock page edit <page> --body - --base-hash <hash> --message "why"
 

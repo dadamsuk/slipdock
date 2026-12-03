@@ -10,7 +10,7 @@ defmodule SlipdockCLI.Wiki do
   alias SlipdockCLI.Meld
   alias SlipdockCLI.Render
 
-  @commands ~w(folder wiki page note export import writeup shared)
+  @commands ~w(folder wiki page note capture export import writeup shared)
 
   @doc "The command names this module answers to; `SlipdockCLI` routes on it."
   # The whole-wiki subcommands, answered by `SlipdockCLI.WholeWiki`.
@@ -138,6 +138,23 @@ defmodule SlipdockCLI.Wiki do
       IO.puts("  in your wiki at #{at}#{fallback}")
     end)
   end
+
+  # A conversation's transcript, one page per session in the Knowledge Base
+  # (#4376): the server trims it. `--file -` reads stdin, for a hook.
+  def run("capture", [], o) do
+    # A flag it doesn't take is refused before the file is read.
+    SlipdockCLI.Op.check!("capture", o)
+    unless o[:file], do: fail(capture_usage())
+    text = if o[:file] == "-", do: IO.read(:stdio, :eof) |> body_text(), else: read_file(o[:file])
+
+    SlipdockCLI.Op.run("capture", [], o, [], %{"transcript" => text})
+    |> out(o, fn %{"capture" => c} ->
+      IO.puts("#{c["status"]} #{c["code"]}  #{c["title"]}")
+      if c["cut"] > 0, do: IO.puts("  #{c["cut"]} characters cut from the middle")
+    end)
+  end
+
+  def run("capture", _args, _o), do: fail(capture_usage())
 
   def run("shared", [], o), do: HTTP.get("/shared") |> out(o, &Render.shared(&1["shared"]))
   def run("shared", _args, _o), do: fail("usage: slipdock shared")
@@ -881,6 +898,18 @@ defmodule SlipdockCLI.Wiki do
       o[:body] == "-" -> IO.read(:stdio, :eof) |> body_text()
       o[:body] -> o[:body]
       true -> nil
+    end
+  end
+
+  defp capture_usage,
+    do:
+      "usage: slipdock capture --file F|- --source code|chat --session ID [--project P] " <>
+        "[--started T] [--ended T]"
+
+  defp read_file(path) do
+    case File.read(path) do
+      {:ok, text} -> text
+      {:error, reason} -> fail("could not read #{path}: #{:file.format_error(reason)}")
     end
   end
 

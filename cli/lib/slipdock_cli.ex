@@ -328,6 +328,12 @@ defmodule SlipdockCLI do
     card: :string,
     into: :integer,
     source: :string,
+    # `capture --file F --source code --session ID [--project P] [--started T]
+    # [--ended T]` (#4376).
+    session: :string,
+    project: :string,
+    started: :string,
+    ended: :string,
     page: :string,
     # `slipdock garden fact <page> <line> --supersedes OLD --explanation WHY` (#4377).
     supersedes: :string,

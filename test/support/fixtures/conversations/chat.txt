@@ -1,0 +1,9 @@
+Human: Can you help me plan the garden for spring?
+
+
+
+Assistant: Of course. What grows well where you are?   
+
+Human: Tomatoes did well last year. I've decided to skip courgettes this time.
+
+Assistant: Then tomatoes along the south fence, and no courgettes.

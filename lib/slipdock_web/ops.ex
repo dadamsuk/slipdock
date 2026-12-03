@@ -17,6 +17,7 @@ defmodule SlipdockWeb.Ops do
     Ops.CreateTag,
     Ops.DeleteBoard,
     Ops.QuickNote,
+    Ops.CaptureConversation,
     Ops.PageTool,
     Ops.KeepJobLog,
     Ops.InstallTool,

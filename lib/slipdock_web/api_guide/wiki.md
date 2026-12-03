@@ -471,6 +471,21 @@ A quick note: `POST /api/notes {"text"}`, `slipdock note` or the MCP tool
 the folder (the top of their Knowledge Base when nothing fits better), and
 answers with `code`, `title` and `location`.
 
+A conversation: `POST /api/conversations {"transcript", "source", "session_id"}`
+(`project`, `started` and `ended` optional; times in ISO 8601), `slipdock capture
+--file <path> --source code|chat --session <id>` or the MCP tool
+`capture_conversation` keeps a transcript (a Claude Code session's JSONL file, or a
+chat as plain text) as one page per `session_id` in `Conversations/YYYY-MM/` of the
+person's Knowledge Base, titled `YYYY-MM-DD HH.MM <source> <project or chat> <short
+id>`, with front matter `source`, `session_id`, `project`, `started`, `ended` and
+`extraction: pending`. The server trims it: the person's messages, the replies and
+each tool call's name and short arguments stay; tool results, file contents and
+thinking go; over 60,000 characters the first and last 30,000 stay with the cut
+said. The same `session_id` again replaces the text as a new revision and sets
+`extraction: pending` again. The answer is `{capture: {code, title, status, chars,
+cut}}`, `status` `created` (201), `updated` or `unchanged` (200). It needs write on
+the Knowledge Base alone, so a token limited to it can capture.
+
 The AI tools beside a page: `POST /api/pages/:id/ai {"tool"}`, `slipdock page
 ai <page> <tool>` or the MCP tool `page_tool` run `summarise`, `key_points`,
 `actions`, `titles` or `improve` over the saved page on the caller's AI key,

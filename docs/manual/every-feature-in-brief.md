@@ -414,6 +414,11 @@ and MCP) and a link to the page that covers it.
     [meeting pages](wiki.md#meeting-recordings-from-google-drive) that play
     their recording from Google Drive in step with the transcript (whose voices
     you can name in place).
+  - [Captured conversations](quick-notes.md#captured-conversations): a Claude Code
+    session or a chat kept as one page per session in `Conversations/YYYY-MM/` of your
+    Knowledge Base, trimmed by the server to what was said (tool output, file contents
+    and thinking dropped), from `slipdock capture --file <path> --source code --session
+    <id>` in a hook, the API or MCP.
   - [Encrypted notes](wiki.md#encrypted-notes) in Meld Encrypt's format, encrypted and
     decrypted in your browser or the CLI so the server never sees them.
   - Plus a
