@@ -68,6 +68,12 @@ defmodule Slipdock.Boards.Board do
     # value is never asked (`Slipdock.Policy`).
     field :editors_may_share, :boolean, default: false
 
+    # Whether its owner's Waiting on you lists the tree's cards that have
+    # sat in a doing list for an hour with nobody on them (#4373,
+    # `Slipdock.Work`'s `needs_owner`). Off unless the owner turns it on;
+    # read on the tree's top board, so a sub-board's own value is never asked.
+    field :waiting_unowned, :boolean, default: false
+
     # Whether the board records deploys and shows delivery metrics (#1134,
     # `Slipdock.Deployments`, `Slipdock.Dora`). Off unless the owner turns it
     # on, and invisible while off: the deploy endpoint refuses posts for it.
@@ -707,6 +713,7 @@ defmodule Slipdock.Boards.Board do
       :show_pulse,
       :close_on_complete,
       :editors_may_share,
+      :waiting_unowned,
       :delivery_metrics,
       :card_ref_pattern,
       :incident_tag,

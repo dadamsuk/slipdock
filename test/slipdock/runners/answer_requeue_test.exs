@@ -26,7 +26,7 @@ defmodule Slipdock.Runners.AnswerRequeueTest do
       |> Ecto.Changeset.change(name: "Dana")
       |> Repo.update!()
 
-    board = board_fixture(%{"name" => "Answers"}, owner: owner)
+    board = board_fixture(%{"name" => "Answers", "waiting_unowned" => true}, owner: owner)
     {:ok, _} = Slipdock.Access.grant(board, dana, "write", owner)
     [_backlog, todo, doing, done] = board.columns
     {:ok, runner, _} = Runners.create_runner(board, %{"name" => "box", "pool" => "loop"})

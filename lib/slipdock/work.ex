@@ -150,7 +150,8 @@ defmodule Slipdock.Work do
       failed for a reason a rebase fixes (`Slipdock.Verified.rebase_fixes?/1`)
       while a build job is claimed or running on the card or a card above
       it (#2568): a runner already has the rework in hand;
-    * `"needs_owner"` — in a tree `user` owns, an open card in a doing list
+    * `"needs_owner"` — in a tree `user` owns whose top board has the
+      check on (`waiting_unowned`, #4373; off by default), an open card in a doing list
       for over an hour with nobody on it, no open job, no open wait, no
       answered wait whose answer is held for the runners (#2896) and no
       epic's job working it (#2899, `Slipdock.CardState.epic_jobs/1`).
@@ -606,12 +607,20 @@ defmodule Slipdock.Work do
   end
 
   # Open cards an hour or more into a doing list with nobody on them, no
-  # open job and no open wait. A card whose latest ledger row is not into its
-  # list (history the backfill couldn't read) has no known entry, so isn't
-  # counted.
-  defp unowned([], _now), do: []
+  # open job and no open wait, in the trees whose top board turned the check
+  # on (`waiting_unowned`, #4373: off by default). A card whose latest ledger
+  # row is not into its list (history the backfill couldn't read) has no
+  # known entry, so isn't counted.
+  defp unowned(owned, now), do: owned |> unowned_on() |> unowned_in(now)
 
-  defp unowned(owned, now) do
+  defp unowned_on([]), do: []
+
+  defp unowned_on(owned),
+    do: Repo.all(from(b in Board, where: b.id in ^owned and b.waiting_unowned, select: b.id))
+
+  defp unowned_in([], _now), do: []
+
+  defp unowned_in(owned, now) do
     cutoff = DateTime.add(now, -@owner_grace, :second)
 
     latest =

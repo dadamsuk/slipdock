@@ -9,7 +9,9 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   each profile's human tier (`profile_tiers`, #1952), and whether its
   editors may share its cards, pages and folders (`editors_may_share`,
   #3558), and how carefully agents proceed on the tree (`sensitivity`,
-  #3552, `Slipdock.Sensitivity`). Only the board's owner may.
+  #3552, `Slipdock.Sensitivity`), and whether its owner's Waiting on you
+  lists cards in progress with nobody on them (`waiting_unowned`, #4373).
+  Only the board's owner may.
   """
   @behaviour SlipdockWeb.MCP.Tool
 
@@ -21,7 +23,7 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   @fields ~w(name description color simple default_view agentic_building handoff_label bar_required
              evidence_required verify_work verify_pool profiles profile_tiers ship_via job_log_hours
              failure_log_hours findings_propose_at wait_default_after release_mode release_age_cap_hours
-             release_command editors_may_share sensitivity)
+             release_command editors_may_share waiting_unowned sensitivity)
 
   # The params it shares with `PATCH /api/boards/:board` (`Ops.SetBoard`).
   # Its own: overseer and waiting_list. The board's other settings are

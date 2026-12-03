@@ -45,6 +45,12 @@ defmodule SlipdockWeb.Ops.SetBoard do
          description:
            "People who can edit may share its cards, pages and folders (top board; owner only)."
        }},
+      {"waiting_unowned",
+       %{
+         type: "boolean",
+         description:
+           "Waiting on you lists cards in progress an hour with nobody on them (top board)."
+       }},
       {"vote_budget", %{type: "integer", description: "Votes each person has on the board."}},
       {"vote_max", %{type: "integer", description: "Most votes one person may put on a card."}},
       {"automation_wip",
@@ -225,6 +231,7 @@ defmodule SlipdockWeb.Ops.SetBoard do
           "show_pulse" => %{param: "show_pulse"},
           "close_on_complete" => %{param: "close_on_complete"},
           "editors_may_share" => %{param: "editors_may_share"},
+          "waiting_unowned" => %{param: "waiting_unowned"},
           "automation_wip" => %{param: "automation_wip"},
           # on|off, worked out by the CLI.
           "agentic_building" => %{param: "agentic_building", read: :parsed},

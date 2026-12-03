@@ -139,7 +139,8 @@ and MCP) and a link to the page that covers it.
     person asked is told, never for the other kinds.
   - **Waiting on you** opens My work with everything that
     needs you, oldest first (waits, `review` and `waiting` flags on your cards,
-    runner trouble, cards in progress with nobody on them), the overseer's
+    runner trouble, cards in progress with nobody on them where the board's owner
+    turned that on), the overseer's
     alerts before all of it, and never the Getting Started tour's cards; the
     header counts it on every page; `slipdock work` and `GET /api/work` list
     the same, and `slipdock whoami` names the overseer's alerts first.

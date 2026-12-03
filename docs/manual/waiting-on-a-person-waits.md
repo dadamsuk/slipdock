@@ -156,7 +156,10 @@ first, each with why and for how long: open waits on you (a routed question
 among them), and on anyone on cards you own or are assigned; your cards flagged `review` or `waiting`;
 cards the runner gave up on, or whose newest job failed, on boards you own;
 and, for a board's owner, cards in an in-progress list for over an hour with
-nobody on them, and cards still in a [Scheduled](recurring-cards.md) list after
+nobody on them (only once the owner turns *Tell me about cards in progress
+with nobody on them* on in the top board's settings, Features tab: `slipdock
+set-board <board> --waiting-unowned`, or `waiting_unowned` on `PATCH
+/api/boards/:board` and MCP `update_board`; off by default), and cards still in a [Scheduled](recurring-cards.md) list after
 the end of their due day. A card awaiting verification on a board you own
 is on you only when no runner will verify it: while a verify job for it is
 claimed or running, or for 15 minutes after its submission while one is

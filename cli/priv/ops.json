@@ -1484,6 +1484,11 @@
         "required": false
       },
       {
+        "name": "waiting_unowned",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "vote_budget",
         "type": "any",
         "required": false
@@ -1795,6 +1800,9 @@
         },
         "wait_default_after": {
           "param": "wait_default_after"
+        },
+        "waiting_unowned": {
+          "param": "waiting_unowned"
         }
       }
     }

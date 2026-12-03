@@ -24,7 +24,7 @@ defmodule Slipdock.WorkWaitingTest do
       |> Ecto.Changeset.change(name: "Dana")
       |> Repo.update!()
 
-    board = board_fixture(%{"name" => "Waiting"}, owner: owner)
+    board = board_fixture(%{"name" => "Waiting", "waiting_unowned" => true}, owner: owner)
     [_backlog, todo, doing, _done] = board.columns
     {:ok, _} = Slipdock.Access.grant(board, dana, "write", owner)
     %{owner: owner, dana: dana, board: board, todo: todo, doing: doing}

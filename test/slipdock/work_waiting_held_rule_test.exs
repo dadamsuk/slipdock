@@ -17,7 +17,7 @@ defmodule Slipdock.WorkWaitingHeldRuleTest do
 
   setup do
     owner = user_fixture("owner@example.com")
-    board = board_fixture(%{"name" => "Held"}, owner: owner)
+    board = board_fixture(%{"name" => "Held", "waiting_unowned" => true}, owner: owner)
     [_backlog, todo, doing, _done] = board.columns
     {:ok, runner, _} = Runners.create_runner(board, %{"name" => "box", "pool" => "loop"})
     card = card_fixture(todo, %{"title" => "a"})
