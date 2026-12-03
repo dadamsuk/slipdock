@@ -270,6 +270,10 @@ and MCP) and a link to the page that covers it.
     alert with the count and applies nothing.
   - `slipdock garden <board> --run`,
     `POST /api/boards/:board/garden` or MCP `garden` / `garden_decide`.
+  - A [memory fact](tidying-up.md#memory-facts) is one line an agent proposes
+    for a wiki page, added or superseding a line, decided on the Tidy-up page:
+    `slipdock garden fact`, `POST /api/pages/:id/memory_facts` or MCP
+    `propose_memory_fact`.
 - **Health monitor** — [work stuck in ways only a person would notice is found,
   fixed where a safe fix exists, or flagged](the-health-monitor.md):
   jobs nobody takes, deadlocks, verification and merges that stall, cards,

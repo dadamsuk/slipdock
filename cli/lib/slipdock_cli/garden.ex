@@ -60,6 +60,32 @@ defmodule SlipdockCLI.Garden do
     )
   end
 
+  # A memory fact (#4377): `garden fact <page> <line...> --source W-9
+  # [--supersedes OLD]`, made from propose_memory_fact.
+  def run("garden", ["fact", _page, _word | _] = words, o) do
+    SlipdockCLI.Op.run("garden fact", tl(words), o)
+    |> out(o, fn r ->
+      s = r["suggestion"]
+
+      if r["created"],
+        do:
+          IO.puts(
+            "proposed " <>
+              line(s) <>
+              "\n      a person's to decide, on the board's Tidy-up page: " <>
+              tidy_url(s["board_id"])
+          ),
+        else: IO.puts("already filed: " <> line(s))
+    end)
+  end
+
+  def run("garden", ["fact" | _], _o) do
+    fail(
+      "usage: slipdock garden fact <page> <line...> --source PAGE [--supersedes OLD] " <>
+        "[--explanation WHY] [--board B]"
+    )
+  end
+
   def run("garden", ["settings", ref | rest], o) do
     case settings_args(rest) do
       {:ok, nil} ->
@@ -90,7 +116,8 @@ defmodule SlipdockCLI.Garden do
     do:
       "usage: slipdock garden <board> [--run] [--check K] | garden apply|dismiss|undo <id>... " <>
         "[--keep CARD] [--choice NAME] | garden settings <board> [<check> key=value...] | " <>
-        "garden propose <board> <file.json | ->"
+        "garden propose <board> <file.json | -> | " <>
+        "garden fact <page> <line...> --source PAGE [--supersedes OLD]"
 
   @doc false
   # The Tidy-up page of the board a suggestion is on, where a person decides a
@@ -187,6 +214,9 @@ defmodule SlipdockCLI.Garden do
     for {name, alt} <- s["alternatives"] || %{},
         do: IO.puts("      or --choice #{inspect(name)}: " <> steps(alt, s["pages"]))
 
+    if s["source"],
+      do: IO.puts("      from page " <> to_string(s["source"]["code"] || s["source"]["id"]))
+
     if (s["findings"] || []) != [],
       do: IO.puts("      evidence: findings " <> Enum.map_join(s["findings"], ", ", &"##{&1}"))
 
@@ -263,6 +293,12 @@ defmodule SlipdockCLI.Garden do
 
   defp page_step(%{"op" => "edit_section"} = step, page),
     do: "edit §#{step["section"]} of #{page}"
+
+  defp page_step(%{"op" => "add_line"} = step, page),
+    do: "add to #{page}: #{inspect(step["line"])}"
+
+  defp page_step(%{"op" => "supersede_line"} = step, page),
+    do: "on #{page}, supersede #{inspect(step["old"])} with #{inspect(step["line"])}"
 
   defp page_step(step, _page), do: step_text(step)
 

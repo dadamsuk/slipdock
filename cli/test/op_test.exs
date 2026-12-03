@@ -88,6 +88,19 @@ defmodule SlipdockCLI.OpTest do
              {:get, "/boards/errands/activity", %{"view" => "ledger", "since" => "7"}}
   end
 
+  test "garden fact is propose_memory_fact's request: the page in the path, the line its words" do
+    assert Op.request("garden fact", ~w(W-31 - [fact] Sam runs the printers.),
+             source: "W-9",
+             supersedes: "- [fact] Old."
+           ) ==
+             {:post, "/pages/W-31/memory_facts",
+              %{
+                "line" => "- [fact] Sam runs the printers.",
+                "source" => "W-9",
+                "supersedes" => "- [fact] Old."
+              }}
+  end
+
   test "garden apply|dismiss|undo is garden_decide's request, the decision in the path" do
     assert Op.request("garden", ~w(apply 42), keep: "#12") ==
              {:post, "/garden/suggestions/42/apply", %{"keep" => "#12"}}
@@ -292,6 +305,7 @@ defmodule SlipdockCLI.OpTest do
       {"garden apply", ~w(garden apply 42)},
       {"garden dismiss", ~w(garden dismiss 42)},
       {"garden undo", ~w(garden undo 42)},
+      {"garden fact", ~w(garden fact W-31 a line --source W-9)},
       {"edit", ~w(edit 57 --title Ship)},
       {"done", ~w(done 57)},
       {"undone", ~w(undone 57)},
@@ -362,6 +376,7 @@ defmodule SlipdockCLI.OpTest do
       "ledger" => ["ledger <board>"],
       "garden apply" => ["garden apply <id>"],
       "garden dismiss" => ["garden dismiss|undo <id>"],
+      "garden fact" => ["garden fact <page>"],
       "edit" => ["edit <id>"],
       "done" => ["done <id>"],
       "flag" => ["flag <id>"],

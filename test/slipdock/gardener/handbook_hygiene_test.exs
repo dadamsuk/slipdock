@@ -57,7 +57,8 @@ defmodule Slipdock.Gardener.HandbookHygieneTest do
              "Decisions out of order"
            ]
 
-    assert Enum.take(Gardener.suggestion_keys(), -6) == @keys ++ ["rule_changed", "proposal"]
+    assert Enum.take(Gardener.suggestion_keys(), -7) ==
+             @keys ++ ["rule_changed", "proposal", "memory_fact"]
   end
 
   test "off on a board without a handbook, on with one", %{user: user} do

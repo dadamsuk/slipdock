@@ -1613,6 +1613,30 @@ curl -s -X POST -H "$H" -H 'content-type: application/json' \
        "findings": [31, 34]}'
 ```
 
+**Proposing a memory fact.** One line for a wiki page, from a
+conversation, for a person to apply (#4377): `POST
+/api/pages/:id/memory_facts` (MCP `propose_memory_fact`, `slipdock
+garden fact <page> <line...> --source <page>`) takes `line`, `source`
+(the page it came from, by code) and, to change a line already there,
+`supersedes` (that line as it reads now; `change` is `supersede` then,
+else `add`), and an `explanation`. It needs write access to the page.
+It answers `201` with the suggestion (check `memory_fact`, `person_only:
+true`, `source`, one `add_line` or `supersede_line` step), or `200` and
+`created: false` with the one filed before, even dismissed. It is refused
+(`422`, nothing filed) when the page already has the line, or the line
+it supersedes isn't on it exactly once. Applying an add appends the line;
+a supersede rewrites that line as `<line> (previously: <old>, <date>)`,
+each a page revision; undo reverts it. A person decides it on the
+board's Tidy-up page, as a proposal.
+
+```sh
+curl -s -X POST -H "$H" -H 'content-type: application/json' \
+     B/api/pages/W-40/memory_facts -d '{
+       "line": "- [decision] Runners pull jobs over a websocket. (2026-12-03)",
+       "supersedes": "- [decision] Runners pull jobs. (2026-11-01)",
+       "source": "W-88"}'
+```
+
 **Search.** `GET /api/search` takes `q`, and optionally `board` (id,
 code or name), `kind` (`cards`, `pages` or `all`), `limit` (default 20,
 at most 50) and `archived=true`. A result is either a card or a page:
@@ -4876,6 +4900,9 @@ POST   /api/runner/claim
     POST   /api/boards/:board/garden/proposals
     POST   /api/garden/suggestions/:id/:decision
            garden_decide: takes keep, choice; needs write on the board
+    POST   /api/pages/:id/memory_facts
+           propose_memory_fact: takes board, line (required), change, supersedes, source
+           (required), explanation; needs write on the page
     GET    /api/boards/:board/health
     GET    /api/boards/:board/now
     POST   /api/boards/:board/health

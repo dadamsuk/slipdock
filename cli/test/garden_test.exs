@@ -239,6 +239,66 @@ defmodule SlipdockCLI.GardenTest do
     assert out =~ "already filed: #50"
   end
 
+  @fact %{
+    "id" => 60,
+    "board_id" => 3,
+    "check" => "memory_fact",
+    "label" => "Memory facts",
+    "state" => "open",
+    "explanation" => "On “People”, supersede “- [fact] Old.” with: - [fact] New.",
+    "cards" => [],
+    "pages" => [%{"id" => 5, "title" => "People", "code" => "W-5"}],
+    "source" => %{"id" => 9, "title" => "2026-12-03 capture", "code" => "W-9"},
+    "proposal" => [
+      %{
+        "op" => "supersede_line",
+        "page" => 5,
+        "page_code" => "W-5",
+        "line" => "- [fact] New.",
+        "old" => "- [fact] Old."
+      }
+    ],
+    "alternatives" => %{},
+    "person_only" => true,
+    "needs_keep" => false
+  }
+
+  test "garden fact <page> <line> posts the memory fact and says where it is decided (#4377)" do
+    serve([
+      {201, JSON.encode!(%{"suggestion" => @fact, "created" => true})},
+      {200, JSON.encode!(%{"suggestion" => @fact, "created" => false})}
+    ])
+
+    argv = ["fact", "W-5", "-", "[fact]", "New."]
+    opts = [source: "W-9", supersedes: "- [fact] Old."]
+    out = capture_io(fn -> Garden.run("garden", argv, opts) end)
+
+    assert_received {:request, "POST", "/api/pages/W-5/memory_facts", sent}
+
+    assert JSON.decode!(sent) == %{
+             "line" => "- [fact] New.",
+             "source" => "W-9",
+             "supersedes" => "- [fact] Old."
+           }
+
+    assert out =~ "proposed #60 On “People”"
+    assert out =~ "a person's to decide, on the board's Tidy-up page: "
+    assert out =~ "/boards/3/tidy"
+
+    out = capture_io(fn -> Garden.run("garden", argv, opts) end)
+    assert out =~ "already filed: #60"
+  end
+
+  test "garden <board> lists a memory fact: the line, what it supersedes, its source (#4377)" do
+    serve([{200, JSON.encode!(%{"suggestions" => [@fact], "last_run" => nil})}])
+    out = capture_io(fn -> Garden.run("garden", ["kb"], []) end)
+
+    assert out =~ "Memory facts (1)"
+    assert out =~ ~s|→ on page W-5, supersede "- [fact] Old." with "- [fact] New."|
+    assert out =~ "from page W-9"
+    assert out =~ "a person's to decide"
+  end
+
   test "a step's page is named by its code: the step's page_code, else the pages, else the id (#2592)" do
     pages = [%{"id" => 9, "title" => "UX & UI", "code" => "W-3"}]
 

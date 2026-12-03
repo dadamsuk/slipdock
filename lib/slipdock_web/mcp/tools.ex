@@ -35,6 +35,7 @@ defmodule SlipdockWeb.MCP.Tools do
     Tools.Comment,
     Tools.LeaveHandoff,
     Tools.GardenDecide,
+    Tools.ProposeMemoryFact,
     Tools.UploadFile,
     Tools.DeleteAttachment,
     Tools.CompleteCard,

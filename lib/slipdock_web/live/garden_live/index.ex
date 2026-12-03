@@ -5,7 +5,9 @@ defmodule SlipdockWeb.GardenLive.Index do
   steps applying it would take. Apply, dismiss, or apply or dismiss a whole group; a
   duplicate is shown side by side, to keep one; what was applied can be
   undone. A step that edits a page's section (a proposed handbook edit,
-  #1788) shows the change as a diff against the section as it is now.
+  #1788) shows the change as a diff against the section as it is now; a
+  memory fact (#4377) the line it adds or rewrites, and the page it came
+  from.
 
   Anyone who can read the board can look. Looking the board over again and
   every decision need write access.
@@ -64,7 +66,7 @@ defmodule SlipdockWeb.GardenLive.Index do
       applied: applied,
       last_run: Gardener.last_run(board),
       cards: cards(Enum.flat_map(all, &Suggestion.card_ids/1)),
-      pages: pages(Enum.flat_map(all, &Suggestion.page_ids/1)),
+      pages: pages(Enum.flat_map(all, &(Suggestion.page_ids(&1) ++ source_ids(&1)))),
       diffs: Map.new(open, &{&1.id, section_diffs(Gardener.mergeable(&1.proposal, &1))}),
       shared: Gardener.shared_sections(open)
     )
@@ -75,10 +77,32 @@ defmodule SlipdockWeb.GardenLive.Index do
   # changed since shows what applying it would do now: its own lines merged
   # into the section (#2772), or why it would be refused.
   defp section_diffs(steps) do
-    for %{"op" => "edit_section", "page" => id, "section" => path} = step <- steps do
-      section_diff(Slipdock.Wiki.get_page(id), id, path, step)
+    for %{"op" => op, "page" => id} = step <- steps,
+        op in ~w(edit_section add_line supersede_line) do
+      case op do
+        "edit_section" -> section_diff(Slipdock.Wiki.get_page(id), id, step["section"], step)
+        _ -> line_diff(Slipdock.Wiki.get_page(id), id, step)
+      end
     end
   end
+
+  # A memory fact (#4377): the line it adds or rewrites, against the page as
+  # it is now, or why applying it would be refused.
+  defp line_diff(nil, id, _step),
+    do: %{page: id, section: nil, lines: [], note: "The page has been deleted."}
+
+  defp line_diff(page, id, step) do
+    case Steps.line_edit(page, step) do
+      {:ok, after_body, _line} ->
+        %{page: id, section: nil, lines: diff_lines(page.body || "", after_body), note: nil}
+
+      {:error, reason} ->
+        %{page: id, section: nil, lines: [], note: "Applying it would be refused: " <> reason}
+    end
+  end
+
+  defp source_ids(%Suggestion{subject: %{"source" => id}}) when is_integer(id), do: [id]
+  defp source_ids(_s), do: []
 
   defp section_diff(nil, id, path, _step),
     do: %{page: id, section: path, lines: [], note: "The page has been deleted."}
@@ -285,6 +309,12 @@ defmodule SlipdockWeb.GardenLive.Index do
   defp step_words(%{"op" => "edit_section"} = step, _cards, pages),
     do: "Edit §#{step["section"]} of #{page_name(step["page"], pages)}"
 
+  defp step_words(%{"op" => "add_line"} = step, _cards, pages),
+    do: "Add a line to #{page_name(step["page"], pages)}: “#{step["line"]}”"
+
+  defp step_words(%{"op" => "supersede_line"} = step, _cards, pages),
+    do: "On #{page_name(step["page"], pages)}, supersede “#{step["old"]}” with “#{step["line"]}”"
+
   defp step_words(%{"op" => "comment", "page" => page} = step, _cards, pages)
        when not is_nil(page),
        do: "Comment on #{page_name(page, pages)}: “#{step["body"]}”"
@@ -484,6 +514,17 @@ defmodule SlipdockWeb.GardenLive.Index do
                   >
                     <.icon name="hero-document-text" class="size-3" /> {@pages[id].title}
                   </.link>
+                  <%!-- A memory fact's source: the page it came from (#4377). --%>
+                  <.link
+                    :for={id <- source_ids(s)}
+                    :if={@pages[id]}
+                    id={"suggestion-#{s.id}-source"}
+                    navigate={page_path(@pages[id])}
+                    class="chip chip-line"
+                  >
+                    <.icon name="hero-chat-bubble-left-right" class="size-3" />
+                    From {@pages[id].title}
+                  </.link>
                 </div>
 
                 <%!-- A duplicate: the two side by side, keep one. --%>
@@ -534,7 +575,7 @@ defmodule SlipdockWeb.GardenLive.Index do
                   class="rounded-lg border border-base-300 text-xs"
                 >
                   <p class="border-b border-base-300 px-2 py-1 font-medium text-base-content/70">
-                    {page_name(d.page, @pages)} §{d.section}
+                    {page_name(d.page, @pages)}{if d.section, do: " §#{d.section}"}
                   </p>
                   <.callout :if={d.note} kind={:warning}>{d.note}</.callout>
                   <pre class="overflow-x-auto px-2 py-1 font-mono leading-5"><span

@@ -913,6 +913,7 @@ defmodule SlipdockWeb.Router do
     post "/boards/:board/garden/proposals", GardenController, :propose
     # apply, dismiss or undo: `SlipdockWeb.Ops.GardenDecide` (#3188).
     post "/garden/suggestions/:id/:decision", GardenController, :decide
+    post "/pages/:id/memory_facts", GardenController, :propose_fact
     get "/boards/:board/health", HealthController, :index
     get "/boards/:board/now", NowController, :show
     post "/boards/:board/health", HealthController, :create

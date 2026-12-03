@@ -233,7 +233,7 @@ that connects gets a small set of tools rather than the whole API:
 
 | Reading | Writing |
 |---|---|
-| `whoami`, `get_guide`, `list_boards`, `get_board`, `list_cards`, `get_card`, `search`, `ask`, `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `activity`, `download_file`, `list_automations`, `list_tools`, `garden`, `page_tool`, `job_log` | `create_card`, `update_card`, `move_card`, `comment`, `leave_handoff`, `garden_decide`, `upload_file`, `delete_attachment`, `complete_card`, `verify_card`, `status_update`, `archive_card`, `delete_card`, `create_list`, `create_tag`, `delete_list`, `create_board`, `update_board`, `archive_board`, `delete_board`, `write_page`, `quick_note`, `update_page`, `file_folder`, `share`, `revert_page`, `manage_wiki`, `card_views`, `manage_automation`, `install_tool`, `skill_registry`, `claim_job`, `job_progress`, `finish_job`, `keep_job_log`, `release_now` |
+| `whoami`, `get_guide`, `list_boards`, `get_board`, `list_cards`, `get_card`, `search`, `ask`, `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `activity`, `download_file`, `list_automations`, `list_tools`, `garden`, `page_tool`, `job_log` | `create_card`, `update_card`, `move_card`, `comment`, `leave_handoff`, `garden_decide`, `propose_memory_fact`, `upload_file`, `delete_attachment`, `complete_card`, `verify_card`, `status_update`, `archive_card`, `delete_card`, `create_list`, `create_tag`, `delete_list`, `create_board`, `update_board`, `archive_board`, `delete_board`, `write_page`, `quick_note`, `update_page`, `file_folder`, `share`, `revert_page`, `manage_wiki`, `card_views`, `manage_automation`, `install_tool`, `skill_registry`, `claim_job`, `job_progress`, `finish_job`, `keep_job_log`, `release_now` |
 
 Answers are kept small, since every one is paid for in the model's
 context. A tool answers its JSON once, compact, as the result's one text
@@ -557,6 +557,19 @@ signed in, and nowhere else (#2668): REST, the CLI and
 `garden_decide` are refused with the page's link whatever their token or
 `confirm` says, so an agent never decides one. Point the person at the page.
 See [the manual](manual/tidying-up.md).
+
+A **memory fact** (#4377) is one line proposed for a wiki page, for a person
+to apply there: `propose_memory_fact` (`POST /api/pages/:id/memory_facts`,
+`slipdock garden fact <page> <line> --source <page>`) takes the `line`, the
+target `page`, the `source` page it came from, and for a change to a line
+already there `supersedes` (that line exactly as it reads now). Applying
+an add appends the line; applying a supersede rewrites that line to the new
+one, noting `(previously: <old>, <date>)`; each is a revision of its own,
+and undo reverts it. It is filed as a suggestion of the check
+`memory_fact` on the page's board and, like a proposal, is decided only on
+that board's Tidy-up page. Filing is refused, with nothing filed, when the
+page has the line already or the line it supersedes isn't there (once only);
+filing the same line again, even one dismissed, answers the one filed.
 
 Never take work from a **Triage** list (category `triage`; the guide marks
 it `triage: for a person`). The code sweep (`slipdock tools install-board

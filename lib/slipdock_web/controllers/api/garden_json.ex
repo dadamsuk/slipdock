@@ -24,7 +24,7 @@ defmodule SlipdockWeb.API.GardenJSON do
 
   @doc """
   Suggestions, their subjects named (one query for the cards, one for the
-  pages). Each step on a page keeps its `page` id, which applying it
+  pages, and a memory fact's `source`, #4377). Each step on a page keeps its `page` id, which applying it
   reads, and gains the page's `page_code` (`W-1944`), which a reader
   needs (#2592). An open one that edits a section another open one in the
   list edits too names them in `shares_section_with` (#2772).
@@ -34,7 +34,7 @@ defmodule SlipdockWeb.API.GardenJSON do
 
     page_ids =
       list
-      |> Enum.flat_map(&(Suggestion.page_ids(&1) ++ step_page_ids(&1)))
+      |> Enum.flat_map(&(Suggestion.page_ids(&1) ++ step_page_ids(&1) ++ source_ids(&1)))
       |> Enum.uniq()
 
     cards = Slipdock.Boards.Cards.card_briefs(card_ids)
@@ -62,6 +62,7 @@ defmodule SlipdockWeb.API.GardenJSON do
       pages: s |> Suggestion.page_ids() |> Enum.map(&(pages[&1] || %{id: &1, title: nil})),
       proposal: coded(s.proposal, pages),
       findings: Map.get(s.subject, "findings", []),
+      source: source(s, pages),
       person_only: Gardener.person_only?(s),
       alternatives: Map.new(s.alternatives || %{}, fn {k, steps} -> {k, coded(steps, pages)} end),
       needs_keep: Steps.needs_pick?(s.proposal),
@@ -71,6 +72,15 @@ defmodule SlipdockWeb.API.GardenJSON do
       created_at: s.inserted_at
     }
   end
+
+  # A memory fact's source page (#4377): where the line came from.
+  defp source_ids(%Suggestion{subject: %{"source" => id}}) when is_integer(id), do: [id]
+  defp source_ids(_s), do: []
+
+  defp source(%Suggestion{subject: %{"source" => id}}, pages) when is_integer(id),
+    do: pages[id] || %{id: id, title: nil}
+
+  defp source(_s, _pages), do: nil
 
   # The pages the proposal and its alternatives' steps are on.
   defp step_page_ids(%Suggestion{proposal: steps, alternatives: alts}) do
