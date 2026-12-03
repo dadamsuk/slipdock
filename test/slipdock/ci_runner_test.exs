@@ -137,6 +137,17 @@ defmodule Slipdock.CiRunnerTest do
            )
   end
 
+  test "the merge job sets up no BuildKit builder, so it pulls no image (#4387)" do
+    merge = jobs("release.yml")["merge"]
+
+    refute Enum.any?(merge["steps"], &((&1["uses"] || "") =~ ~r/setup-buildx/)),
+           "imagetools runs on the default docker driver; a BuildKit image pull only adds a registry to fail on"
+
+    # The stitch itself is still buildx's imagetools.
+    assert step(merge, "name", "Stitch the architectures into one tag")["run"] =~
+             "docker buildx imagetools create"
+  end
+
   test "the image is built for amd64 alone, and the manual says so" do
     include = jobs("release.yml")["build"]["strategy"]["matrix"]["include"]
     assert include == [%{"platform" => "linux/amd64"}]
