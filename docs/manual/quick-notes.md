@@ -43,14 +43,20 @@ its first and last 30,000, with a line between them saying how much was cut.
   end) replaces the page's text as a new revision, sets `extraction: pending` again,
   and leaves its title, folder and any other front matter as they were. The same text
   again changes nothing.
+- **Each new or changed page queues its extraction**: one job in your Knowledge Base's
+  `memory` [runner pool](runners.md), kind `memory`, whose prompt is the
+  page's code and nothing else. A capture while that job is still waiting queues nothing
+  more (it will read the page as it is then); once a runner has taken it, the next change
+  queues another. The same text again queues none.
 - **It needs only write on your Knowledge Base**, so a hook's token can be limited to
   that one board (Account → API tokens); a read-only token is refused.
 
 From a shell, `slipdock capture --file <path> --source code --session <id>` (`--project`,
 `--started`, `--ended` optional; `--file -` reads stdin), which is what a Claude Code
 hook runs. `POST /api/conversations {transcript, source, session_id}` and the
-`capture_conversation` MCP tool do the same, and answer with the page's `code`, `title`
-and `status` (`created`, `updated` or `unchanged`).
+`capture_conversation` MCP tool do the same, and answer with the page's `code`, `title`,
+`status` (`created`, `updated` or `unchanged`) and `job`, its extraction job (nil when
+unchanged).
 
 ---
 

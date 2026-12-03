@@ -335,7 +335,7 @@
   },
   {
     "name": "capture_conversation",
-    "summary": "Saves a transcript (Claude Code JSONL or chat text) as one page per session_id in the Knowledge Base's Conversations/YYYY-MM/, trimmed to what was said. The same session_id again is a new revision, extraction: pending again.",
+    "summary": "Saves a transcript (Claude Code JSONL or chat text) as one page per session_id in the Knowledge Base's Conversations/YYYY-MM/, trimmed. The same session_id again: a new revision. A new or changed page queues one memory pool job (prompt: its code).",
     "verb": "POST",
     "path": "/api/conversations",
     "writes": true,

@@ -167,6 +167,8 @@ Slipdock.Wiki.Changes.prune_hourly/1 the scheduler drops change-feed rows older 
 Slipdock.Wiki.Changes.record/4 the change feed's row for a write that has asked
 Slipdock.Wiki.Changes.record_pages/3 the change feed's rows for a write that has asked (an archive takes its children)
 Slipdock.Wiki.Changes.tracking/2 runs a rename that has asked, recording in the change feed what it moved
+Slipdock.Wiki.Conversations.Extraction.queue/2 a capture that has asked (:create_wiki_item) queues its page's extraction job (#4379)
+Slipdock.Wiki.Conversations.Extraction.withdraw_gone/1 a runner's claim, the runner protocol with no person behind it, withdraws extraction jobs whose page is gone (#4379)
 Slipdock.Wiki.Drawings.resolve/3 a read: its only write makes the board owner's vault the first time it is wanted (Vaults.root/1)
 Slipdock.Wiki.Drawings.scene/2 a read: its only write makes the board owner's vault the first time it is wanted (Vaults.root/1)
 Slipdock.Wiki.Drawings.svg/2 a read: its only write makes the board owner's vault the first time it is wanted (Vaults.root/1)

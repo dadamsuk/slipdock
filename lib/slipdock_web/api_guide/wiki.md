@@ -483,7 +483,10 @@ each tool call's name and short arguments stay; tool results, file contents and
 thinking go; over 60,000 characters the first and last 30,000 stay with the cut
 said. The same `session_id` again replaces the text as a new revision and sets
 `extraction: pending` again. The answer is `{capture: {code, title, status, chars,
-cut}}`, `status` `created` (201), `updated` or `unchanged` (200). It needs write on
+cut, job}}`, `status` `created` (201), `updated` or `unchanged` (200). A created
+or updated page queues one job in the Knowledge Base's `memory` runner pool,
+its prompt the page's code (none more while it is still unclaimed): `job` is
+its id, null when unchanged. It needs write on
 the Knowledge Base alone, so a token limited to it can capture.
 
 The AI tools beside a page: `POST /api/pages/:id/ai {"tool"}`, `slipdock page

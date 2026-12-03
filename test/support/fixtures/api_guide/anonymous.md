@@ -1968,6 +1968,15 @@ on it too, sending the job's id as `x-slipdock-job` (the CLI does, from
 `$SLIPDOCK_JOB_ID`). Finishing the job does not close the card, so close it as usual.
 The session shows in the board's runner list as `<token label> (session)`.
 
+**The `memory` pool** (#4379): each new or changed captured conversation
+queues a job on the Knowledge Base, pool and kind `memory`, `card_id`
+null, its `prompt` the capture page's code (`"W-31"`); none more while
+that page's job is still queued, a new one once it was claimed, and one
+whose page was archived or deleted is withdrawn before the next claim.
+Progress, log, cancel and finish work on it as on any job, asked of its
+board; a `note` stays in its log, and `outcome: "waiting"` is refused (no
+card to wait on).
+
 **Who takes a pool's jobs.** The board tree's owner, and a writer of its
 root board the owner granted that pool. Anybody else's claim is a 403
 saying so, and their machine can't add a runner to the pool or move one
@@ -3366,7 +3375,10 @@ each tool call's name and short arguments stay; tool results, file contents and
 thinking go; over 60,000 characters the first and last 30,000 stay with the cut
 said. The same `session_id` again replaces the text as a new revision and sets
 `extraction: pending` again. The answer is `{capture: {code, title, status, chars,
-cut}}`, `status` `created` (201), `updated` or `unchanged` (200). It needs write on
+cut, job}}`, `status` `created` (201), `updated` or `unchanged` (200). A created
+or updated page queues one job in the Knowledge Base's `memory` runner pool,
+its prompt the page's code (none more while it is still unclaimed): `job` is
+its id, null when unchanged. It needs write on
 the Knowledge Base alone, so a token limited to it can capture.
 
 The AI tools beside a page: `POST /api/pages/:id/ai {"tool"}`, `slipdock page

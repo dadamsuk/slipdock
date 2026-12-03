@@ -285,7 +285,9 @@ WIKI  (Markdown pages on a board: how it works, what was decided and why.
                                       Conversations/YYYY-MM/; the server trims it (tool
                                       output, file contents and thinking dropped, 60,000
                                       characters at most); the same --session again is a
-                                      new revision of its page, extraction: pending again
+                                      new revision of its page, extraction: pending again;
+                                      a new or changed page queues one job in the memory
+                                      runner pool (its prompt the page code)
   page new <board> <title...>         write a page
       --body TEXT | --file F | --body -   (- reads the body from stdin)
                     a --- front matter block at its top is kept as the

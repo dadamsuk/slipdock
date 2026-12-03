@@ -417,7 +417,8 @@ defmodule SlipdockWeb.API.JobController do
          {:ok, runner, reporter} <- reporter(job, conn),
          log = if(reporter == :session, do: params["log"] || params["note"]),
          {:ok, answer} <- Runners.heartbeat(runner, job.id, log, step: params["step"]) do
-      if note = blank(params["note"]),
+      # A job with no card (#4379) keeps its note in its log alone.
+      if (note = blank(params["note"])) && match?(%Boards.Card{}, card),
         do: Boards.Comments.add_comment(card, note, by: conn.assigns.current_user)
 
       json(conn, %{status: to_string(answer)})
@@ -446,6 +447,7 @@ defmodule SlipdockWeb.API.JobController do
   """
   def finish(conn, %{"id" => id, "outcome" => "waiting"} = params) do
     with {:ok, job, card} <- fetch_job(conn, id, :write),
+         :ok <- waits_on_card(job, card),
          {:ok, runner} <- session_job(job, conn),
          {:ok, wait} <- wait_param(params["wait"]) do
       open = fn job ->
@@ -487,6 +489,14 @@ defmodule SlipdockWeb.API.JobController do
     end
   end
 
+  # A wait is asked on a card: a job with none finishes as it went.
+  defp waits_on_card(_job, %Boards.Card{}), do: :ok
+
+  defp waits_on_card(job, _board),
+    do:
+      {:error, :unprocessable_entity,
+       "job ##{job.id} has no card to wait on: finish it done or failed"}
+
   defp session(board, pool, conn) do
     case Runners.session_runner(board, pool, conn.assigns.api_token, conn.assigns.current_user) do
       {:ok, runner} -> {:ok, runner}
@@ -527,12 +537,25 @@ defmodule SlipdockWeb.API.JobController do
 
   defp blank(_), do: nil
 
+  # The job, and what it is asked of: its card, or for a job with no card
+  # (a memory pool's extraction, #4379) its board.
   defp fetch_job(conn, id, need) do
     with %{} = job <- Runners.get_job(id) || {:error, :not_found, "job"},
-         %{} = card <- Boards.Cards.get_card(job.card_id) || {:error, :not_found, "job"},
-         :ok <- Authorize.card(conn, card, need) do
-      {:ok, job, card}
+         {:ok, held_by} <- job_holder(conn, job, need) do
+      {:ok, job, held_by}
     end
+  end
+
+  defp job_holder(conn, %{card_id: nil} = job, need) do
+    with %{} = board <- Boards.get_board_record(job.board_id) || {:error, :not_found, "job"},
+         :ok <- Authorize.board(conn, board, need),
+         do: {:ok, board}
+  end
+
+  defp job_holder(conn, job, need) do
+    with %{} = card <- Boards.Cards.get_card(job.card_id) || {:error, :not_found, "job"},
+         :ok <- Authorize.card(conn, card, need),
+         do: {:ok, card}
   end
 
   defp limit(value, default \\ 50)

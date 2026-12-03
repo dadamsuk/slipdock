@@ -17,8 +17,10 @@ defmodule Slipdock.Wiki.Conversations do
   new text as a new revision and `extraction: pending` again, so a session
   is always one page. Its title and folder stay as they were.
 
-  The answer's `status` (`created`, `updated`, or `unchanged` for the same
-  text again) is what a caller that queues work per capture keys on.
+  The answer's `status` is `created`, `updated`, or `unchanged` for the
+  same text again. A created or updated page queues its extraction, one
+  job in the Knowledge Base's `memory` runner pool carrying the page's code
+  (`Slipdock.Wiki.Conversations.Extraction`, #4379): the answer's `job`.
   """
 
   import Ecto.Query, warn: false
@@ -27,7 +29,7 @@ defmodule Slipdock.Wiki.Conversations do
   alias Slipdock.Boards.Board
   alias Slipdock.{Repo, Timezones, Wiki}
   alias Slipdock.Wiki.{Folders, FrontMatter, Page, QuickNote}
-  alias Slipdock.Wiki.Conversations.Transcript
+  alias Slipdock.Wiki.Conversations.{Extraction, Transcript}
 
   @folder "Conversations"
   @sources ~w(code chat)
@@ -49,8 +51,10 @@ defmodule Slipdock.Wiki.Conversations do
   `session_id`, and optionally `project`, `started` and `ended` (ISO 8601;
   a Claude Code file's own first and last times when left out).
 
-  `{:ok, %{page:, status:, cut:}}`, `status` being `:created`, `:updated` or
-  `:unchanged` and `cut` the characters the cap took out; or
+  `{:ok, %{page:, status:, cut:, job:}}`, `status` being `:created`,
+  `:updated` or `:unchanged`, `cut` the characters the cap took out and
+  `job` the extraction job queued for it, or still queued from before (nil
+  when unchanged, or when the queue held it back); or
   `{:error, :unprocessable_entity, message}` for what can't be captured, or
   an error `Slipdock.Wiki.create_page/3` would give.
 
@@ -121,11 +125,21 @@ defmodule Slipdock.Wiki.Conversations do
   defp refuse(message), do: {:error, :unprocessable_entity, message}
 
   defp upsert(user, board, meta, trimmed, opts) do
-    case find(board, meta.session_id) do
-      nil -> create(user, board, meta, trimmed, opts)
-      page -> update(user, page, meta, trimmed, opts)
+    written =
+      case find(board, meta.session_id) do
+        nil -> create(user, board, meta, trimmed, opts)
+        page -> update(user, page, meta, trimmed, opts)
+      end
+
+    with {:ok, capture} <- written do
+      {:ok, Map.put(capture, :job, extraction(board, capture))}
     end
   end
+
+  # A new or changed page queues its extraction (#4379); the same text
+  # again has nothing new to draw out.
+  defp extraction(_board, %{status: :unchanged}), do: nil
+  defp extraction(board, %{page: page}), do: Extraction.queue(board, page)
 
   @doc "The capture page of `session_id` on `board`, or nil."
   def find(%Board{id: board_id}, session_id) do

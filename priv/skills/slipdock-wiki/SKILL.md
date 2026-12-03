@@ -102,6 +102,8 @@ slipdock page new <board> Retry policy --body - --summary "How retries work" \
 # A conversation's transcript (a Claude Code session file, or a chat as text),
 # trimmed by the server into one page per session in Knowledge Base/Conversations/;
 # the same --session again is a new revision of it. MCP: capture_conversation.
+# A new or changed page queues one extraction job in the Knowledge Base's memory
+# runner pool, its prompt the page code (none more while it is still unclaimed).
 slipdock capture --file session.jsonl --source code --session <id> --project <p>
 
 # The whole body at once — last resort, and only with --base-hash.

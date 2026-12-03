@@ -116,6 +116,13 @@ slipdock claim-job <board> --pool <pool>     # or the MCP tool claim_job
   the wrap-up comment, `slipdock finish-job <job> --status done --summary
   "<commit and CI result>"`; a card handed back instead ends its job
   `--status failed`, with the reason as the summary.
+- **A job with no card** (kind `memory`, from the Knowledge Base's `memory`
+  pool: a captured conversation's extraction, its prompt the capture page's
+  code and nothing else). There is no card to claim, comment on or move:
+  run what the invocation names for it on that page, report with
+  `slipdock job-progress <job> --step "…"` (a `--message` stays in the job's
+  log), and end with `slipdock finish-job <job> --status done` (or `failed`,
+  with the reason as the summary). It can't park on a wait.
 - **`nothing queued`.** Go on to the ready list (step 2a, then 3) only if the
   invocation says to fall back ("else the top of To Do"). Otherwise the pass
   is over: report `no job queued for <pool>` and stop.

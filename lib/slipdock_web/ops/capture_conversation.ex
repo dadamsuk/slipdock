@@ -5,6 +5,10 @@ defmodule SlipdockWeb.Ops.CaptureConversation do
   capture`. `Slipdock.Wiki.Conversations` trims the transcript and keeps one
   page per session.
 
+  A new or changed page queues its extraction, one job in the Knowledge
+  Base's `memory` runner pool carrying the page's code (#4379): the
+  answer's `job`.
+
   It asks only for write on the Knowledge Base, so a token limited to that
   one board (what a hook on a machine is given) can capture, and nothing
   else of the account is within its reach.
@@ -23,8 +27,8 @@ defmodule SlipdockWeb.Ops.CaptureConversation do
       title: "Capture a conversation",
       summary:
         "Saves a transcript (Claude Code JSONL or chat text) as one page per session_id in " <>
-          "the Knowledge Base's Conversations/YYYY-MM/, trimmed to what was said. The same " <>
-          "session_id again is a new revision, extraction: pending again.",
+          "the Knowledge Base's Conversations/YYYY-MM/, trimmed. The same session_id again: " <>
+          "a new revision. A new or changed page queues one memory pool job (prompt: its code).",
       verb: :post,
       path: "/api/conversations",
       permission: {:wiki, :write},
@@ -99,13 +103,19 @@ defmodule SlipdockWeb.Ops.CaptureConversation do
   end
 
   @doc "A capture as every surface gives it."
-  def json(%{page: page, status: status, cut: cut}) do
+  def json(%{page: page, status: status, cut: cut} = capture) do
     %{
       code: page.code,
       title: page.title,
       status: status,
       chars: String.length(page.body),
-      cut: cut
+      cut: cut,
+      # Its extraction job in the `memory` pool (#4379): queued now, or
+      # still queued from before; nil when unchanged.
+      job: job_id(capture[:job])
     }
   end
+
+  defp job_id(%{id: id}), do: id
+  defp job_id(_), do: nil
 end

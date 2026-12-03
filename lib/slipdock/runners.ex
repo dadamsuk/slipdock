@@ -497,6 +497,59 @@ defmodule Slipdock.Runners do
     end
   end
 
+  @doc """
+  Queues a job with no card on `board`'s tree (#4379): `pool` and `kind`,
+  with `prompt` as the data its runner is given (a memory job's is its
+  capture page's code). While a job of the same pool, kind and prompt is
+  still queued, nobody has taken it, and it will read the latest of what it
+  names: that one is answered, `{:ok, :already_queued, job}`, and nothing
+  is added. Once it has been claimed, the same again queues a new one.
+
+  `{:ok, job}` or `{:error, message}` (a full queue, the per-minute
+  allowance, a pool or kind that isn't a name). Two calls at once with the
+  same prompt are the caller's to keep apart.
+  """
+  def queue_data(%Board{} = board, pool, kind, prompt) when is_binary(prompt) do
+    root_id = Board.root_id(board)
+
+    with :ok <- valid_name(pool, "pool"),
+         :ok <- valid_name(kind, "kind"),
+         :ok <- valid_prompt(prompt),
+         nil <- queued_data(root_id, pool, kind, prompt),
+         :ok <- queue_allowance(root_id) do
+      job =
+        %Job{
+          board_id: board.id,
+          root_board_id: root_id,
+          card_id: nil,
+          pool: pool,
+          kind: kind,
+          prompt: prompt,
+          status: "queued"
+        }
+        |> Ecto.Changeset.change()
+        |> Repo.insert!()
+
+      wake_pool(root_id, pool)
+      {:ok, changed(job)}
+    else
+      %Job{} = job -> {:ok, :already_queued, job}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp queued_data(root_id, pool, kind, prompt) do
+    Repo.one(
+      from(j in Job,
+        where:
+          j.root_board_id == ^root_id and j.pool == ^pool and j.kind == ^kind and
+            is_nil(j.card_id) and j.prompt == ^prompt and j.status == "queued",
+        order_by: [asc: j.id],
+        limit: 1
+      )
+    )
+  end
+
   defp valid_name(name, what) do
     if Regex.match?(Runner.name_format(), name),
       do: :ok,
@@ -1168,11 +1221,20 @@ defmodule Slipdock.Runners do
     # Otherwise a paused pool or tree hands out nothing (#1116); its jobs
     # wait. Nor does a machine runner paused on the Machines page (#2572).
     cond do
-      probe = Probe.claim(runner) -> claimed_probe(probe)
-      pause_for(runner.board_id, runner.pool) || runner_paused?(runner) -> nil
+      probe = Probe.claim(runner) ->
+        claimed_probe(probe)
+
+      pause_for(runner.board_id, runner.pool) || runner_paused?(runner) ->
+        nil
+
       # Its person may no longer take the pool's jobs (#3492): kept, idle.
-      not PoolGrants.runner_may_take?(runner) -> nil
-      true -> claim_next(runner)
+      not PoolGrants.runner_may_take?(runner) ->
+        nil
+
+      true ->
+        # A memory job whose capture page is gone has nothing to read (#4379).
+        Slipdock.Wiki.Conversations.Extraction.withdraw_gone(runner)
+        claim_next(runner)
     end
   end
 
