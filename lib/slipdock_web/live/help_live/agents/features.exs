@@ -245,7 +245,7 @@
   {"Tidy a board up: see what the gardener found, apply or dismiss",
    [
      {:yes, "GET/POST /api/boards/:board/garden"},
-     {:yes, "garden, garden_decide"},
+     {:yes, "garden, garden_decide, propose_memory_fact"},
      {:yes, "slipdock garden"},
      {:yes, "through the CLI or MCP"},
      {:yes, "through the CLI or MCP"},

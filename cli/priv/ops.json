@@ -562,6 +562,77 @@
     }
   },
   {
+    "name": "propose_memory_fact",
+    "summary": "Files one line for a wiki page as a tidy-up proposal a person applies or dismisses on the board's Tidy-up page: add it, or supersede a line (supersedes, as it reads now; applying notes the old text and date). source: the page it came from.",
+    "verb": "POST",
+    "path": "/api/pages/:id/memory_facts",
+    "writes": true,
+    "params": [
+      {
+        "name": "page",
+        "type": "string",
+        "required": true,
+        "in_path": "id"
+      },
+      {
+        "name": "board",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "line",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "change",
+        "type": {
+          "enum": [
+            "add",
+            "supersede"
+          ]
+        },
+        "required": false
+      },
+      {
+        "name": "supersedes",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "source",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "explanation",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "cli": {
+      "command": "garden fact",
+      "positional": [
+        "page",
+        "line..."
+      ],
+      "flags": {
+        "board": {
+          "param": "board"
+        },
+        "explanation": {
+          "param": "explanation"
+        },
+        "source": {
+          "param": "source"
+        },
+        "supersedes": {
+          "param": "supersedes"
+        }
+      }
+    }
+  },
+  {
     "name": "revert_page",
     "summary": "Puts a page back to a revision from page_history, as a new revision (nothing is lost). Needs base_hash: the page's current content_hash, from read_page or page_history.",
     "verb": "POST",

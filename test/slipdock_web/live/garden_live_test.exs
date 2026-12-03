@@ -253,6 +253,97 @@ defmodule SlipdockWeb.GardenLiveTest do
     end
   end
 
+  describe "a memory fact (#4377)" do
+    @old "- [decision] Runners pull jobs. (2026-11-01)"
+    @new "- [decision] Runners pull jobs over a websocket. (2026-12-03)"
+
+    setup ctx do
+      page =
+        page_fixture(ctx.board, %{"title" => "Decisions", "body" => "# Decisions\n\n#{@old}\n"},
+          user: ctx.owner
+        )
+
+      source = page_fixture(ctx.board, %{"title" => "2026-12-03 capture d4"}, user: ctx.owner)
+      Map.merge(ctx, %{page: page, source: source})
+    end
+
+    defp body(page), do: Repo.get!(Slipdock.Wiki.Page, page.id).body
+
+    test "filed over MCP, it shows with its line and source; Apply supersedes, Undo reverts",
+         ctx do
+      {false, %{"suggestion" => %{"id" => id}}} =
+        call_mcp_tool(ctx.conn, "propose_memory_fact", %{
+          page: ctx.page.code,
+          line: @new,
+          supersedes: @old,
+          source: ctx.source.code
+        })
+
+      {:ok, view, _} = tidy(ctx.conn, ctx)
+      assert has_element?(view, "#garden-memory_fact", "Memory facts")
+      assert has_element?(view, "#suggestion-#{id}", "supersede “#{@old}” with “#{@new}”")
+      assert has_element?(view, "#suggestion-#{id}-source", "From 2026-12-03 capture d4")
+      assert has_element?(view, "#suggestion-#{id}-diff-0 [data-op=del]", "- #{@old}")
+
+      assert has_element?(
+               view,
+               "#suggestion-#{id}-diff-0 [data-op=ins]",
+               "+ #{@new} (previously:"
+             )
+
+      # Only one at a time: a person decides each.
+      refute has_element?(view, "#garden-apply-all-memory_fact")
+
+      view |> element("#suggestion-#{id} button", "Apply") |> render_click()
+      today = Date.to_iso8601(Date.utc_today())
+
+      assert body(ctx.page) ==
+               "# Decisions\n\n#{@new} (previously: [decision] Runners pull jobs. (2026-11-01), #{today})\n"
+
+      assert has_element?(view, "#applied-#{id}")
+
+      view |> element("#applied-#{id} button", "Undo") |> render_click()
+      assert body(ctx.page) == ctx.page.body
+      assert has_element?(view, "#suggestion-#{id}")
+    end
+
+    test "one whose line has gone says why it would be refused, and Apply writes nothing", ctx do
+      {:ok, s, :new} =
+        Gardener.propose_fact(ctx.page, ctx.owner, %{
+          "line" => @new,
+          "supersedes" => @old,
+          "source" => ctx.source.code
+        })
+
+      {:ok, _} =
+        Slipdock.Wiki.update_page(ctx.page, %{"body" => "# Decisions\n"}, user: ctx.owner)
+
+      {:ok, view, _} = tidy(ctx.conn, ctx)
+      assert has_element?(view, "#suggestion-#{s.id}-diff-0", "Applying it would be refused")
+
+      view |> element("#suggestion-#{s.id} button", "Apply") |> render_click()
+      assert render(view) =~ "no longer has the line this supersedes"
+      assert body(ctx.page) == "# Decisions\n"
+      assert Gardener.get_suggestion(s.id).state == "open"
+    end
+
+    test "Dismiss sticks: filing it again doesn't bring it back", ctx do
+      attrs = %{"line" => "- [fact] Dismissed.", "source" => ctx.source.code}
+      {:ok, s, :new} = Gardener.propose_fact(ctx.page, ctx.owner, attrs)
+      {:ok, view, _} = tidy(ctx.conn, ctx)
+
+      view |> element("#suggestion-#{s.id} button", "Dismiss") |> render_click()
+      refute has_element?(view, "#suggestion-#{s.id}")
+
+      assert {:ok, %{state: "dismissed"}, :exists} =
+               Gardener.propose_fact(ctx.page, ctx.owner, attrs)
+
+      {:ok, view, _} = tidy(ctx.conn, ctx)
+      refute has_element?(view, "#suggestion-#{s.id}")
+      assert body(ctx.page) == ctx.page.body
+    end
+  end
+
   test "Dismiss takes it away for good", ctx do
     stray(ctx, "Finished")
     {:ok, _} = Gardener.run(ctx.board)

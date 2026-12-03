@@ -329,6 +329,9 @@ defmodule SlipdockCLI do
     into: :integer,
     source: :string,
     page: :string,
+    # `slipdock garden fact <page> <line> --supersedes OLD --explanation WHY` (#4377).
+    supersedes: :string,
+    explanation: :string,
     dir: :string,
     # `slipdock tools show|install|install-board`: a version other than the latest.
     version: :string,

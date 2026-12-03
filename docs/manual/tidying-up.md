@@ -146,6 +146,35 @@ lists them (`run: true` looks the board over first) and `garden_decide`
 applies, dismisses or undoes one with `confirm: true` — an agent shows you the
 suggestions and applies only what you approve.
 
+### Memory facts
+
+A memory fact is one line an agent proposes for a wiki page: a decision, a
+preference or a fact it heard in a conversation, from the conversation's
+page (its *source*). It is filed with `slipdock garden fact <page> <line>
+--source <page>`, `POST /api/pages/:id/memory_facts` or MCP
+`propose_memory_fact`, by somebody who can write the page, and shows on
+the page's board's Tidy-up page under *Memory facts*, with the line, the
+page it came from and what applying it would change.
+
+- An **add** appends the line to the end of the page.
+- A **supersede** (`--supersedes <the line as it reads now>`) rewrites that
+  line to the new one and notes what it said: `- [decision] New text.
+  (previously: [decision] Old text., 2026-12-03)`. The page keeps one line
+  for the fact, not two that contradict each other.
+
+Applying it saves the page as a revision of its own, by you, through the
+gardener. A supersede whose line has gone (or is on the page twice) is
+refused with why, and nothing is written; it is never applied to another
+line. A dismissal sticks: the same line filed again answers the one you
+dismissed. Undo puts the page back as it was, or, if the page has been
+edited since, takes out (or puts back) only that line. Like a proposed
+handbook edit, a memory fact is yours to decide on the Tidy-up page, and
+the CLI, REST and MCP are refused.
+
+```
+POST /api/pages/:id/memory_facts {line, source, supersedes?, change?, explanation?}
+```
+
 ---
 
 ← [Snoozing cards](snoozing-cards.md) · [Contents](../manual.md) · [Findings](findings.md) →

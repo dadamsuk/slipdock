@@ -27,6 +27,13 @@ defmodule Slipdock.Gardener.Steps do
       there now, and refused only where both changed the same lines, so a
       stale proposal never overwrites what somebody wrote after it (#1788,
       #2772; `section_edit/2`)
+    * `add_line` `%{"page", "line"}` – append one line to the page; and
+      `supersede_line` `%{"page", "line", "old"}` – rewrite the one line
+      that reads as `old` to `line`, noting `(previously: <old>, <date>)`:
+      a memory fact (#4377, `line_edit/3`). Each is a revision of its own;
+      undoing one (`remove_line`, `restore_line`) puts the page back as it
+      was when nothing has changed since, else takes out or puts back only
+      that line, and refuses once the line itself has gone
 
   A card id may be `"pick"`, with the candidates in `"from"`: the person
   chooses which when applying (`:keep` names the one that stays, so `"pick"`
@@ -50,7 +57,8 @@ defmodule Slipdock.Gardener.Steps do
   alias Slipdock.Wiki
   alias Slipdock.Wiki.Page
 
-  @ops ~w(complete move archive link_duplicate flag comment snooze redate rewrite_link file_page edit_section)
+  @ops ~w(complete move archive link_duplicate flag comment snooze redate rewrite_link file_page edit_section
+          add_line supersede_line)
 
   @doc "The ops a proposal may use."
   def ops, do: @ops
@@ -381,6 +389,23 @@ defmodule Slipdock.Gardener.Steps do
     end
   end
 
+  defp apply_step(%{"op" => op, "page" => id} = step, user)
+       when op in ~w(add_line supersede_line) do
+    with {:ok, page} <- page(id),
+         {:ok, body, line} <- line_edit(page, step),
+         {:ok, saved} <- save_body(page, body, user, line_message(op), page.content_hash) do
+      {:ok, [line_inverse(op, page, saved, line, step)]}
+    end
+  end
+
+  defp apply_step(%{"op" => op, "page" => id} = step, user)
+       when op in ~w(remove_line restore_line) do
+    with {:ok, page} <- page(id),
+         {:ok, body} <- line_undo(page, step),
+         {:ok, _} <- save_unless_same(page, body, user),
+         do: {:ok, []}
+  end
+
   defp apply_step(%{"op" => op}, _user), do: {:error, "unknown step “#{op}”"}
   defp apply_step(_step, _user), do: {:error, "a step needs an op"}
 
@@ -499,6 +524,174 @@ defmodule Slipdock.Gardener.Steps do
     end)
   end
 
+  ## Lines (memory facts, #4377) -----------------------------------------------
+
+  @doc """
+  What `page`'s body becomes when the `add_line` or `supersede_line` `step`
+  is applied: `{:ok, body, line}` with the line as written, or `{:error,
+  sentence}` with nothing to write.
+
+  An `add_line` appends its `line` at the end of the page, refused when the
+  page has that line already. A `supersede_line` rewrites the one line that
+  reads as its `old` (surrounding spaces aside) to its `line`, noting
+  `(previously: <old>, <date>)` (`date`, default today), the old line's
+  indent kept and its list marker left out of the note; refused when no
+  line reads so any more, or more than one does, so it is never applied
+  to some other line.
+  """
+  def line_edit(page, step, date \\ Date.utc_today())
+
+  def line_edit(%Page{} = page, %{"op" => op} = step, date) do
+    with :ok <- plain(page) do
+      line_edit(op, page, page.body || "", step, date)
+    end
+  end
+
+  defp line_edit("add_line", page, body, %{"line" => line}, _date) do
+    line = String.trim(line)
+
+    if Enum.any?(lines(body), &(String.trim(&1) == line)),
+      do: {:error, "“#{page.title}” already has that line: “#{line}”"},
+      else: {:ok, append_line(body, line), line}
+  end
+
+  defp line_edit("supersede_line", page, body, %{"line" => new, "old" => old}, date) do
+    with {:ok, i} <- only_line(page, body, old) do
+      lines = lines(body)
+      was = Enum.at(lines, i)
+      [indent] = Regex.run(~r/^\s*/u, was)
+
+      line =
+        indent <>
+          String.trim(new) <>
+          " (previously: #{unmarked(String.trim(was))}, #{Date.to_iso8601(date)})"
+
+      {:ok, lines |> List.replace_at(i, line) |> Enum.join("\n"), line}
+    end
+  end
+
+  defp line_edit(op, _page, _body, _step, _date), do: {:error, "#{op} needs a line"}
+
+  # The index of the one line that reads as `old`, or why it can't be had.
+  defp only_line(page, body, old) do
+    old = String.trim(old)
+
+    case for({l, i} <- Enum.with_index(lines(body)), String.trim(l) == old, do: i) do
+      [i] ->
+        {:ok, i}
+
+      [] ->
+        {:error,
+         "“#{page.title}” no longer has the line this supersedes (“#{old}”): " <>
+           "nothing was written. Read the page again and propose afresh"}
+
+      many ->
+        {:error,
+         "“#{page.title}” has the line this supersedes (“#{old}”) #{length(many)} times: " <>
+           "nothing was written, since it can't tell which"}
+    end
+  end
+
+  @doc "Whether a memory fact may be written on `page`: not archived, not encrypted."
+  def plain(%Page{} = page) do
+    cond do
+      page.archived_at ->
+        {:error, "“#{page.title}” is archived"}
+
+      page.encrypted or Wiki.Meld.encrypted?(page.body) ->
+        {:error, "“#{page.title}” is encrypted"}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp lines(body), do: String.split(body, "\n")
+
+  defp append_line(body, line) do
+    case String.replace(body, ~r/\n+\z/, "") do
+      "" -> line <> "\n"
+      kept -> kept <> "\n" <> line <> "\n"
+    end
+  end
+
+  # A line without its list marker (`- `, `* `, `+ `, `1. `), for the note.
+  defp unmarked(line), do: String.replace(line, ~r/^(?:[-*+]|\d+[.)])\s+/u, "")
+
+  defp line_message("add_line"), do: "memory fact: added a line"
+  defp line_message("supersede_line"), do: "memory fact: superseded a line"
+
+  # Undoing a line write: the body it had back when nothing has changed
+  # since, else only that line taken out (an add) or put back (a supersede).
+  defp line_inverse("add_line", page, saved, line, _step),
+    do: %{
+      "op" => "remove_line",
+      "page" => page.id,
+      "line" => line,
+      "body" => page.body,
+      "expect" => saved.content_hash
+    }
+
+  defp line_inverse("supersede_line", page, saved, line, step),
+    do: %{
+      "op" => "restore_line",
+      "page" => page.id,
+      "line" => line,
+      "old" => old_line(page.body, step["old"]),
+      "body" => page.body,
+      "expect" => saved.content_hash
+    }
+
+  defp old_line(body, old) do
+    old = String.trim(old)
+    Enum.find(lines(body), &(String.trim(&1) == old))
+  end
+
+  defp line_undo(%Page{content_hash: hash}, %{"expect" => hash, "body" => body}),
+    do: {:ok, body}
+
+  defp line_undo(page, %{"op" => "remove_line", "line" => line}) do
+    lines = lines(page.body || "")
+
+    case lines |> Enum.with_index() |> Enum.filter(fn {l, _} -> l == line end) |> List.last() do
+      nil -> {:error, line_gone(page, line)}
+      {_, i} -> {:ok, lines |> List.delete_at(i) |> Enum.join("\n")}
+    end
+  end
+
+  defp line_undo(page, %{"op" => "restore_line", "line" => line, "old" => old}) do
+    lines = lines(page.body || "")
+
+    case Enum.find_index(lines, &(&1 == line)) do
+      nil -> {:error, line_gone(page, line)}
+      i -> {:ok, lines |> List.replace_at(i, old) |> Enum.join("\n")}
+    end
+  end
+
+  defp save_unless_same(%Page{body: body} = page, body, _user), do: {:ok, page}
+
+  defp save_unless_same(page, body, user),
+    do: save_body(page, body, user, "undid a memory fact", page.content_hash)
+
+  defp line_gone(page, line),
+    do: "“#{page.title}”: the line it wrote (“#{line}”) has been changed or removed since"
+
+  defp save_body(page, body, user, message, base_hash) do
+    opts = [
+      user: user,
+      via: "gardener",
+      message: message,
+      base_hash: base_hash,
+      new_revision: true
+    ]
+
+    case Wiki.update_page(page, %{"body" => body}, opts) do
+      {:ok, saved} -> {:ok, saved}
+      {:error, reason} -> {:error, describe_error(reason)}
+      {:error, :conflict, _} -> {:error, "the page changed while it was being saved"}
+    end
+  end
+
   defp save_body(page, body, user) do
     case Wiki.update_page(page, %{"body" => body}, user: user, via: "gardener") do
       {:ok, saved} -> {:ok, saved}
@@ -588,6 +781,10 @@ defmodule Slipdock.Gardener.Steps do
         do: :ok,
         else: {:error, "“#{page.title}” has been filed elsewhere since"}
     end
+  end
+
+  defp expect(%{"op" => op, "page" => id} = step) when op in ~w(remove_line restore_line) do
+    with {:ok, page} <- page(id), {:ok, _body} <- line_undo(page, step), do: :ok
   end
 
   # Removing a link or a comment that has already gone is nothing to refuse.

@@ -11,6 +11,10 @@ defmodule SlipdockWeb.API.GardenController do
     * `POST /api/boards/:board/garden/proposals {explanation, steps,
       findings?, cards?}` – file a proposal (#1788, `Gardener.propose/4`):
       201 with it, or 200 with the one already filed. Write access.
+    * `POST /api/pages/:id/memory_facts {line, change?, supersedes?, source,
+      explanation?}` – file a memory fact (#4377,
+      `SlipdockWeb.Ops.ProposeMemoryFact`): 201, or 200 with the one filed
+      before. Write access to the page.
     * `POST /api/garden/suggestions/:id/apply {keep?, choice?}`,
       `…/dismiss` and `…/undo` – decide one (`SlipdockWeb.Ops.GardenDecide`,
       #3188). Write access; a proposal, or a suggestion that edits a
@@ -71,6 +75,10 @@ defmodule SlipdockWeb.API.GardenController do
       end
     end
   end
+
+  @doc "Files a memory fact: made from `SlipdockWeb.Ops.ProposeMemoryFact` (#4377)."
+  def propose_fact(conn, params),
+    do: SlipdockWeb.Ops.REST.run(conn, SlipdockWeb.Ops.ProposeMemoryFact, params)
 
   @doc "Decides one suggestion: made from `SlipdockWeb.Ops.GardenDecide` (#3188)."
   def decide(conn, params),

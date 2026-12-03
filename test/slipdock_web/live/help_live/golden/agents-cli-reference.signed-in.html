@@ -230,7 +230,7 @@ Tools</a>
 Write</a>
 <span class="text-xs text-base-content/50">
 
-          140
+          141
         </span>
 </li>
 <li>
@@ -3990,6 +3990,32 @@ propose</span>
 </dt>
 <dd class="mt-1 break-words text-sm text-base-content/70">
 file a proposal for a person to apply on the Tidy-up page, such as a handbook rule added or reworded: {&quot;explanation&quot;: &quot;…&quot;, &quot;steps&quot;: [{&quot;op&quot;: &quot;edit_section&quot;, &quot;page&quot;: &quot;W-12&quot;, &quot;section&quot;: &quot;Page/Rules&quot;, &quot;body&quot;: &quot;…&quot;}]} Proposals on one section apply one after the other, each as its own lines; the listing says which share one</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+garden</span>
+<span class="inline-block max-w-full">
+fact</span>
+<span class="inline-block max-w-full">
+&lt;page&gt;</span>
+<span class="inline-block max-w-full">
+&lt;line...&gt;</span>
+<span class="inline-block max-w-full">
+--source</span>
+<span class="inline-block max-w-full">
+PAGE</span>
+<span class="inline-block max-w-full">
+[--supersedes OLD]</span>
+<span class="inline-block max-w-full">
+[--explanation WHY]</span>
+<span class="inline-block max-w-full">
+[--board B]</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+propose a memory fact: one line for the page, added at its end, or with --supersedes the line (as it reads now) it replaces, noting &quot;(previously: &lt;old&gt;, &lt;date&gt;)&quot;. A person applies, dismisses or undoes it on the board&#39;s Tidy-up page; a dismissed one filed again stays dismissed</dd>
 </div>
 <div class="min-w-0 py-3" data-role="cli-command">
 <dt>

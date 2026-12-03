@@ -22,6 +22,7 @@ defmodule SlipdockWeb.Ops do
     Ops.InstallTool,
     Ops.Activity,
     Ops.GardenDecide,
+    Ops.ProposeMemoryFact,
     Ops.RevertPage,
     Ops.PageHistory,
     Ops.EditCard,

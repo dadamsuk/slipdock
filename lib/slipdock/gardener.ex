@@ -73,11 +73,20 @@ defmodule Slipdock.Gardener do
   @doc "The steps a proposal may take."
   def proposal_ops, do: @proposal_ops
 
-  @doc "Every key a suggestion can carry: the checks', then `\"proposal\"`."
-  def suggestion_keys, do: check_keys() ++ [@proposal]
+  @memory_fact "memory_fact"
+
+  @doc "The check key memory facts are filed under (#4377, `propose_fact/4`)."
+  def memory_fact_check, do: @memory_fact
+
+  @doc """
+  Every key a suggestion can carry: the checks', then `\"proposal\"` and
+  `\"memory_fact\"`, which are filed rather than found by a run.
+  """
+  def suggestion_keys, do: check_keys() ++ [@proposal, @memory_fact]
 
   @doc "A suggestion key's human name."
   def label(@proposal), do: "Proposed edits"
+  def label(@memory_fact), do: "Memory facts"
 
   def label(key) do
     case check(key) do
@@ -419,10 +428,11 @@ defmodule Slipdock.Gardener do
   defp section_key(path), do: path |> String.trim() |> String.downcase()
 
   @doc """
-  Whether only a person may decide `suggestion`: a proposal, or one with a
-  step that edits a page's section (the handbook's rules among them).
+  Whether only a person may decide `suggestion`: a proposal, a memory fact
+  (#4377: the review gate before a line reaches somebody's memory), or one
+  with a step that edits a page's section (the handbook's rules among them).
   """
-  def person_only?(%Suggestion{check: @proposal}), do: true
+  def person_only?(%Suggestion{check: check}) when check in [@proposal, @memory_fact], do: true
 
   def person_only?(%Suggestion{proposal: steps, alternatives: alts}) do
     Enum.any?([steps | Map.values(alts || %{})], fn steps ->
@@ -443,10 +453,13 @@ defmodule Slipdock.Gardener do
     if person_only?(suggestion) and not in_person?(actor),
       do:
         {:error,
-         "only a person can #{what} a proposed handbook edit, signed in on the board's " <>
+         "only a person can #{what} #{kind(suggestion)}, signed in on the board's " <>
            "Tidy-up page: #{tidy_url(suggestion)} (no API token can)"},
       else: :ok
   end
+
+  defp kind(%Suggestion{check: @memory_fact}), do: "a proposed memory fact"
+  defp kind(%Suggestion{}), do: "a proposed handbook edit"
 
   # The policy, after the function's own refusals (`a_persons/3` gives the
   # Tidy-up page's link): write on the board, and for a person-only
@@ -530,7 +543,7 @@ defmodule Slipdock.Gardener do
   end
 
   defp insert_proposal(board, subject, fp, steps, explanation) do
-    %Suggestion{
+    insert_filed(%Suggestion{
       board_id: board.id,
       check: @proposal,
       subject: subject,
@@ -539,7 +552,11 @@ defmodule Slipdock.Gardener do
       alternatives: %{},
       explanation: explanation,
       state: "open"
-    }
+    })
+  end
+
+  defp insert_filed(%Suggestion{} = suggestion) do
+    suggestion
     |> Repo.insert()
     |> tap_ok(&broadcast/1)
     |> case do
@@ -669,6 +686,89 @@ defmodule Slipdock.Gardener do
       "base" => hash,
       "base_text" => String.trim_trailing(text)
     }
+
+  ## Memory facts (#4377) ------------------------------------------------------------
+
+  @doc """
+  Files a memory fact for `page` (a `Slipdock.Wiki.Page`, the target) as
+  `user`, who needs write access to its board and to it: a suggestion of the
+  check `"memory_fact"` on the page's own board, one `add_line` or
+  `supersede_line` step (`Slipdock.Gardener.MemoryFact`), shown on that
+  board's Tidy-up page, where only a person decides it (`person_only?/1`).
+  `attrs` (string keys):
+
+    * `"line"` – the line, required
+    * `"change"` – `"add"` or `"supersede"` (default: `supersede` with
+      `"supersedes"`, else `add`)
+    * `"supersedes"` – the line it replaces, as it reads on the page now
+    * `"source"` – the page it came from (an id or a code), required: one
+      `user` can read
+    * `"explanation"` – why; said for it when not given
+
+  Refused, with nothing filed, when applying would be refused now: a line
+  the page has already, a supersede whose line isn't there (or is there
+  more than once), an archived or encrypted page.
+
+  `{:ok, suggestion, :new}`; `{:ok, suggestion, :exists}` when the same line,
+  page and change was filed before, open, applied or dismissed (a dismissal
+  sticks, whatever the source this time); or `{:error, :forbidden}` /
+  `{:error, sentence}`.
+  """
+  def propose_fact(%Slipdock.Wiki.Page{} = page, user, attrs, opts \\ []) do
+    attrs = Map.new(attrs || %{}, fn {k, v} -> {to_string(k), v} end)
+    board = Repo.get!(Board, page.board_id)
+
+    with :ok <- can_write(user, %Suggestion{board_id: board.id}),
+         :ok <- Policy.authorize(:propose_edit, board, actor: opts[:actor]),
+         {:ok, step} <- Slipdock.Gardener.MemoryFact.step(page, attrs),
+         :ok <- Steps.authorize([step], user),
+         {:ok, source} <- fact_source(attrs["source"], user) do
+      fp = fingerprint(@memory_fact, %{subject: %{"pages" => [page.id]}, state: [step]})
+
+      case filed(board.id, fp) do
+        %Suggestion{} = existing ->
+          {:ok, existing, :exists}
+
+        nil ->
+          %Suggestion{
+            board_id: board.id,
+            check: @memory_fact,
+            subject: %{"cards" => [], "pages" => [page.id], "source" => source.id},
+            fingerprint: fp,
+            proposal: [step],
+            alternatives: %{},
+            explanation: fact_explanation(attrs["explanation"], step, page),
+            state: "open"
+          }
+          |> insert_filed()
+      end
+    end
+  end
+
+  defp fact_source(ref, user) when is_binary(ref) or is_integer(ref) do
+    with {:ok, page} <- Slipdock.Wiki.find_page(ref, as: user),
+         true <- Access.can_read?(Access.page_permission(user, page)) do
+      {:ok, page}
+    else
+      _ -> {:error, "source: no page #{inspect(ref)} you can read"}
+    end
+  end
+
+  defp fact_source(_ref, _user),
+    do: {:error, "source is required: the page the fact came from (W-12)"}
+
+  defp fact_explanation(text, step, page) when is_binary(text) do
+    case String.trim(text) do
+      "" -> fact_explanation(nil, step, page)
+      text -> text
+    end
+  end
+
+  defp fact_explanation(_none, %{"op" => "add_line", "line" => line}, page),
+    do: "Add to “#{page.title}”: #{line}"
+
+  defp fact_explanation(_none, %{"op" => "supersede_line"} = step, page),
+    do: "On “#{page.title}”, supersede “#{step["old"]}” with: #{step["line"]}"
 
   defp open(%Suggestion{state: "open"}), do: :ok
   defp open(%Suggestion{state: state}), do: {:error, "that suggestion is #{state}, not open"}
