@@ -375,4 +375,47 @@ defmodule SlipdockWeb.API.SearchTest do
       assert body["model"] == "openai/text-embedding-3-small"
     end
   end
+
+  describe "GET /api/search with folder (#4378)" do
+    setup %{user: user} do
+      Slipdock.SearchFolderFixtures.build(user)
+    end
+
+    defp folder_search(conn, folder) do
+      conn
+      |> get(~p"/api/search", %{"q" => Slipdock.SearchFolderFixtures.words(), "folder" => folder})
+      |> json_response(200)
+    end
+
+    defp page_ids(body), do: body["results"] |> Enum.map(& &1["page"]["id"]) |> Enum.sort()
+
+    test "returns only the pages in that folder and its subfolders", ctx do
+      body = folder_search(ctx.conn, "memory/")
+
+      assert Enum.all?(body["results"], &(&1["kind"] == "page" and is_nil(&1["card"])))
+      assert page_ids(body) == Enum.sort([ctx.pages.top.id, ctx.pages.deep.id])
+      refute ctx.pages.old.id in page_ids(body)
+      refute ctx.pages.secret.id in page_ids(body)
+    end
+
+    test "without one, the card and the other pages come back too", ctx do
+      body =
+        ctx.conn
+        |> get(~p"/api/search", %{"q" => Slipdock.SearchFolderFixtures.words()})
+        |> json_response(200)
+
+      assert Enum.any?(body["results"], &(&1["kind"] == "card"))
+      assert Enum.any?(body["results"], &(&1["page"]["id"] == ctx.pages.old.id))
+    end
+
+    test "an unknown folder returns no results, not an error", ctx do
+      assert %{"count" => 0, "results" => []} = folder_search(ctx.conn, "nowhere/")
+    end
+
+    test "a folder that isn't a path is refused", ctx do
+      ctx.conn
+      |> get(~p"/api/search", %{"q" => "ferry", "folder" => ["memory"]})
+      |> json_response(400)
+    end
+  end
 end

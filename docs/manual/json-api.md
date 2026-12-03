@@ -33,7 +33,7 @@ deleting a board needs its owner. Boards and columns can be referenced by id
 or name, and a board by its code as well — `/api/boards/qvm-v1-rem`.
 
 ```
-GET    /api/search   ?q= &board= &limit= &archived= &kind=card|page|all
+GET    /api/search   ?q= &board= &limit= &archived= &kind=card|page|all &folder=memory/
                                                         search every board you can read, by meaning
 GET    /api/search/status                               what is indexed, and whether anything is queued
 GET    /api/saved-queries   ?mode=search|ask            your own saved queries (yours alone)

@@ -120,4 +120,51 @@ defmodule SlipdockWeb.MCP.SearchToolTest do
     result = search(ctx.conn, %{q: "invoice", board: "theirs5"})
     assert result["isError"] == true
   end
+
+  describe "folder (#4378)" do
+    setup %{user: user} do
+      Slipdock.SearchFolderFixtures.build(user)
+    end
+
+    defp codes(result),
+      do: result |> mcp_data() |> Map.fetch!("results") |> Enum.map(& &1["code"])
+
+    defp folder_search(conn, args),
+      do: search(conn, Map.merge(%{q: Slipdock.SearchFolderFixtures.words()}, args))
+
+    test "is the pages in that folder and its subfolders, and no cards or files", ctx do
+      result = folder_search(ctx.conn, %{folder: "memory/"})
+
+      assert result["isError"] == false
+      assert Enum.all?(mcp_data(result)["results"], &(&1["kind"] == "page"))
+      assert Enum.sort(codes(result)) == Enum.sort([ctx.pages.top.code, ctx.pages.deep.code])
+      refute ctx.pages.secret.code in codes(result)
+    end
+
+    test "names its folder with or without the slashes", ctx do
+      assert Enum.sort(codes(folder_search(ctx.conn, %{folder: "memory"}))) ==
+               Enum.sort([ctx.pages.top.code, ctx.pages.deep.code])
+
+      assert codes(folder_search(ctx.conn, %{folder: "memory/Knowledge/"})) == [
+               ctx.pages.deep.code
+             ]
+    end
+
+    test "an unknown folder finds nothing, and is not an error", ctx do
+      result = folder_search(ctx.conn, %{folder: "nowhere/"})
+      assert result["isError"] == false
+      assert mcp_data(result)["results"] == []
+    end
+
+    test "a token scoped to another board finds none of its pages", ctx do
+      {token, _} = Accounts.create_api_token(ctx.user, "scoped", scope_boards: [ctx.other.id])
+      conn = put_req_header(ctx.conn, "authorization", "Bearer " <> token)
+
+      assert codes(folder_search(conn, %{folder: "memory/"})) == []
+    end
+
+    test "folder must be a string", ctx do
+      assert folder_search(ctx.conn, %{folder: ["memory"]})["isError"] == true
+    end
+  end
 end

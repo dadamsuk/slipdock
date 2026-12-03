@@ -603,8 +603,9 @@ curl -s -X POST -H "$H" -H 'content-type: application/json' \
 ```
 
 **Search.** `GET /api/search` takes `q`, and optionally `board` (id,
-code or name), `kind` (`cards`, `pages` or `all`), `limit` (default 20,
-at most 50) and `archived=true`. A result is either a card or a page:
+code or name), `kind` (`cards`, `pages` or `all`), `folder` (a wiki
+path such as `memory/`: only the pages in it and its subfolders), `limit`
+(default 20, at most 50) and `archived=true`. A result is either a card or a page:
 `kind` says which, `subject` has the title and URL whichever it is, and
 the other of `card`/`page` is `null`. Read the title from `subject`.
 
