@@ -225,6 +225,25 @@ defmodule SlipdockWeb.CaptureRemovedTest do
 
   test "the slipdock-capture skill is gone" do
     refute File.exists?(Path.join(@root, "priv/skills/slipdock-capture"))
-    refute Slipdock.DocsText.read!(Path.join(@root, "priv/skills/slipdock/SKILL.md")) =~ "capture"
+    skill = Slipdock.DocsText.read!(Path.join(@root, "priv/skills/slipdock/SKILL.md"))
+
+    # The meeting and chat capture feature's words and commands are gone;
+    # `slipdock capture --file` and `capture_conversation` (#4376), a
+    # conversation's transcript kept as a page, are a new thing and stay.
+    old =
+      ~r/meeting capture|chat capture|capture[_-](chat|meeting)|slipdock-capture|capture (new|ls|show|resolve|commit|schema)\b|get_capture|commit_capture/i
+
+    refute skill =~ old
+    assert skill =~ "slipdock capture --file"
+    assert skill =~ "capture_conversation"
+
+    # The narrowed check still catches the old feature's commands and words.
+    for said <- [
+          "slipdock capture new <board>",
+          "capture ls pricing",
+          "capture_chat",
+          "Meeting capture"
+        ],
+        do: assert(said =~ old)
   end
 end
