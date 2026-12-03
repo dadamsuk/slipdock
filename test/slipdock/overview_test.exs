@@ -75,7 +75,9 @@ defmodule Slipdock.OverviewTest do
                person(overview, bob)
     end
 
-    test "a sub-board's lists and cards are its root owner's", %{alice: alice} do
+    test "a sub-board's cards are its root owner's; its lists are not counted", %{
+      alice: alice
+    } do
       board = board_fixture(%{}, owner: alice)
       [column | _] = board.columns
       epic = card_fixture(column)
@@ -86,10 +88,26 @@ defmodule Slipdock.OverviewTest do
 
       a = person(Overview.overview(), alice)
 
-      # One board: a sub-board is not a board against the limit.
+      # One board: a sub-board is not a board against the limit, and its lists
+      # are not lists on a board, as Boards counts them.
+      assert sub.columns != []
       assert a.boards == 1
-      assert a.lists == length(board.columns) + length(sub.columns)
+      assert a.lists == length(board.columns)
       assert a.cards == 2
+    end
+
+    test "lists on an archived board are not counted, as the board is not", %{alice: alice} do
+      board = board_fixture(%{}, owner: alice)
+      kept = board_fixture(%{}, owner: alice)
+
+      board
+      |> Ecto.Changeset.change(archived_at: DateTime.utc_now(:second))
+      |> Slipdock.Repo.update!()
+
+      a = person(Overview.overview(), alice)
+
+      assert a.boards == 1
+      assert a.lists == length(kept.columns)
     end
 
     test "archived cards are not counted, as the quota does not count them", %{alice: alice} do
