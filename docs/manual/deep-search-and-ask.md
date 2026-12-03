@@ -37,7 +37,10 @@ part, shaded. A page section's link goes to its heading. The links are
 `…/cards/<id>?at=comment-7`, `?at=status-update-7` and
 `?at=transcript-5-part-2`, so they can be shared; the API gives each match
 its `url`, and `slipdock search --full` prints it. Filter to one board or
-include archived cards. A card's id (`#123`) or link as the query finds that
+include archived cards. The API, MCP's `search` and `slipdock search
+--folder` also take a wiki folder, `memory/`: only the pages in it and its
+subfolders come back, no cards or files, and a folder nobody has finds
+nothing. A card's id (`#123`) or link as the query finds that
 card first, archived or not and with no AI needed; a link is nothing but the
 card, while a bare id goes on to search for the number as well.
 

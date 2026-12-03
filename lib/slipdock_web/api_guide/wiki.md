@@ -621,6 +621,7 @@ the card that argued about it, in one list.
 curl -s -H "$H" "B/api/search?q=how+do+retries+work"              # both
 curl -s -H "$H" "B/api/search?q=how+do+retries+work&kind=pages"   # documents only
 curl -s -H "$H" "B/api/search?q=...&kind=cards"                   # the work only
+curl -s -H "$H" "B/api/search?q=...&folder=memory/"               # pages in memory/ and beneath it
 ```
 
 Each result carries `kind` (`"card"` or `"page"`), a `subject` with its

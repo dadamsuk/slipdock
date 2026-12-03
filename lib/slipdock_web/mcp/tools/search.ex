@@ -16,8 +16,8 @@ defmodule SlipdockWeb.MCP.Tools.Search do
   def description,
     do:
       "Search cards, comments and wiki pages by meaning, across every board you can read " <>
-        "or one board. Use it before writing anything new, to find what already exists. " <>
-        "A card's id (#123) or link as q finds that card, archived or not."
+        "or one board; folder (memory/) keeps it to pages in that folder and below. " <>
+        "Search before writing. A card's id (#123) or link as q finds that card, archived or not."
 
   @impl true
   def input_schema do
@@ -27,6 +27,12 @@ defmodule SlipdockWeb.MCP.Tools.Search do
         q: %{type: "string", description: "What to look for, in words."},
         board: %{type: "string", description: "Only this board (id, code or name)."},
         kind: %{type: "string", enum: ["all", "card", "page", "file"]},
+        folder: %{
+          type: "string",
+          description:
+            "Only pages in this wiki folder and its subfolders, by path from the wiki's " <>
+              "root (memory/, Design/Decisions). Leaves out cards and files."
+        },
         archived: %{type: "boolean", description: "Include archived cards. Default false."},
         limit: %{type: "integer", description: "Default 10, max #{@max}."}
       },
@@ -44,12 +50,14 @@ defmodule SlipdockWeb.MCP.Tools.Search do
          {:ok, limit} <- Args.limit(args, "limit", 10, @max),
          {:ok, kind} <- kind(args),
          {:ok, board_id} <- board_id(args, context),
+         {:ok, folder} <- Args.optional(args, "folder"),
          {:ok, results} <-
            Slipdock.Search.search(user, q,
              limit: limit,
              archived: args["archived"] == true,
              board_id: board_id,
              kind: kind,
+             folder: folder,
              token: token
            ) do
       results = Enum.map(results, &result(&1, context.base_url))

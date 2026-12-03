@@ -49,6 +49,7 @@ slipdock page ls <board> --q retry         # substring of title or body
 slipdock page ls <board> --all             # archived pages too (--archived for those alone)
 slipdock page ls <board> --recent          # most recently edited first, the newest 100
 slipdock search <words...> --kind pages    # by meaning, across every board you can see
+slipdock search <words...> --folder memory/   # only pages in that folder and its subfolders
 slipdock page wanted <board>               # linked to, but nobody has written them yet
 ```
 

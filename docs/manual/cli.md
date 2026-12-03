@@ -120,6 +120,7 @@ slipdock blocks 7 12              # same link from the other side
 slipdock search what did we decide about refunds       # by meaning, every board, comments included
 slipdock search flaky tests --board qvm-v1-rem --limit 5 --full
 slipdock search how do retries work --kind pages       # the wiki only; --kind cards for the work
+slipdock search retries --folder memory/               # only pages in memory/ and its subfolders
 slipdock ask which boards have unfinished critical work    # it searches, then answers
 slipdock search-status                                     # is the index built, is anything queued
 slipdock saved                                             # the searches and questions you have saved

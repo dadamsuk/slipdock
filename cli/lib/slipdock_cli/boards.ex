@@ -126,6 +126,7 @@ defmodule SlipdockCLI.Boards do
       q: Enum.join(words, " "),
       board: o[:board],
       kind: o[:kind],
+      folder: o[:folder],
       limit: o[:limit],
       archived: if(o[:archived], do: "true")
     )

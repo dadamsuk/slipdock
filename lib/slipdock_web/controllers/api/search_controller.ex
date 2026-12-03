@@ -27,17 +27,8 @@ defmodule SlipdockWeb.API.SearchController do
     user = conn.assigns.current_user
 
     with {:ok, query} <- required(params["q"] || params["query"], "q"),
-         {:ok, limit} <- limit(params["limit"]),
-         {:ok, board_id} <- board_id(user, params["board"], conn.assigns[:api_token]),
-         {:ok, kind} <- kind(params["kind"]),
-         {:ok, results} <-
-           Search.search(user, query,
-             limit: limit,
-             archived: truthy(params["archived"]),
-             board_id: board_id,
-             kind: kind,
-             token: conn.assigns[:api_token]
-           ) do
+         {:ok, opts} <- search_opts(user, params, conn.assigns[:api_token]),
+         {:ok, results} <- Search.search(user, query, opts) do
       json(conn, %{
         query: query,
         count: length(results),
@@ -46,6 +37,23 @@ defmodule SlipdockWeb.API.SearchController do
     else
       {:error, message} when is_binary(message) -> {:error, :bad_request, message}
       other -> other
+    end
+  end
+
+  defp search_opts(user, params, token) do
+    with {:ok, limit} <- limit(params["limit"]),
+         {:ok, board_id} <- board_id(user, params["board"], token),
+         {:ok, kind} <- kind(params["kind"]),
+         {:ok, folder} <- folder(params["folder"]) do
+      {:ok,
+       [
+         limit: limit,
+         archived: truthy(params["archived"]),
+         board_id: board_id,
+         kind: kind,
+         folder: folder,
+         token: token
+       ]}
     end
   end
 
@@ -229,6 +237,11 @@ defmodule SlipdockWeb.API.SearchController do
   defp kind("file"), do: {:ok, :file}
   defp kind("files"), do: {:ok, :file}
   defp kind(other), do: {:error, "kind must be card, page, file or all (got #{inspect(other)})"}
+
+  # A wiki path, `memory/`: only the pages in that folder and beneath it.
+  defp folder(nil), do: {:ok, nil}
+  defp folder(path) when is_binary(path), do: {:ok, path}
+  defp folder(_), do: {:error, "folder must be a wiki path, such as memory/"}
 
   # The assistant reads cards and wiki pages, so a source is either.
   defp source(%{page: page, why: why}) do

@@ -51,7 +51,7 @@ defmodule Slipdock.Search do
   alias Slipdock.Boards.{Board, Card}
   alias Slipdock.Repo
   alias Slipdock.Search.{Chunk, Embedding, Indexer, Vector}
-  alias Slipdock.Wiki.{Page, WikiFile}
+  alias Slipdock.Wiki.{Folder, FolderPlacement, Page, Placement, WikiFile}
   alias Slipdock.AI.Embeddings
 
   # How many chunks a search scores before rolling up, and how many cards it
@@ -117,6 +117,12 @@ defmodule Slipdock.Search do
     * `:archived` — include archived cards (default `false`)
     * `:board_id` — restrict to one board and its sub-boards
     * `:kind` — `:card`, `:page`, `:file` or `:all` (the default)
+    * `:folder` — a wiki path such as `"memory/"` or `"Design/Decisions"`:
+      only pages filed in that folder or any folder beneath it, on any board
+      searched, come back, and cards and files don't. Each segment names a
+      folder by its name (any case) or slug, from the wiki's root; a leading
+      or trailing `/` changes nothing. A path no board has finds nothing
+      rather than failing.
     * `:min_score` — override the relevance floor
     * `:token` — the API token asking, whose board scope narrows the user's
       reach further (see `Slipdock.Access.narrow/3`); nil for a person
@@ -132,7 +138,7 @@ defmodule Slipdock.Search do
   def search(%User{} = user, query, opts) do
     query = String.trim(to_string(query))
 
-    named = named_card(user, query, opts)
+    named = if folder_segments(opts[:folder]), do: nil, else: named_card(user, query, opts)
 
     cond do
       query == "" ->
@@ -278,7 +284,13 @@ defmodule Slipdock.Search do
     |> filter_archived(opts[:archived])
     |> filter_board(opts[:board_id])
     |> filter_kind(opts[:kind])
+    |> filter_folder(folder_segments(opts[:folder]), board_ids ++ shared_page_boards(page_ids))
   end
+
+  defp shared_page_boards([]), do: []
+
+  defp shared_page_boards(page_ids),
+    do: Repo.all(from(p in Page, where: p.id in ^page_ids, distinct: true, select: p.board_id))
 
   # The user's reach is the outer bound; a token confined to some boards only
   # ever narrows it. Checked once per board rather than per chunk, and the
@@ -324,6 +336,76 @@ defmodule Slipdock.Search do
     do: from([e, _c, _p] in query, where: not is_nil(e.file_id))
 
   defp filter_kind(query, _), do: query
+
+  # A folder path as its segments, or nil when it names no folder at all.
+  defp folder_segments(path) when is_binary(path) do
+    case String.split(path, "/", trim: true)
+         |> Enum.map(&String.trim/1)
+         |> Enum.reject(&(&1 == "")) do
+      [] -> nil
+      segments -> segments
+    end
+  end
+
+  defp folder_segments(_), do: nil
+
+  defp filter_folder(query, nil, _board_ids), do: query
+
+  # Pages only: those whose home is the folder or a folder beneath it, and
+  # those also filed there (`Slipdock.Wiki.Placements`). Cards and files are
+  # left out, and a path that names no folder leaves nothing.
+  defp filter_folder(query, segments, board_ids) do
+    folder_ids = segments |> folders_at(board_ids) |> with_subfolders()
+
+    from([e, _c, p] in query,
+      where: not is_nil(e.page_id),
+      where:
+        p.folder_id in ^folder_ids or
+          p.id in subquery(
+            from(pl in Placement, where: pl.folder_id in ^folder_ids, select: pl.page_id)
+          )
+    )
+  end
+
+  # The folders `segments` name from the root of each board's wiki, one level
+  # a segment, matched by name (any case) or slug as `Wiki.Folders.find/2`
+  # matches a path.
+  defp folders_at(segments, board_ids) do
+    Enum.reduce_while(segments, :root, fn segment, parents ->
+      slug = Folder.sanitize_slug(segment)
+
+      ids =
+        from(f in Folder,
+          where: f.board_id in ^board_ids,
+          where: f.slug == ^slug or fragment("lower(?) = lower(?)", f.name, ^segment),
+          select: f.id
+        )
+        |> under(parents)
+        |> Repo.all()
+
+      if ids == [], do: {:halt, []}, else: {:cont, ids}
+    end)
+  end
+
+  defp under(query, :root), do: where(query, [f], is_nil(f.parent_id))
+  defp under(query, ids), do: where(query, [f], f.parent_id in ^ids)
+
+  # Every folder beneath `ids`, however deep: children by parent, and the
+  # folders filed there as well (`Slipdock.Wiki.FolderPlacements`), each once.
+  defp with_subfolders(ids), do: with_subfolders(ids, MapSet.new(ids))
+
+  defp with_subfolders([], seen), do: MapSet.to_list(seen)
+
+  defp with_subfolders(ids, seen) do
+    children =
+      Repo.all(from(f in Folder, where: f.parent_id in ^ids, select: f.id)) ++
+        Repo.all(
+          from(fp in FolderPlacement, where: fp.in_folder_id in ^ids, select: fp.folder_id)
+        )
+
+    new = children |> Enum.uniq() |> Enum.reject(&MapSet.member?(seen, &1))
+    with_subfolders(new, Enum.into(new, seen))
+  end
 
   # Chunks belong to a card or to a page; each is one result, scored by its
   # best chunk and carrying every chunk that matched so the reader sees *why*

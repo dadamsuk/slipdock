@@ -835,6 +835,14 @@ result says `archived`). A card's id (`#123`) or its link as `q` finds that
 one card first, archived or not, if you can read it — a link returns only
 the card, and works even where semantic search isn't set up.
 
+`folder` keeps it to one folder of the wiki: `folder=memory/` returns only
+the pages filed in `memory/` and in every folder beneath it, at any depth,
+and no cards or files (the MCP `search` tool and `slipdock search --folder`
+take it too). The path starts at the wiki's root, each part a folder's name
+or slug; slashes at either end change nothing, and `memory-old/` is not
+`memory/`. A folder no board you can read has returns no results, not an
+error.
+
 ```sh
 curl -sH "$H" --get --data-urlencode 'q=what did we decide about refunds'   https://slipdock.example.com/search
 curl -sH "$H" --get --data-urlencode 'q=flaky tests' -d board=qvm-v1-rem -d limit=5   https://slipdock.example.com/search
@@ -1615,8 +1623,9 @@ curl -s -X POST -H "$H" -H 'content-type: application/json' \
 ```
 
 **Search.** `GET /api/search` takes `q`, and optionally `board` (id,
-code or name), `kind` (`cards`, `pages` or `all`), `limit` (default 20,
-at most 50) and `archived=true`. A result is either a card or a page:
+code or name), `kind` (`cards`, `pages` or `all`), `folder` (a wiki
+path such as `memory/`: only the pages in it and its subfolders), `limit`
+(default 20, at most 50) and `archived=true`. A result is either a card or a page:
 `kind` says which, `subject` has the title and URL whichever it is, and
 the other of `card`/`page` is `null`. Read the title from `subject`.
 
@@ -3471,6 +3480,7 @@ the card that argued about it, in one list.
 curl -s -H "$H" "B/api/search?q=how+do+retries+work"              # both
 curl -s -H "$H" "B/api/search?q=how+do+retries+work&kind=pages"   # documents only
 curl -s -H "$H" "B/api/search?q=...&kind=cards"                   # the work only
+curl -s -H "$H" "B/api/search?q=...&folder=memory/"               # pages in memory/ and beneath it
 ```
 
 Each result carries `kind` (`"card"` or `"page"`), a `subject` with its

@@ -45,6 +45,14 @@ result says `archived`). A card's id (`#123`) or its link as `q` finds that
 one card first, archived or not, if you can read it — a link returns only
 the card, and works even where semantic search isn't set up.
 
+`folder` keeps it to one folder of the wiki: `folder=memory/` returns only
+the pages filed in `memory/` and in every folder beneath it, at any depth,
+and no cards or files (the MCP `search` tool and `slipdock search --folder`
+take it too). The path starts at the wiki's root, each part a folder's name
+or slug; slashes at either end change nothing, and `memory-old/` is not
+`memory/`. A folder no board you can read has returns no results, not an
+error.
+
 ```sh
 curl -sH "$H" --get --data-urlencode 'q=what did we decide about refunds'   <%= @base %>/search
 curl -sH "$H" --get --data-urlencode 'q=flaky tests' -d board=qvm-v1-rem -d limit=5   <%= @base %>/search
