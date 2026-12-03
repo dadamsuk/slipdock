@@ -78,7 +78,7 @@ defmodule SlipdockWeb.GardenLive.Index do
   # into the section (#2772), or why it would be refused.
   defp section_diffs(steps) do
     for %{"op" => op, "page" => id} = step <- steps,
-        op in ~w(edit_section add_line supersede_line) do
+        Enum.member?(~w(edit_section add_line supersede_line), op) do
       case op do
         "edit_section" -> section_diff(Slipdock.Wiki.get_page(id), id, step["section"], step)
         _ -> line_diff(Slipdock.Wiki.get_page(id), id, step)

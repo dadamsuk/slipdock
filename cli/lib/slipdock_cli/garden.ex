@@ -214,8 +214,7 @@ defmodule SlipdockCLI.Garden do
     for {name, alt} <- s["alternatives"] || %{},
         do: IO.puts("      or --choice #{inspect(name)}: " <> steps(alt, s["pages"]))
 
-    if s["source"],
-      do: IO.puts("      from page " <> to_string(s["source"]["code"] || s["source"]["id"]))
+    source_line(s["source"])
 
     if (s["findings"] || []) != [],
       do: IO.puts("      evidence: findings " <> Enum.map_join(s["findings"], ", ", &"##{&1}"))
@@ -232,6 +231,12 @@ defmodule SlipdockCLI.Garden do
 
     for shared <- s["shares_section_with"] || [], do: IO.puts("      " <> shares(shared))
   end
+
+  # A memory fact's source page (#4377): where the line came from.
+  defp source_line(nil), do: :ok
+
+  defp source_line(source),
+    do: IO.puts("      from page " <> to_string(source["code"] || source["id"]))
 
   # A proposal isn't decided with the CLI: its footer names the page that does.
   defp proposals_footer(suggestions) do

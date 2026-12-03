@@ -401,15 +401,9 @@ defmodule Slipdock.Gardener.Steps do
   defp apply_step(%{"op" => op, "page" => id} = step, user)
        when op in ~w(remove_line restore_line) do
     with {:ok, page} <- page(id),
-         {:ok, body} <- line_undo(page, step) do
-      if body == page.body,
-        do: {:ok, []},
-        else:
-          with(
-            {:ok, _} <- save_body(page, body, user, "undid a memory fact", page.content_hash),
-            do: {:ok, []}
-          )
-    end
+         {:ok, body} <- line_undo(page, step),
+         {:ok, _} <- save_unless_same(page, body, user),
+         do: {:ok, []}
   end
 
   defp apply_step(%{"op" => op}, _user), do: {:error, "unknown step “#{op}”"}
@@ -673,6 +667,11 @@ defmodule Slipdock.Gardener.Steps do
       i -> {:ok, lines |> List.replace_at(i, old) |> Enum.join("\n")}
     end
   end
+
+  defp save_unless_same(%Page{body: body} = page, body, _user), do: {:ok, page}
+
+  defp save_unless_same(page, body, user),
+    do: save_body(page, body, user, "undid a memory fact", page.content_hash)
 
   defp line_gone(page, line),
     do: "“#{page.title}”: the line it wrote (“#{line}”) has been changed or removed since"
