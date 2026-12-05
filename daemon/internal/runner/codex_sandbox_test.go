@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -142,5 +144,124 @@ func TestACodexJobUnderTheConfinedExecutorOnMacOS(t *testing.T) {
 				t.Fatalf("finish = %+v; want codex run with --sandbox %s, it saw:\n%s", f, c.sandbox, saw)
 			}
 		})
+	}
+}
+
+// At workspace-write a codex job may write its repository's git
+// directory, so it can commit (#3586): Codex keeps .git read-only there,
+// and a worktree's git directory is outside the job's directory.
+
+func codexRepo(t *testing.T, dir string) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"commit", "-q", "--allow-empty", "-m", "start"}} {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+}
+
+func writableRoots(dir string) string {
+	return `arg=-c` + "\n" + `arg=sandbox_workspace_write.writable_roots=["` + dir + `"]` + "\n"
+}
+
+func TestACodexJobAtWorkspaceWriteMayWriteItsGitDirectory(t *testing.T) {
+	for _, mode := range []string{"default", "acceptEdits"} {
+		t.Run(mode, func(t *testing.T) {
+			r := newRig(t, Config{Agent: "codex", Model: "o4", PermissionMode: mode})
+			codexRepo(t, r.dir)
+			f := r.runJob(fakeJob{id: 150, kind: "codex", card: 1, prompt: "Do it"})
+			if f.exit != 0 {
+				t.Fatalf("finish = %+v, want exit 0", f)
+			}
+			saw := r.agentSaw()
+			want := "arg=--sandbox\narg=workspace-write\n" + "arg=-c\narg=approval_policy=\"never\"\n" + codexNetwork +
+				"arg=-m\narg=o4\n" + writableRoots(filepath.Join(r.dir, ".git")) + "arg=Do it\n"
+			if !strings.Contains(saw, want) {
+				t.Fatalf("want codex run as\n%s\nit saw:\n%s", want, saw)
+			}
+		})
+	}
+}
+
+// In a worktree the git directory given is the repository's common one,
+// which holds the worktree's own (index, HEAD) as well as the objects and
+// refs a commit writes, not the worktree.
+func TestACodexJobInAWorktreeMayWriteTheRepositorysGitDirectory(t *testing.T) {
+	r := newRig(t, Config{Agent: "codex", PermissionMode: "acceptEdits", Worktree: "on"})
+	codexRepo(t, r.dir)
+	out, err := exec.Command("git", "-C", r.dir, "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	top := filepath.Clean(strings.TrimSpace(string(out)))
+	f := r.runJob(fakeJob{id: 151, kind: "codex", card: 58, prompt: "Do it"})
+	saw := r.agentSaw()
+	if !strings.Contains(f.body, "on branch card-58") {
+		t.Fatalf("the job runs in a worktree; log: %s", f.body)
+	}
+	if !strings.Contains(saw, writableRoots(filepath.Join(top, ".git"))+"arg=Do it\n") {
+		t.Fatalf("a worktree's codex job may write %s/.git:\n%s", top, saw)
+	}
+	if strings.Count(saw, "writable_roots") != 1 {
+		t.Fatalf("one writable root, the common git directory:\n%s", saw)
+	}
+}
+
+// Only workspace-write takes it: plan stays read-only, and
+// bypassPermissions writes anywhere already. Outside a git repository
+// there is nothing to commit to, and the log says so.
+func TestACodexJobsGitDirectoryOnlyAtWorkspaceWriteInARepository(t *testing.T) {
+	for _, mode := range []string{"plan", "bypassPermissions"} {
+		r := newRig(t, Config{Agent: "codex", PermissionMode: mode})
+		codexRepo(t, r.dir)
+		r.runJob(fakeJob{id: 152, kind: "codex", card: 1, prompt: "Do it"})
+		if saw := r.agentSaw(); strings.Contains(saw, "writable_roots") {
+			t.Fatalf("%s: no writable roots:\n%s", mode, saw)
+		}
+	}
+
+	r := newRig(t, Config{Agent: "codex", PermissionMode: "acceptEdits"})
+	f := r.runJob(fakeJob{id: 153, kind: "codex", card: 1, prompt: "Do it"})
+	if saw := r.agentSaw(); f.exit != 0 || strings.Contains(saw, "writable_roots") {
+		t.Fatalf("outside a repository codex runs as it was: %+v\n%s", f, saw)
+	}
+	if !strings.Contains(f.body, "is not in a git repository, so the codex job can't commit there") {
+		t.Fatalf("the log says why: %s", f.body)
+	}
+
+	// A claude job is not touched.
+	r = newRig(t, Config{Agent: "claude", PermissionMode: "acceptEdits"})
+	codexRepo(t, r.dir)
+	r.runJob(fakeJob{id: 154, kind: "claude", card: 1, prompt: "Do it"})
+	if saw := r.agentSaw(); strings.Contains(saw, "writable_roots") {
+		t.Fatalf("claude takes no codex flags:\n%s", saw)
+	}
+
+	// Nor is a custom agent, even one whose own arguments say workspace-write.
+	r = newRig(t, Config{Agent: "mine", PermissionMode: "acceptEdits"})
+	r.w.Local.Agents["mine"] = self("agent", "--sandbox", "workspace-write")
+	codexRepo(t, r.dir)
+	r.runJob(fakeJob{id: 155, kind: "mine", card: 1, prompt: "Do it"})
+	if saw := r.agentSaw(); !strings.Contains(saw, "arg=workspace-write\n") || strings.Contains(saw, "writable_roots") {
+		t.Fatalf("a custom agent's command line is its own:\n%s", saw)
+	}
+}
+
+func TestWorkspaceWriteReadsTheSandboxFlag(t *testing.T) {
+	for argv, want := range map[string]bool{
+		"exec --sandbox workspace-write x":    true,
+		"exec --sandbox read-only x":          false,
+		"exec --sandbox danger-full-access x": false,
+		"exec workspace-write --sandbox":      false,
+		"":                                    false,
+	} {
+		if got := workspaceWrite(strings.Fields(argv)); got != want {
+			t.Errorf("workspaceWrite(%q) = %v, want %v", argv, got, want)
+		}
 	}
 }
