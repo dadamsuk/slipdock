@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# End to end: publishing a Tool from the browser. The job-scan package is
-# uploaded on the Tools page and opens as a new Tool; its package is
-# downloaded back from its page; a bumped copy is uploaded there as the
-# next version; and a file that isn't a package is refused with the reason.
+# End to end: publishing a Tool from the browser. The job-scan package (a
+# fixture in tools/e2e/fixtures) is uploaded on the Tools page and opens as
+# a new Tool; its package is downloaded back from its page; a bumped copy
+# is uploaded there as the next version; and a file that isn't a package is
+# refused with the reason.
 #
 #   PORT=4099 tools/e2e/tool-publish.sh
 #
@@ -11,9 +12,9 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 
 WORK=$(mktemp -d)
-cp -r packages/job-scan "$WORK/job-scan"
+cp -r tools/e2e/fixtures/job-scan "$WORK/job-scan"
 tar czf "$WORK/job-scan-1.0.0.tgz" -C "$WORK" job-scan
-sed -i 's/"version": "1.0.0"/"version": "1.0.1"/' "$WORK/job-scan/tool.json"
+perl -pi -e 's/"version": "1.0.0"/"version": "1.0.1"/' "$WORK/job-scan/tool.json"
 tar czf "$WORK/job-scan-1.0.1.tgz" -C "$WORK" job-scan
 echo "not a package" > "$WORK/notes.tgz"
 

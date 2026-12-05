@@ -1,0 +1,8 @@
+{
+  "name": "job-scan",
+  "title": "Job Scan",
+  "version": "1.0.0",
+  "summary": "A small Tool kept for the browser checks: a board, a page, a rule and three skills.",
+  "author": "Slipdock",
+  "files": []
+}

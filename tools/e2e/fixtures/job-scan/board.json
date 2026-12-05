@@ -1,0 +1,28 @@
+{
+  "lists": [
+    {"name": "Found", "role": "ready"},
+    {"name": "Interested", "role": "doing"},
+    {"name": "Generate", "category": "doing"},
+    {"name": "Ready", "category": "doing"},
+    {"name": "Applied", "category": "doing"},
+    {"name": "In conversation", "category": "doing"},
+    {"name": "Closed", "role": "done"}
+  ],
+  "folders": ["Config"],
+  "tags": [],
+  "pages": [
+    {
+      "title": "Job Scan Decision Rules",
+      "folder": "Config",
+      "summary": "What counts as a match.",
+      "body": "# Job Scan Decision Rules\n\n## What I am looking for\nnot set\n\n## Absolute noes\nnot set\n\n## Threshold\nnot set\n"
+    }
+  ],
+  "automations": [
+    {
+      "preset": "send_to_runner",
+      "name": "Build documents for cards in Generate",
+      "params": {"column": "Generate", "pool": "default", "kind": "claude", "wait": "no"}
+    }
+  ]
+}

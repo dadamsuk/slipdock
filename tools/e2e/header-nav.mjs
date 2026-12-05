@@ -55,9 +55,10 @@ const unnamed = await page.$$eval('header .btn-square, header #search-field, #al
      .map((e) => e.outerHTML.slice(0, 120)))
 if (unnamed.length) fail(`unnamed: ${unnamed.join('\n')}`)
 
-// 4. The bell: one alert and one wait make 2, and the panel leads with the wait.
+// 4. The bell: an alert and a wait, which raises its own "Waiting on you"
+// alert, make 3, and the panel leads with the wait.
 const total = (await page.locator('#alerts-total').innerText()).trim()
-if (total !== '2') fail(`bell badge says ${total}, not 2`)
+if (total !== '3') fail(`bell badge says ${total}, not 3 (an alert, a wait and the wait's alert)`)
 await page.click('#alerts-bar > button')
 await page.locator('#alerts-waiting').waitFor()
 await shot(page.locator('#alerts-panel'), 'header-nav-alerts')
