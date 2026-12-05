@@ -340,6 +340,42 @@ defmodule SlipdockWeb.RunnersLiveTest do
       refute has_element?(view, details)
     end
 
+    # A probe or a release job has no card: its kind, and no card link (#2580, #3667).
+    test "a job with no card shows its kind, now and in the latest jobs",
+         %{conn: conn, board: board} do
+      {:ok, runner, _} = Runners.create_runner(board, %{"name" => "box", "pool" => "dev"})
+
+      cardless = fn status, kind ->
+        Slipdock.Repo.insert!(%Slipdock.Runners.Job{
+          pool: "dev",
+          kind: kind,
+          prompt: "go",
+          status: status,
+          board_id: board.id,
+          root_board_id: board.id,
+          card_id: nil,
+          runner_id: runner.id,
+          claimed_at: DateTime.utc_now(:second),
+          finished_at: if(status == "done", do: DateTime.utc_now(:second))
+        })
+      end
+
+      cardless.("done", "release")
+      running = cardless.("running", "probe")
+      runner |> Ecto.Changeset.change(current_job_id: running.id) |> Slipdock.Repo.update!()
+
+      {:ok, view, _} = live(conn, ~p"/boards/#{board}/automations")
+      view |> element("#show-runner-#{runner.id}") |> render_click()
+
+      now = "#runner-now-#{runner.id}"
+      assert has_element?(view, now, "job ##{running.id}")
+      assert has_element?(view, now, "probe, checking the runner")
+      refute has_element?(view, "#{now} a[href*='/cards/']")
+
+      assert has_element?(view, "#runner-jobs-#{runner.id}", "release")
+      refute has_element?(view, "#runner-jobs-#{runner.id} a[href*='/cards/']")
+    end
+
     test "an idle runner with no jobs or rules says so", %{conn: conn, board: board} do
       {:ok, runner, _} = Runners.create_runner(board, %{"name" => "box", "pool" => "dev"})
       {:ok, view, _} = live(conn, ~p"/boards/#{board}/automations")

@@ -50,6 +50,8 @@ test/slipdock_web/controls_test.exs
 test/slipdock_web/design_tokens_test.exs
 test/slipdock_web/no_raw_date_input_test.exs
 test/slipdock_web/one_date_format_test.exs
+# A runner job links its card through JobComponents, never by hand (#3667)
+test/slipdock_web/job_card_links_test.exs
 test/slipdock/directory_leaks_test.exs
 test/slipdock/machines_docs_test.exs
 test/slipdock/runner_steering_docs_test.exs

@@ -1947,7 +1947,8 @@ token you already have — over MCP the `claim_job`, `job_progress` and
 ```sh
 curl -s -X POST -H "$H" -H 'content-type: application/json'   B/api/boards/1/jobs/claim -d '{"pool": "default"}'
 # {"job": null}, or {"job": {"id": 7, "card_id": 42, "card_url": "…", "kind": "claude",
-#   "prompt": "…", …}, "lease_seconds": 1200}
+#   "prompt": "…", …}, "lease_seconds": 1200}; card_id and card_url are null
+#   for a job with no card (a release job, a probe)
 curl -s -X POST -H "$H" -H 'content-type: application/json'   B/api/jobs/7/progress -d '{"note": "tests written, fixing the parser"}'
 # {"status": "ok"} — or "cancel": somebody stopped it; finish as cancelled
 curl -s -X POST -H "$H" -H 'content-type: application/json'   B/api/jobs/7/finish -d '{"outcome": "done", "summary": "fixed in abc1234"}'

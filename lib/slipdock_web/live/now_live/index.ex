@@ -17,7 +17,7 @@ defmodule SlipdockWeb.NowLive.Index do
   use SlipdockWeb, :live_view
 
   alias Slipdock.{Access, Boards, CardState, Now, Pulse}
-  alias SlipdockWeb.Dates
+  alias SlipdockWeb.{Dates, JobComponents}
 
   @every 10_000
 
@@ -109,13 +109,11 @@ defmodule SlipdockWeb.NowLive.Index do
     <div class="min-w-0 space-y-0.5 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <span class="badge badge-ghost badge-sm">{@job.kind}</span>
-        <.link
-          :if={@job.card_id}
-          navigate={~p"/boards/#{@job.board_id}/cards/#{@job.card_id}"}
-          class="link min-w-0 truncate"
-        >
+        <JobComponents.job_subject job={@job} class="min-w-0 truncate">
           #{@job.card_id} {@job.card}
-        </.link>
+          <%!-- The badge already gives the kind of a job with no card. --%>
+          <:none></:none>
+        </JobComponents.job_subject>
         <span class="text-xs text-base-content/60">
           job #{@job.id} · {since(@job.since, @now)}
         </span>

@@ -28,6 +28,7 @@ defmodule SlipdockWeb.MachinesLive.Show do
 
   alias Slipdock.{Access, Machines}
   alias Slipdock.Machines.Machine
+  alias SlipdockWeb.JobComponents
 
   alias Slipdock.Runners.{
     Ceiling,
@@ -933,8 +934,10 @@ defmodule SlipdockWeb.MachinesLive.Show do
       </span>
     </p>
     <p :if={job} class="text-xs" data-role="runner-job">
-      Working on job #{job.id}<span :if={job.card}>:
-      <.link navigate={~p"/boards/#{job.card.board_id}/cards/#{job.card.id}"} class="link">#{job.card.id} {job.card.title}</.link></span>
+      Working on job #{job.id}:
+      <JobComponents.job_subject job={job}>
+        #{job.card_id} {job.card && job.card.title}
+      </JobComponents.job_subject>
     </p>
     <.probe_result :if={@probes[@runner.id]} runner={@runner} probe={@probes[@runner.id]} />
     <.callout

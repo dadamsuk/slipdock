@@ -78,9 +78,7 @@ defmodule SlipdockWeb.MCP.Tools.ClaimJob do
              # The card's profile (#1953), nil with profiles off.
              profile: profile,
              # nil for a job with no card (a memory pool's, #4379).
-             card_url:
-               job.card_id &&
-                 context.base_url <> "/boards/#{job.board_id}/cards/#{job.card_id}",
+             card_url: SlipdockWeb.JobComponents.job_card_url(job, context.base_url),
              lease_seconds: Runners.lease_for(runner),
              # With the card's bar, when it has one (#1622).
              prompt: Runners.claimed_prompt(job),
