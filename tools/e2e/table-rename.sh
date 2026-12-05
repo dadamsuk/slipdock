@@ -11,12 +11,10 @@ e2e_start
 
 ID=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
-  Slipdock.Policy.as_system("an e2e seed", fn ->
     board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
     [todo | _] = Enum.sort_by(board.columns, & &1.position)
     {:ok, a} = Boards.Cards.create_card(todo, %{"title" => "Before"})
     IO.puts("ID #{a.id}")
-  end)
 ' | grep '^ID' | cut -d' ' -f2-)
 
 node tools/e2e/table-rename.mjs "$LINK" "$BASE" "$KB" "$ID" || { grep -E "\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }

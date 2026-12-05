@@ -31,17 +31,14 @@ e2e_start() {
   mix slipdock.setup --admin e2e@example.com > /dev/null
 
   local ids
-  ids=$(mix run -e '
+  ids=$(e2e_seed '
     alias Slipdock.{Accounts, Boards, Wiki}
     {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
-    # The seed writes as the server: no person, token or rule is behind it.
-    Slipdock.Policy.as_system("an e2e seed", fn ->
     {:ok, kb} = Boards.create_board(%{"name" => "Keystone", "code" => "kbe2e"}, owner_id: user.id)
     {:ok, hunt} = Boards.create_board(%{"name" => "Journal Desk", "code" => "hunte2e"}, owner_id: user.id)
     {:ok, specs} = Wiki.create_folder(kb, %{"name" => "Specs"})
     {:ok, page} = Wiki.create_page(kb, %{"title" => "Acme call", "body" => "Went well.", "folder_id" => specs.id}, user: user)
     IO.puts("IDS #{kb.id} #{hunt.id} #{specs.id} #{page.id}")
-    end)
   ' | grep '^IDS' | cut -d' ' -f2-)
   read -r KB HUNT SPECS PAGE <<<"$ids"
 
@@ -63,15 +60,20 @@ e2e_start() {
 }
 
 # e2e_seed CODE runs a script's own seed (Elixir, in single quotes) as the
-# app's own -e would, with the e2e owner (e2e@example.com) as the actor
-# behind its writes: a write the policy checks (Boards.Columns.create_column/2
-# and the rest) is refused when nobody is acting (#4183). A step that is
-# someone else's puts them as actor itself. Its output is the seed's.
+# app's own -e would, as the system (Slipdock.Policy.as_system/2): no person,
+# token or rule is behind a seed, and a write the policy checks
+# (Boards.create_board/2 and the rest) is refused when nobody is acting
+# (#4308). The e2e owner (e2e@example.com) is put as the actor too, so a
+# write that records who made it names them; a step that is someone else's
+# puts them as actor itself. Its output is the seed's.
 e2e_seed() {
   mix run -e '
     {:ok, e2e_owner} = Slipdock.Accounts.get_or_create_user_by_email("e2e@example.com")
     Slipdock.Actor.put(Slipdock.Actor.web(e2e_owner))
-  '"$1"
+    Slipdock.Policy.as_system("an e2e seed", fn ->
+  '"$1"'
+    end)
+  '
 }
 
 # In seed-only mode the script ends, passing, at its first browser step:
