@@ -76,15 +76,20 @@ defmodule Slipdock.Automations.SchedulerTest do
            send(test, {:slow_started, self()})
            receive do: (:go -> send(test, :slow_done))
          end},
-        {"Next job", fn -> send(test, :next_ran) end}
+        {"Next job", fn -> send(test, {:next_ran, self()}) end}
       ])
 
     caller = Task.async(fn -> Scheduler.run_now(s) end)
 
     # The next job runs while the slow one is still waiting.
     assert_receive {:slow_started, slow}
-    assert_receive :next_ran
+    assert_receive {:next_ran, next}
     refute_received :slow_done
+    # The job sends :next_ran before its task hands its result to the
+    # scheduler (#4491), so wait for the task to exit: its result is sent
+    # first, so it is in the scheduler's mailbox ahead of :sys.get_state.
+    next_ref = Process.monitor(next)
+    assert_receive {:DOWN, ^next_ref, :process, ^next, _}
     # And the scheduler still answers.
     assert %{running: running} = :sys.get_state(s)
     assert map_size(running) == 1
