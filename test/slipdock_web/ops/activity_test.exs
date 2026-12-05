@@ -60,16 +60,23 @@ defmodule SlipdockWeb.Ops.ActivityTest do
   end
 
   test "REST's ledger route is the ledger view, and answers as MCP's does", ctx do
+    # `until` is the moment each call ran, to the second, so it can tick over
+    # between the calls (#3530): each answer has one, and the rest must match.
     rest = ctx.conn |> get("/api/boards/#{ctx.board.code}/ledger") |> json_response(200)
+    {false, mcp} = call_mcp_tool(ctx.conn, "activity", %{board: ctx.board.code, view: "ledger"})
 
-    assert {false, ^rest} =
-             call_mcp_tool(ctx.conn, "activity", %{board: ctx.board.code, view: "ledger"})
+    via_activity =
+      ctx.conn
+      |> get("/api/boards/#{ctx.board.code}/activity", %{view: "ledger"})
+      |> json_response(200)
 
-    assert ^rest =
-             ctx.conn
-             |> get("/api/boards/#{ctx.board.code}/activity", %{view: "ledger"})
-             |> json_response(200)
+    for answer <- [rest, mcp, via_activity] do
+      assert {:ok, _, 0} = DateTime.from_iso8601(answer["until"])
+    end
 
+    expected = Map.delete(rest, "until")
+    assert Map.delete(mcp, "until") == expected
+    assert Map.delete(via_activity, "until") == expected
     assert rest["count"] == 1
   end
 
