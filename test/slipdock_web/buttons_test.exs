@@ -245,7 +245,7 @@ defmodule SlipdockWeb.ButtonsTest do
           ]
 
       for path <- paths do
-        {:ok, _view, html} = live(conn, path)
+        html = conn |> get(path) |> html_response(200)
         doc = LazyHTML.from_document(html)
 
         assert LazyHTML.query(doc, ".btn-outline") |> Enum.count() == 0, path
@@ -259,7 +259,7 @@ defmodule SlipdockWeb.ButtonsTest do
     end
 
     test "the account's Save is the solid primary beside its fields, at btn-sm", %{conn: conn} do
-      {:ok, _view, html} = live(conn, ~p"/account")
+      html = conn |> get(~p"/account") |> html_response(200)
       doc = LazyHTML.from_document(html)
       assert [_] = doc |> LazyHTML.query("#profile-form.field-row") |> Enum.to_list()
 
@@ -270,7 +270,7 @@ defmodule SlipdockWeb.ButtonsTest do
 
     test "the sign-in page has no outline and at most one primary per form" do
       conn = Phoenix.ConnTest.build_conn()
-      {:ok, _view, html} = live(conn, ~p"/login")
+      html = conn |> get(~p"/login") |> html_response(200)
       doc = LazyHTML.from_document(html)
       assert LazyHTML.query(doc, ".btn-outline") |> Enum.count() == 0
 
