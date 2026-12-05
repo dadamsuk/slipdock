@@ -424,11 +424,11 @@ func (c *Client) Finish(ctx context.Context, runnerID, jobID int64, exit int, st
 // Requeue reports a job its agent couldn't run on this machine (#2920):
 // status requeue, with the trouble's kind (limit, quick_exit), when the
 // runners hold off until, and why. The server puts the job back in the
-// queue; one older than requeue reads it as failed.
-func (c *Client) Requeue(ctx context.Context, runnerID, jobID int64, exit int, kind string, until time.Time, reason string, tail scrubbed, sleep func(time.Duration)) error {
-	reason = clip(reason, 200)
+// queue; one older than requeue reads it as failed. The reason goes out
+// in the query, so it is scrubbed like the body (#3592), and clipped after.
+func (c *Client) Requeue(ctx context.Context, runnerID, jobID int64, exit int, kind string, until time.Time, reason, tail scrubbed, sleep func(time.Duration)) error {
 	q := url.Values{"exit": {strconv.Itoa(exit)}, "status": {"requeue"}, "trouble": {kind},
-		"until": {until.UTC().Format(time.RFC3339)}, "reason": {reason}}
+		"until": {until.UTC().Format(time.RFC3339)}, "reason": {clip(string(reason.bytes()), 200)}}
 	return c.finish(ctx, runnerID, jobID, q, tail, sleep)
 }
 

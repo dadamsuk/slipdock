@@ -270,13 +270,52 @@ func TestClipKeepsWholeCharacters(t *testing.T) {
 func TestTheRequeueReasonIsClipped(t *testing.T) {
 	r := newRig(t, Config{})
 	long := strings.Repeat("é", 150) // 300 bytes
-	if err := r.w.Client.Requeue(context.Background(), 11, 154, 1, "limit", time.Now(), long, scrubbed{}, func(time.Duration) {}); err != nil {
+	if err := r.w.Client.Requeue(context.Background(), 11, 154, 1, "limit", time.Now(), newRedactor().text(long), scrubbed{}, func(time.Duration) {}); err != nil {
 		t.Fatal(err)
 	}
 	f, _ := r.srv.finish(154)
 	got := f.query.Get("reason")
 	if len(got) > 200 || !utf8.ValidString(got) || !strings.HasPrefix(long, got) || len(got) < 199 {
 		t.Fatalf("reason = %d bytes %q, want the first 200 bytes, whole characters", len(got), got)
+	}
+}
+
+// The requeue reason goes out in the query, so it goes through the job's
+// redactor like the body (#3592): a token in a hold's reason, the job's
+// own or a known shape, never reaches the server.
+func TestTheRequeueReasonIsRedacted(t *testing.T) {
+	r := newRig(t, Config{})
+	r.w.Holds = NewHolds()
+	jobTok := fakeTok("job", "token", fakeShort)
+	r.w.Holds.QuickExit("claude", time.Now(), "exited with "+fakeGitHub+" and "+jobTok+" in its log")
+	r.w.defaults()
+	if !r.w.giveBack(context.Background(), &Job{ID: 156, Kind: "claude", Token: jobTok}) {
+		t.Fatal("an agent job was run while backed off")
+	}
+	f, _ := r.srv.finish(156)
+	got := f.query.Get("reason")
+	if got != "exited with [redacted] and [redacted] in its log" {
+		t.Fatalf("reason = %q, want both tokens redacted", got)
+	}
+	for _, s := range []string{fakeBody, jobTok} {
+		if strings.Contains(f.query.Encode(), s) || strings.Contains(f.body, s) {
+			t.Fatalf("the requeue carries %q: query %v, body %q", s, f.query, f.body)
+		}
+	}
+}
+
+// A job's own requeue redacts its reason with the job's redactor, so its
+// token goes too, wherever the reason came from.
+func TestAJobsRequeueReasonIsRedacted(t *testing.T) {
+	r := newRig(t, Config{})
+	r.w.defaults()
+	jobTok := fakeTok("job", "token", fakeShort)
+	j := &jobRun{job: &Job{ID: 157}, redact: newRedactor([]string{jobTok})}
+	tr := &trouble{kind: "limit", until: time.Now().Add(time.Hour), reason: "limit hit by " + jobTok}
+	r.w.report(context.Background(), j.job, j, 1, "", "", "", tr)
+	f, _ := r.srv.finish(157)
+	if got := f.query.Get("reason"); got != "limit hit by [redacted]" {
+		t.Fatalf("reason = %q, want the job's token redacted", got)
 	}
 }
 
