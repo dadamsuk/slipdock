@@ -249,7 +249,7 @@ defmodule Slipdock.Swimlanes do
     case Enum.find(card.field_values || [], &(&1.field_id == id)) do
       # A person field by its first person's name (#3614).
       %{field: %Slipdock.Boards.FieldDefinition{kind: "person"} = field} ->
-        field |> Slipdock.Fields.People.people(Enum.take(keys, 1)) |> person_sort_key()
+        card |> Slipdock.Fields.people(field) |> Enum.take(1) |> person_sort_key()
 
       %{field: %Slipdock.Boards.FieldDefinition{} = field} ->
         Enum.map(keys, &(Slipdock.Boards.FieldDefinition.option_index(field, &1) || 0))

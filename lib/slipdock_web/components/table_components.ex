@@ -1010,9 +1010,7 @@ defmodule SlipdockWeb.TableComponents do
         <% "email" -> %>
           <SlipdockWeb.ItemComponents.email_link email={@value} />
         <% "person" -> %>
-          <SlipdockWeb.ItemComponents.person_chips people={
-            Slipdock.Fields.People.people(@fdef, List.wrap(@value))
-          } />
+          <SlipdockWeb.ItemComponents.person_chips people={Slipdock.Fields.people(@card, @fdef)} />
         <% "select" when is_list(@value) -> %>
           <%!-- A choice holding several: a chip each, in option order (#3611). --%>
           <span class="inline-flex flex-wrap gap-1">

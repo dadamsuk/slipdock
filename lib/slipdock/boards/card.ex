@@ -155,6 +155,10 @@ defmodule Slipdock.Boards.Card do
     # The values its front shows (#3609): `[{field, text}]` for the fields
     # with Show on cards, in field order, empty ones left out.
     field :front_fields, {:array, :any}, virtual: true, default: []
+    # A person field's people (#3625), set by Slipdock.Fields.decorate/2:
+    # `%{field_id => {ids, people}}`, read by `Slipdock.Fields.people/2`
+    # while the card still holds those ids.
+    field :field_people, :map, virtual: true, default: %{}
     # Whether the card is a document — a file and nothing else (see
     # Slipdock.Kinds). nil means nobody has said, and a card loaded with its
     # attachments is asked directly; the rollup's light cards set it because

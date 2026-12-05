@@ -905,13 +905,21 @@ defmodule SlipdockWeb.API.JSON do
   end
 
   # Stored custom field values keyed by field key (formulas are under `scores`).
-  defp field_values(%Card{field_values: values}) when is_list(values) do
+  defp field_values(%Card{field_values: values} = item) when is_list(values) do
     for %{field: %Slipdock.Boards.FieldDefinition{} = f} = v <- values,
         into: %{},
-        do: {f.key, Slipdock.Fields.external(f, Slipdock.Boards.FieldValue.get(v))}
+        do: {f.key, external_field_value(item, f, v)}
   end
 
   defp field_values(_), do: %{}
+
+  # A person field's people come from those `Fields.decorate/2` found, so a
+  # list of cards isn't a lookup a card (#3625).
+  defp external_field_value(item, %Slipdock.Boards.FieldDefinition{kind: "person"} = f, _v),
+    do: Slipdock.Fields.external_value(item, f)
+
+  defp external_field_value(_item, f, v),
+    do: Slipdock.Fields.external(f, Slipdock.Boards.FieldValue.get(v))
 
   # Who the board belongs to. nil on a board with no owner — one made before
   # accounts existed, and open until somebody claims it.
@@ -1263,10 +1271,10 @@ defmodule SlipdockWeb.API.JSON do
   defp loaded(list) when is_list(list), do: list
   defp loaded(_), do: []
 
-  defp page_field_values(%Page{field_values: values}) when is_list(values) do
+  defp page_field_values(%Page{field_values: values} = item) when is_list(values) do
     for %{field: %Slipdock.Boards.FieldDefinition{} = f} = v <- values,
         into: %{},
-        do: {f.key, Slipdock.Fields.external(f, Slipdock.Boards.FieldValue.get(v))}
+        do: {f.key, external_field_value(item, f, v)}
   end
 
   defp page_field_values(_), do: %{}

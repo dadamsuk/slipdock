@@ -263,6 +263,119 @@ defmodule Slipdock.PersonFieldTest do
     assert Enum.take(sorted, 2) == ["Other", "Review me"]
   end
 
+  describe "on many cards (#3625)" do
+    # Every card of the board, loaded as a board's table loads them.
+    defp all_cards(ctx) do
+      import Ecto.Query
+
+      from(c in Boards.Card, where: c.board_id == ^ctx.board.id, preload: [field_values: :field])
+      |> Slipdock.Repo.all()
+    end
+
+    # The queries a table sorted by the field runs: decorate, sort, and
+    # each card's front, cell and API value.
+    defp table_queries(ctx) do
+      fields = Fields.list_fields(Boards.Board.root_id(ctx.board))
+      cards = all_cards(ctx)
+      asc = %Config{Config.defaults("table") | sort: "f:#{ctx.field.id}", dir: "asc"}
+
+      count_queries(fn ->
+        sorted = cards |> Fields.decorate(fields) |> Swimlanes.sort(asc)
+        Enum.each(sorted, &Fields.people(&1, ctx.field))
+        Enum.each(sorted, &Fields.external_value(&1, ctx.field))
+        {length(sorted), sorted}
+      end)
+    end
+
+    defp count_queries(fun) do
+      test = self()
+      id = "person-queries-#{System.unique_integer([:positive])}"
+
+      :telemetry.attach(
+        id,
+        [:slipdock, :repo, :query],
+        fn _event, _measure, _meta, _ -> if self() == test, do: send(test, {:query, id}) end,
+        nil
+      )
+
+      try do
+        result = fun.()
+        {result, drain(id, 0)}
+      after
+        :telemetry.detach(id)
+      end
+    end
+
+    defp drain(id, n) do
+      receive do
+        {:query, ^id} -> drain(id, n + 1)
+      after
+        0 -> n
+      end
+    end
+
+    test "a 200-card table sorted by it looks its people up once, not a card at a time", ctx do
+      {:ok, _} = Fields.set_value(ctx.card, ctx.field, [ctx.zed.email])
+      {:ok, _} = Fields.set_value(ctx.other, ctx.field, [ctx.ann.email])
+
+      {{3, _}, few} = table_queries(ctx)
+
+      for i <- 1..197 do
+        card = card_fixture(ctx.todo, %{"title" => "Bulk #{i}"})
+        who = if rem(i, 2) == 0, do: ctx.ann, else: ctx.zed
+        {:ok, _} = Fields.set_value(card, ctx.field, [who.email])
+      end
+
+      {{200, sorted}, many} = table_queries(ctx)
+
+      assert many == few
+      # A fixed handful: the root board, the users, the member checks.
+      assert many <= 20
+
+      # And it is still right: Ann's cards before Zed's, the empty one last.
+      names = Enum.map(sorted, &(&1 |> Fields.people(ctx.field) |> Enum.map(fn p -> p.name end)))
+      assert hd(names) == [ctx.ann.email]
+      assert List.last(names) == []
+      assert Enum.count(names, &(&1 == [ctx.ann.email])) == 99
+    end
+
+    test "decorated cards show and give their people, a former member marked", ctx do
+      {:ok, _} = Fields.update_field(ctx.field, %{"show_on_cards" => true})
+      {:ok, _} = Fields.set_value(ctx.card, ctx.field, [ctx.zed.email, ctx.ann.email])
+      leave(ctx)
+
+      [card | _] = loaded(ctx)
+
+      assert [%{name: zed}, %{name: ann, former: true}] = Fields.people(card, ctx.field)
+      assert {zed, ann} == {ctx.zed.email, ctx.ann.email}
+
+      assert Enum.any?(
+               card.front_fields,
+               &(elem(&1, 1) == "#{ctx.zed.email}, #{ctx.ann.email} (former member)")
+             )
+
+      assert Fields.external_value(card, ctx.field) ==
+               Fields.external(ctx.field, Fields.value(card, ctx.field))
+    end
+
+    test "a card whose people changed since it was decorated reads them afresh", ctx do
+      {:ok, _} = Fields.set_value(ctx.card, ctx.field, [ctx.zed.email])
+      [card | _] = loaded(ctx)
+
+      # The same card, now holding Ann, keeps the people decorate found for Zed.
+      [value] = Enum.filter(card.field_values, &(&1.field_id == ctx.field.id))
+      changed = %{value | options: [to_string(ctx.ann.id)]}
+      card = %{card | field_values: [changed]}
+
+      assert [%{name: name}] = Fields.people(card, ctx.field)
+      assert name == ctx.ann.email
+
+      # And one never decorated looks them up.
+      assert [%{name: ^name}] =
+               Fields.people(%{card(ctx.card) | field_values: [changed]}, ctx.field)
+    end
+  end
+
   test "an import keeps a member and leaves out anyone else, saying so" do
     importer = user_fixture("importer@example.com")
     stranger = user_fixture("stranger@example.com")
