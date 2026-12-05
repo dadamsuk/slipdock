@@ -11,7 +11,8 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 # Something waiting on the signed-in person, and an alert, so the bell's
-# badge is the sum of both.
+# badge is the sum: the alert, the wait and the wait's own "Waiting on
+# you" alert.
 e2e_seed '
   alias Slipdock.{Accounts, Actor, Boards, Repo}
   {:ok, me} = Accounts.get_or_create_user_by_email("e2e@example.com")

@@ -83,7 +83,11 @@ try {
     await open('/tools/job-scan')
     await page.locator('#tool-installed', { hasText: 'My Job Scan' }).waitFor({ timeout: 5000 })
       .catch(() => fail('the Tool page does not show the install'))
+    // A live navigate: wait for the board's own URL, or the checks below
+    // would read the Tool page, whose board section names the same lists.
     await page.locator('#tool-installed a').click()
+    await page.waitForURL(/\/boards\/\d+$/, { timeout: 10000 })
+      .catch(() => fail(`the install link went to ${page.url()}`))
     await page.waitForSelector('.phx-connected')
 
     const lists = ['Found', 'Interested', 'Generate', 'Ready', 'Applied', 'In conversation', 'Closed']
