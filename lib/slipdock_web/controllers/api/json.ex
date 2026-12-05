@@ -173,8 +173,8 @@ defmodule SlipdockWeb.API.JSON do
   The red release standing on a tree (#2838, #3179,
   `Slipdock.Releases.red_release/1`): the `reason`, the `stage` that failed,
   the failing `run_url`, the `sha`, the failed `deployment_id`, the batch's
-  `card_ids`, the `fix_card_id` whose merge (or no-code acceptance, #2993)
-  clears it, `failed_at` and `text`, the warning a release asked for now
+  `card_ids`, the `fix_card_id` whose merge clears it (a no-code acceptance
+  doesn't, #4249: a deploy past the failed one does, #2996), `failed_at` and `text`, the warning a release asked for now
   gives. It holds nothing. Null while none stands.
   """
   def red_release(nil), do: nil

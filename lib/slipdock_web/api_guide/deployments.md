@@ -126,9 +126,10 @@ queued follow-up, a critical merge and a *Release when done* merge release too, 
 board's activity. After a failed or timed-out release the age cap counts
 from its end, not the oldest merge. When the fix card merges the failure
 clears and its critical trigger releases. When it is accepted with no
-code (`evidence_no_code`: the cause was outside the repository) it clears
-and nothing is released: the batch goes at the next trigger (*Release
-now*, a critical merge, a *Release when done* merge or the age cap). A deploy that succeeds to the
+code (`evidence_no_code`: the cause was outside the repository) nothing
+is released and it leaves the warning standing until a release deploys
+past it (#4249): the batch goes at the next trigger (*Release now*, a
+critical merge, a *Release when done* merge or the age cap). A deploy that succeeds to the
 failed environment at the failed `sha`, or with it among its `commits`
 (the failed run rerun, or a later release), clears it too (#2996), with
 a line in the board's activity: the fix card is archived if it is still

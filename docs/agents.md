@@ -1449,8 +1449,11 @@ refused: Release now, the age cap, a critical merge and a Release when done merg
 Release now's answer carries a `warning` naming the failing run. The fix
 card merging clears the failure and releases. A fix card accepted with
 no code (the cause was outside the repository: `slipdock done <card>
---no-code "<why>"`) clears it and releases nothing: the batch goes at the
-next trigger (Release now, a critical merge, a Release when done merge or the age cap). A deploy
+--no-code "<why>"`) releases nothing and leaves the warning standing until
+a release deploys past it (#4249): nothing was deployed, so apply the fix
+where it lives (a server, a credential) before closing the card. The
+batch goes at the next trigger (Release now, a critical merge, a Release
+when done merge or the age cap). A deploy
 that succeeds to the failed environment at the failed `sha` or past it
 (its commits name it: the failed run rerun, or a later release) clears
 it too (#2996), and the board's activity says so; the fix card is
