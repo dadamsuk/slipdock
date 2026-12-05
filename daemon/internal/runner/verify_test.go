@@ -104,6 +104,10 @@ func verifyRig(t *testing.T, cfg Config) (*rig, *fakeContainer, string) {
 }
 
 func TestAVerifyJobRunsInAContainerInItsOwnCloneWithItsOwnToken(t *testing.T) {
+	// A temporary directory of its own, so a clone some earlier run left in
+	// the machine's shared one can't read as this job's.
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
 	r, fake, sha := verifyRig(t, Config{Model: "sonnet", Instructions: "Be brief.", BeforeHook: "setup"})
 	r.w.Local.Hooks = map[string]machine.Command{"setup": self("hook", "setup")}
 	r.w.Local.Models = map[string]string{"schema": "opus"}
@@ -127,7 +131,19 @@ func TestAVerifyJobRunsInAContainerInItsOwnCloneWithItsOwnToken(t *testing.T) {
 	if git(t, r.dir, "rev-parse", "--abbrev-ref", "HEAD") != "main" {
 		t.Fatal("the runner's repository moved")
 	}
-	if matches, _ := filepath.Glob(filepath.Join(os.TempDir(), "slipdock-verify-*", "repo", "change.txt")); len(matches) != 0 {
+	clone := ""
+	for _, line := range strings.Split(saw, "\n") {
+		if dir, ok := strings.CutPrefix(line, "dir="); ok && strings.Contains(dir, "slipdock-verify-") {
+			clone = dir
+		}
+	}
+	if clone == "" {
+		t.Fatalf("the agent's directory isn't named:\n%s", saw)
+	}
+	if _, err := os.Stat(filepath.Dir(clone)); !os.IsNotExist(err) {
+		t.Fatalf("the clone outlived the job: %s (%v)", clone, err)
+	}
+	if matches, _ := filepath.Glob(filepath.Join(tmp, "slipdock-verify-*")); len(matches) != 0 {
 		t.Fatalf("the clone outlived the job: %v", matches)
 	}
 
