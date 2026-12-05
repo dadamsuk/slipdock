@@ -285,11 +285,11 @@ func TestTheTimeoutStopsTheJobAndEverythingItStarted(t *testing.T) {
 }
 
 // A child that ignores SIGTERM outlives the polite stop: only the forced
-// one after the grace ends it. Unix only: on Windows taskkill /F is the
-// only stop there is.
+// one after the grace ends it. Unix only: on Windows ending the job's job
+// object is the only stop there is.
 func TestAChildThatIgnoresTermIsKilledAfterTheGrace(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("no SIGTERM on Windows: taskkill /F forces from the start")
+		t.Skip("no SIGTERM on Windows: ending the job object forces from the start")
 	}
 	for _, how := range []string{"timeout", "cancelled"} {
 		t.Run(how, func(t *testing.T) {

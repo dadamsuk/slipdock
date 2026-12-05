@@ -53,3 +53,7 @@ func sweep(cmd *exec.Cmd, sig syscall.Signal) {
 		time.Sleep(50 * time.Millisecond)
 	}
 }
+
+// adopt: nothing to do once a command has started; its group and tag
+// were set as it was made.
+func adopt(*exec.Cmd) error { return nil }

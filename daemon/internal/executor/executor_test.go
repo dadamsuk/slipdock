@@ -507,7 +507,7 @@ func TestAConfinedJobCanStillBeStopped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)

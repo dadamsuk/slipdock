@@ -691,7 +691,7 @@ func (c *container) Exec(ctx context.Context, dir, name string, args ...string) 
 	}
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		return "", err
 	}
 	done := make(chan error, 1)
