@@ -713,14 +713,28 @@ defmodule Slipdock.Fields do
   def external(%FieldDefinition{kind: "checkbox"}, value), do: if(value == 1.0, do: true)
   # A person field is its people, shaped as a card's assignees, with
   # `former` true for one who has left the board (#3614).
-  def external(%FieldDefinition{kind: "person"} = field, ids) when is_list(ids) do
-    for person <- People.people(field, ids) do
+  def external(%FieldDefinition{kind: "person"} = field, ids) when is_list(ids),
+    do: external_people(People.people(field, ids))
+
+  def external(_field, value), do: value
+
+  @doc """
+  `external/2` of the people `item` holds in the person field `field`, using the people
+  `decorate/2` found, so a list of cards isn't a lookup a card (#3625).
+  """
+  def external_value(item, %FieldDefinition{kind: "person"} = field) do
+    case value(item, field) do
+      nil -> nil
+      _ids -> external_people(people(item, field))
+    end
+  end
+
+  defp external_people(people) do
+    for person <- people do
       base = %{"id" => person.id, "name" => person.name, "email" => person.email}
       if person.former, do: Map.put(base, "former", true), else: base
     end
   end
-
-  def external(_field, value), do: value
 
   defp number(n) when is_number(n), do: {:ok, n * 1.0}
 
@@ -755,10 +769,49 @@ defmodule Slipdock.Fields do
     cards
     |> compute_formulas(fields)
     |> Enum.map(&put_checkboxes(&1, fields))
+    |> put_people(fields)
     |> Enum.map(&put_front_fields(&1, fields))
   end
 
   def decorate(cards, _), do: cards
+
+  @doc """
+  The people `item` holds in the person field `field`, as
+  `Slipdock.Fields.People.people/2` gives them: the ones `decorate/2` found
+  while the item still holds the same ids, else looked up now.
+  """
+  def people(item, %FieldDefinition{kind: "person", id: id} = field) do
+    ids = List.wrap(value(item, field))
+
+    case item do
+      %{field_people: %{^id => {^ids, people}}} -> people
+      _ -> People.people(field, ids)
+    end
+  end
+
+  def people(_item, _field), do: []
+
+  # Each person field's people for every item at once (#3625): one lookup a
+  # field, however many cards, rather than a few queries a card for the
+  # front, the table, the sort and the lanes.
+  defp put_people(items, fields) do
+    Enum.reduce(fields, items, fn
+      %FieldDefinition{kind: "person", id: id} = field, items ->
+        held = Enum.map(items, &List.wrap(value(&1, field)))
+        index = People.index(field, List.flatten(held))
+
+        Enum.zip_with(items, held, fn
+          %{field_people: found} = item, ids when is_map(found) ->
+            %{item | field_people: Map.put(found, id, {ids, People.pick(index, ids)})}
+
+          item, _ids ->
+            item
+        end)
+
+      _field, items ->
+        items
+    end)
+  end
 
   @doc """
   The values a card's front shows (#3609): `[{field, text}]` for each field
@@ -769,15 +822,22 @@ defmodule Slipdock.Fields do
     # A field the card has no value for formats to nil, which the binding
     # filters out; an empty text is stored as no value, so there is no "".
     for %FieldDefinition{show_on_cards: true} = field <- fields,
-        text = front_text(field, value(card, field)),
+        text = front_text(field, card),
         do: {field, text}
   end
 
   # A checked checkbox's chip names its field ("✓ Paid"); an unchecked one has none.
-  defp front_text(%FieldDefinition{kind: "checkbox", name: name}, value),
-    do: if(value == 1.0, do: "✓ #{name}")
+  defp front_text(%FieldDefinition{kind: "checkbox", name: name} = field, card),
+    do: if(value(card, field) == 1.0, do: "✓ #{name}")
 
-  defp front_text(field, value), do: format(field, value)
+  defp front_text(%FieldDefinition{kind: "person"} = field, card) do
+    case people(card, field) do
+      [] -> nil
+      people -> Enum.map_join(people, ", ", &People.label/1)
+    end
+  end
+
+  defp front_text(field, card), do: format(field, value(card, field))
 
   # Every checkbox as a number in `computed`, 1.0 or 0.0, so a sort, a
   # swimlane axis and a view's kept filter read an empty one as off (#3612).

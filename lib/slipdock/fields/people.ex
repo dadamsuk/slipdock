@@ -35,22 +35,41 @@ defmodule Slipdock.Fields.People do
   """
   def people(_field, ids) when ids in [nil, []], do: []
 
-  def people(%FieldDefinition{} = field, ids) when is_list(ids) do
-    ints = ids |> Enum.map(&to_id/1) |> Enum.reject(&is_nil/1)
-    users = from(u in User, where: u.id in ^ints) |> Repo.all() |> Map.new(&{&1.id, &1})
-    current = current_ids(field, Map.values(users))
-
-    for id <- Enum.uniq(ints), user = users[id] do
-      %{
-        id: id,
-        name: User.display_name(user),
-        email: user.email,
-        former: not MapSet.member?(current, id)
-      }
-    end
-  end
+  def people(%FieldDefinition{} = field, ids) when is_list(ids),
+    do: pick(index(field, ids), ids)
 
   def people(_field, _ids), do: []
+
+  @doc """
+  The people `ids` name, by id: `%{id => person}`, each shaped as
+  `people/2` gives them. Its queries don't grow with the number of ids, so
+  `Slipdock.Fields.decorate/2` asks it once for every card's ids (#3625) and
+  each card picks its own with `pick/2`.
+  """
+  def index(_field, ids) when ids in [nil, []], do: %{}
+
+  def index(%FieldDefinition{} = field, ids) when is_list(ids) do
+    ints = ids |> Enum.map(&to_id/1) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+    users = from(u in User, where: u.id in ^ints) |> Repo.all()
+    current = current_ids(field, users)
+
+    Map.new(users, fn user ->
+      {user.id,
+       %{
+         id: user.id,
+         name: User.display_name(user),
+         email: user.email,
+         former: not MapSet.member?(current, user.id)
+       }}
+    end)
+  end
+
+  @doc "The people `ids` name, in order and without repeats, from an `index/2`."
+  def pick(index, ids) when is_map(index) and is_list(ids) do
+    for id <- ids |> Enum.map(&to_id/1) |> Enum.uniq(), person = index[id], do: person
+  end
+
+  def pick(_index, _ids), do: []
 
   @doc "A person as it is shown: their name, and `(former member)` after it when they have left."
   def label(%{name: name, former: true}), do: "#{name} (former member)"

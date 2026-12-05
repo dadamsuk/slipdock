@@ -158,6 +158,8 @@ defmodule Slipdock.Wiki.Page do
     field :rollup, :map, virtual: true
     field :computed, :map, virtual: true, default: %{}
     field :scores, :map, virtual: true, default: %{}
+    # A person field's people (#3625), as on `Slipdock.Boards.Card`.
+    field :field_people, :map, virtual: true, default: %{}
     field :blocked_by, {:array, :map}, virtual: true, default: []
     field :blocks, {:array, :map}, virtual: true, default: []
     field :links_out, {:array, :map}, virtual: true, default: []
