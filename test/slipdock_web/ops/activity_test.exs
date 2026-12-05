@@ -60,16 +60,25 @@ defmodule SlipdockWeb.Ops.ActivityTest do
   end
 
   test "REST's ledger route is the ledger view, and answers as MCP's does", ctx do
-    rest = ctx.conn |> get("/api/boards/#{ctx.board.code}/ledger") |> json_response(200)
+    # Each answer stamps its own `until` from the clock (the ledger takes
+    # none), so one that crosses a second differs there: pin `since`, check
+    # every answer has an `until`, and compare the rest.
+    since = DateTime.utc_now() |> DateTime.add(-3600) |> DateTime.to_iso8601()
+    board = ctx.board.code
 
-    assert {false, ^rest} =
-             call_mcp_tool(ctx.conn, "activity", %{board: ctx.board.code, view: "ledger"})
+    answers = [
+      ctx.conn |> get("/api/boards/#{board}/ledger", %{since: since}) |> json_response(200),
+      ctx.conn
+      |> call_mcp_tool("activity", %{board: board, view: "ledger", since: since})
+      |> then(fn {false, answer} -> answer end),
+      ctx.conn
+      |> get("/api/boards/#{board}/activity", %{view: "ledger", since: since})
+      |> json_response(200)
+    ]
 
-    assert ^rest =
-             ctx.conn
-             |> get("/api/boards/#{ctx.board.code}/activity", %{view: "ledger"})
-             |> json_response(200)
-
+    for answer <- answers, do: assert({:ok, _, _} = DateTime.from_iso8601(answer["until"]))
+    [rest | others] = Enum.map(answers, &Map.delete(&1, "until"))
+    for other <- others, do: assert(other == rest)
     assert rest["count"] == 1
   end
 
