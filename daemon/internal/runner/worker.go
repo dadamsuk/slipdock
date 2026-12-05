@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -846,8 +847,9 @@ func (w *Worker) agentCommand(c Config, agent machine.Command, path string, job 
 // codexSandboxes are Codex's sandbox modes for the runner's permission
 // modes (#3487), which Runner.Check has held within the machine ceiling
 // and tierLimits within the job's trust tier: plan only reads; default
-// and acceptEdits write the working directory and its temporary
-// directories; bypassPermissions writes anywhere.
+// and acceptEdits write the working directory, its temporary directories
+// and its repository's git directory (codexGitDir); bypassPermissions
+// writes anywhere.
 var codexSandboxes = map[string]string{
 	"plan":              "read-only",
 	"default":           "workspace-write",
@@ -885,6 +887,51 @@ func codexSandbox(mode, executorName, goos string) ([]string, error) {
 		flags = append(flags, "-c", "sandbox_workspace_write.network_access=true")
 	}
 	return flags, nil
+}
+
+// codexGitDir gives a codex job at workspace-write its repository's git
+// directory to write as well (#3586), so it can commit. Codex keeps a
+// working directory's .git read-only at workspace-write, and a worktree's
+// git directory is outside the working directory anyway: without this,
+// git add fails on index.lock and a job at default or acceptEdits can't
+// commit. The git directory is the repository's common one (git
+// rev-parse --git-common-dir), which holds a worktree's own.
+//
+// That opens .git/hooks and .git/config to the job, as the confined
+// executor and a Claude job at the same modes already have them, so
+// codex at workspace-write is held no tighter than they are: what git
+// later runs from there is the job's code, bounded by the executor.
+// Outside a git repository the job runs as it was, with nothing to commit
+// to.
+func (w *Worker) codexGitDir(ctx context.Context, j *jobRun, argv []string) []string {
+	if w.Runner.Config.Agent != "codex" || !workspaceWrite(argv) {
+		return argv
+	}
+	dir := j.where()
+	out, err := w.Exec(ctx, dir, "git", "rev-parse", "--git-common-dir")
+	gitDir := strings.TrimSpace(out)
+	if err != nil || gitDir == "" || strings.Contains(gitDir, "\n") {
+		j.note("slipdock-runner: " + dir + " is not in a git repository, so the codex job can't commit there")
+		return argv
+	}
+	if !filepath.IsAbs(gitDir) {
+		gitDir = filepath.Join(dir, gitDir)
+	}
+	roots, _ := json.Marshal([]string{filepath.Clean(gitDir)}) // a JSON array of strings is a TOML one
+	// Before the prompt, codex's last argument.
+	last := len(argv) - 1
+	out2 := append(append([]string(nil), argv[:last]...), "-c", "sandbox_workspace_write.writable_roots="+string(roots))
+	return append(out2, argv[last])
+}
+
+// workspaceWrite is whether a codex command line runs at workspace-write.
+func workspaceWrite(argv []string) bool {
+	for i := 0; i+1 < len(argv); i++ {
+		if argv[i] == "--sandbox" && argv[i+1] == "workspace-write" {
+			return true
+		}
+	}
+	return false
 }
 
 // jobEnv is the environment a job and its hooks get: what the machine's
@@ -1018,6 +1065,8 @@ func (w *Worker) runAgent(ctx context.Context, j *jobRun) {
 		w.finish(ctx, job, j, 1, "failed", "", "")
 		return
 	}
+
+	argv = w.codexGitDir(ctx, j, argv)
 
 	if before != nil {
 		if rc := w.hook(ctx, j, *before, j.env); rc != 0 {

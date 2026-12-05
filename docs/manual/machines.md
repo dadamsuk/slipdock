@@ -543,8 +543,10 @@ runner's:
   `bypassPermissions` runs any command without asking.
   A `codex` job gets the same limits from Codex's own sandbox, and never
   asks: `plan` runs it `--sandbox read-only`, `default` and `acceptEdits`
-  `--sandbox workspace-write` (it writes the job's directory and reaches
-  the network, which the executor and a tier's network then limit), and
+  `--sandbox workspace-write` (it writes the job's directory and its
+  repository's git directory, so it can commit, even from a worktree, and
+  reaches the network, which the executor and a tier's network then
+  limit), and
   `bypassPermissions` `--sandbox danger-full-access`. On macOS, Codex's
   sandbox can't run inside the `confined` executor's, so a confined
   `codex` runner needs `bypassPermissions` there, and confined holds it;
