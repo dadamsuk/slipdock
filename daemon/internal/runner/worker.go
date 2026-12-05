@@ -1098,7 +1098,7 @@ func (w *Worker) runAgent(ctx context.Context, j *jobRun) {
 	started := w.Now()
 	if err == nil {
 		cmd.Stdout, cmd.Stderr = j.log, j.log
-		err = cmd.Start()
+		err = executor.Start(cmd)
 	}
 	if err != nil {
 		j.note("slipdock-runner: the agent didn't start: " + err.Error())
@@ -1395,7 +1395,7 @@ func (w *Worker) hookIn(ctx context.Context, ex executor.Executor, j *jobRun, h 
 	}
 	if err == nil {
 		cmd.Stdout, cmd.Stderr = j.log, j.log
-		err = cmd.Start()
+		err = executor.Start(cmd)
 	}
 	if err != nil {
 		j.note("slipdock-runner: the hook didn't start: " + err.Error())

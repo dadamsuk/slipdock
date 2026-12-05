@@ -32,8 +32,10 @@ import (
 // macOS, isn't in the job's worktree or is one of Apple's programs outside
 // it; and anything that runs as another account. A container job's
 // processes are the container runtime's to stop (it kills the whole
-// container), so they carry no tag. On Windows, taskkill /T stops the
-// tree by its parent links, and a process whose parent has gone escapes.
+// container), so they carry no tag. Windows needs no tag: each command
+// runs in a job object of its own (#3590, proc_windows.go), which holds
+// every process started in it, a child whose parent has gone included,
+// and stopping the job terminates the object.
 const treeVar = "SLIPDOCK_TREE"
 
 // newTreeTag is a fresh tag: the variable and its value, as an

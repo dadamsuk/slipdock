@@ -97,14 +97,14 @@ func TestStoppingAJobStopsWhatLeftItsGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	nb, _ := ex.Command(Proc{Dir: other, Env: []string{"SLIPDOCK_WORKTREE=" + other}}, os.Args[0], "helper-tick", neighbour)
-	if err := nb.Start(); err != nil {
+	if err := Start(nb); err != nil {
 		t.Fatal(err)
 	}
 	go func() { _ = nb.Wait() }()
 	t.Cleanup(func() { ex.Stop(nb, true) })
 
 	cmd, _ := ex.Command(Proc{Dir: dir, Env: []string{"SLIPDOCK_WORKTREE=" + dir}}, os.Args[0], "helper-escape", dir)
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)

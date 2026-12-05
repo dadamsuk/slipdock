@@ -196,7 +196,7 @@ func (c *confined) run(ctx context.Context, p Proc, name string, args ...string)
 	}
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		return "", err
 	}
 	done := make(chan error, 1)

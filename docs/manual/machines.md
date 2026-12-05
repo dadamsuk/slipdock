@@ -901,7 +901,9 @@ programs' environment (`/bin/sh`, `sleep`), so there a job in a worktree
 also loses every process of yours with no terminal working in the
 worktree. A process that clears its environment escapes (and on macOS
 one outside the worktree); a container job's are its runtime's to stop,
-and on Windows `taskkill /T` stops the tree a parent at a time. With `worktree` on (or `auto`, when two runners share a
+and on Windows each job runs in a job object of its own, which stopping
+the job ends with everything in it, a process whose parent has exited
+included. With `worktree` on (or `auto`, when two runners share a
 directory) each job gets a git worktree of its own, on the branch
 `card-<id>`: it starts from the origin's default branch, fetched first,
 never from whatever the runner's checkout has out. A card branch already

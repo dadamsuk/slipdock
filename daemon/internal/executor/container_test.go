@@ -359,7 +359,7 @@ func TestStoppingAContainerJobStopsTheContainer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		t.Fatal(err)
 	}
 	_ = cmd.Wait()

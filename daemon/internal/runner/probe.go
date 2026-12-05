@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dadamsuk/slipdock/daemon/internal/executor"
 	"github.com/dadamsuk/slipdock/daemon/internal/machine"
 )
 
@@ -240,7 +241,7 @@ func (w *Worker) asJob(ctx context.Context, j *jobRun, prog string, args ...stri
 	}
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
-	if err := cmd.Start(); err != nil {
+	if err := executor.Start(cmd); err != nil {
 		return "", err
 	}
 	done := make(chan int, 1)

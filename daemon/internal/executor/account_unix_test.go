@@ -216,7 +216,7 @@ func TestTheUserExecutor(t *testing.T) {
 	tick := filepath.Join(work, "tick")
 	cmd, _ := ex.Command(Proc{Dir: work}, "/bin/sh", "-c",
 		`(trap "" TERM; while :; do date +%s%N > tick; sleep 0.05; done) & trap "" TERM; wait`)
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
@@ -246,7 +246,7 @@ func TestTheUserExecutor(t *testing.T) {
 	escaped := filepath.Join(work, "escaped")
 	cmd, _ = ex.Command(Proc{Dir: work}, "/bin/sh", "-c",
 		`setsid /bin/sh -c 'while :; do date +%s%N > escaped; sleep 0.05; done' & wait`)
-	if err := cmd.Start(); err != nil {
+	if err := Start(cmd); err != nil {
 		t.Fatal(err)
 	}
 	done = make(chan error, 1)
