@@ -1,7 +1,7 @@
 defmodule SlipdockWeb.ButtonValueTest do
   @moduledoc """
   A button's `value` matches its `phx-value-value` (#2092, from findings
-  #342 and #553).
+  #342 and #553; beside the component tests since #3688).
 
   A browser sends a clicked button's own `value` attribute as `value`, and
   that overrides `phx-value-value`. So a button with `phx-value-value` and
@@ -13,7 +13,7 @@ defmodule SlipdockWeb.ButtonValueTest do
   """
   use ExUnit.Case, async: true
 
-  @root Path.expand("../..", __DIR__)
+  @root Path.expand("../../..", __DIR__)
 
   defp sources do
     @root

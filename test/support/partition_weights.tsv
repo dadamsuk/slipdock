@@ -531,7 +531,7 @@ test/slipdock_web/audit_rework_docs_test.exs	async	1080
 test/slipdock_web/batched_releases_docs_test.exs	async	958
 test/slipdock_web/board_refs_test.exs	async	1471
 test/slipdock_web/board_views_docs_test.exs	async	34
-test/slipdock_web/button_value_test.exs	async	1137
+test/slipdock_web/components/button_value_test.exs	async	1137
 test/slipdock_web/buttons_test.exs	async	6741
 test/slipdock_web/byte_range_test.exs	async	2
 test/slipdock_web/capture_removed_test.exs	async	5938
