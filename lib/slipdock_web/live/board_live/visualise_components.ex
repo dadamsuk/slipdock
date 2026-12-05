@@ -6,7 +6,7 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
   error), so every piece follows the theme, light or dark.
   """
   use SlipdockWeb, :html
-  alias SlipdockWeb.Dates
+  alias SlipdockWeb.{Dates, JobComponents}
 
   @doc """
   Seconds as the page writes them: 47s, 10m 47s, 1h 23m, 12.8 days. A dash
@@ -534,18 +534,16 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
                 <tr :for={j <- @jobs} id={"job-#{j.job_id}"}>
                   <td class="py-1.5 pr-2 font-mono text-xs">#{j.job_id}</td>
                   <td class="max-w-56 py-1.5 pr-2">
-                    <.link
-                      :if={j.card_id}
-                      navigate={~p"/boards/#{j.board_id}/cards/#{j.card_id}"}
-                      class="block truncate hover:underline"
+                    <%!-- A release job or a probe has no card (#3666). --%>
+                    <JobComponents.job_subject
+                      job={j}
+                      class="block truncate"
+                      link_class="hover:underline"
+                      none_class="text-base-content/70"
                       title={j.title}
                     >
                       {j.title || "card ##{j.card_id}"}
-                    </.link>
-                    <%!-- A release job or a probe has no card (#3666). --%>
-                    <span :if={is_nil(j.card_id)} class="block truncate text-base-content/70">
-                      {j.kind} job
-                    </span>
+                    </JobComponents.job_subject>
                   </td>
                   <td class="py-1.5 pr-2"><.outcome_chip job={j} /></td>
                   <td class="py-1.5">
@@ -793,16 +791,13 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
             do: "card ##{@r.current.card_id}",
             else: @r.current.kind}
         </div>
-        <.link
-          :if={@r.current.card_id}
-          navigate={~p"/boards/#{@r.current.board_id}/cards/#{@r.current.card_id}"}
-          class="block truncate text-sm font-medium hover:underline"
+        <JobComponents.job_subject
+          job={@r.current}
+          class="block truncate text-sm font-medium"
+          link_class="hover:underline"
         >
           {@r.current.title}
-        </.link>
-        <div :if={is_nil(@r.current.card_id)} class="truncate text-sm font-medium">
-          {@r.current.kind} job
-        </div>
+        </JobComponents.job_subject>
         <div class="h-1.5 overflow-hidden rounded-full bg-base-content/10" aria-hidden="true">
           <div
             class="h-full rounded-full bg-primary"

@@ -201,7 +201,10 @@ defmodule SlipdockWeb.API.RunnerController do
     conn
     |> put_resp_header("x-card-id", to_string(job.card_id))
     |> put_resp_header("x-card-ref", "##{job.card_id}")
-    |> put_resp_header("x-card-url", card_url(job))
+    |> put_resp_header(
+      "x-card-url",
+      SlipdockWeb.JobComponents.job_card_url(job, Slipdock.Automations.Runner.base_url())
+    )
   end
 
   defp context_headers(conn, job) do
@@ -395,9 +398,6 @@ defmodule SlipdockWeb.API.RunnerController do
 
   defp cap(text, max) when byte_size(text) > max, do: binary_part(text, 0, max)
   defp cap(text, _max), do: text
-
-  defp card_url(job),
-    do: "#{Slipdock.Automations.Runner.base_url()}/boards/#{job.board_id}/cards/#{job.card_id}"
 
   defp text_reply(conn, status, text, opts \\ []) do
     text = if opts[:newline] == false, do: text, else: text <> "\n"

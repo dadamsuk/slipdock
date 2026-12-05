@@ -15,7 +15,7 @@ defmodule SlipdockWeb.BoardLive.RunnersComponent do
   """
   use SlipdockWeb, :live_component
 
-  alias SlipdockWeb.LiveAccess
+  alias SlipdockWeb.{JobComponents, LiveAccess}
 
   import SlipdockWeb.SlipdockComponents, only: [copy_block: 1, relative_time: 1]
   import SlipdockWeb.ItemComponents, only: [panel_notice: 1]
@@ -893,14 +893,11 @@ defmodule SlipdockWeb.BoardLive.RunnersComponent do
         <dd id={"runner-now-#{@runner.id}"}>
           <%= if job = @d.current_job do %>
             job #{job.id} ({job.status})
-            <%= if job.card_id do %>
-              on
-              <.link navigate={~p"/boards/#{job.board_id}/cards/#{job.card_id}"} class="link">
-                #{job.card_id} {job.card && job.card.title}
-              </.link>
-            <% else %>
-              {job.kind}, checking the runner
-            <% end %>
+            ·
+            <JobComponents.job_subject job={job}>
+              #{job.card_id} {job.card && job.card.title}
+              <:none>{job.kind}, checking the runner</:none>
+            </JobComponents.job_subject>
             <span :if={job.step} id={"runner-step-#{@runner.id}"} class="block">
               {job.step}
               <span class="text-base-content/60">· {relative_time(job.step_at)}</span>
@@ -937,15 +934,11 @@ defmodule SlipdockWeb.BoardLive.RunnersComponent do
           <li :for={job <- @d.recent_jobs} class="flex gap-2">
             <span class="shrink-0 text-base-content/60">#{job.id}</span>
             <span class="shrink-0">{job.status}</span>
-            <.link
-              :if={job.card_id}
-              navigate={~p"/boards/#{job.board_id}/cards/#{job.card_id}"}
-              class="link min-w-0 flex-1 truncate"
-            >
-              #{job.card_id} {job.card && job.card.title}
-            </.link>
             <%!-- A probe has no card (#2580). --%>
-            <span :if={is_nil(job.card_id)} class="min-w-0 flex-1 truncate">{job.kind}</span>
+            <JobComponents.job_subject job={job} class="min-w-0 flex-1 truncate">
+              #{job.card_id} {job.card && job.card.title}
+              <:none>{job.kind}</:none>
+            </JobComponents.job_subject>
             <span class="shrink-0 text-base-content/50">
               {relative_time(job.finished_at || job.started_at || job.claimed_at || job.inserted_at)}
             </span>

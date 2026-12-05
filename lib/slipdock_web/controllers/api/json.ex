@@ -1855,14 +1855,22 @@ defmodule SlipdockWeb.API.JSON do
       else: job_view(j)
   end
 
-  # Every door picks what its reader sees through `job/2`.
+  # Every door picks what its reader sees through `job/2`. The card's URL is
+  # nil for a job with no card (#3667).
   defp job_view(%Slipdock.Runners.Job{} = j) do
+    j
+    |> job_fields()
+    |> Map.put(
+      :card_url,
+      SlipdockWeb.JobComponents.job_card_url(j, Slipdock.Automations.Runner.base_url())
+    )
+  end
+
+  defp job_fields(%Slipdock.Runners.Job{} = j) do
     %{
       id: j.id,
       card_id: j.card_id,
       card: if(Ecto.assoc_loaded?(j.card) and j.card, do: j.card.title),
-      card_url:
-        "#{Slipdock.Automations.Runner.base_url()}/boards/#{j.board_id}/cards/#{j.card_id}",
       board_id: j.board_id,
       rule_id: j.rule_id,
       pool: j.pool,
