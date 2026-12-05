@@ -679,6 +679,9 @@ func newRig(t *testing.T, cfg Config) *rig {
 		// A test's agent exits at once, before any tool call: the quick
 		// exit read (#2920) is off unless the test turns it on.
 		QuickExit: -1,
+		// A codex job's namespace check (#4447) passes unless the test
+		// says otherwise: CI's Linux may refuse them.
+		usernsCheck: []string{self("userns").Path, "helper", "userns", "0", filepath.Join(base, "userns-checked"), ""},
 	}
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
