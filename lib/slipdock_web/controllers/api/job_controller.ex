@@ -74,17 +74,7 @@ defmodule SlipdockWeb.API.JobController do
     end
   end
 
-  defp machine_scope(conn, "daemon") do
-    case conn.assigns[:api_token] do
-      %{scope_boards: [_ | _]} ->
-        {:error, :forbidden,
-         "this API token is limited to some boards, so it can't enrol a machine: machines " <>
-           "belong to the account (use a token without a board limit)"}
-
-      _ ->
-        :ok
-    end
-  end
+  defp machine_scope(conn, "daemon"), do: Authorize.unconfined(conn, :enrol_machine)
 
   defp machine_scope(_conn, _scenario), do: :ok
 

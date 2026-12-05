@@ -66,6 +66,7 @@ test/slipdock_web/device_approval_browser_only_test.exs
 test/slipdock/no_sleep_test.exs
 test/slipdock/flaky_patterns_test.exs
 test/slipdock/regex_unicode_test.exs
+test/slipdock/confined_token_refusals_test.exs
 
 # Docs and skills held to the server
 test/slipdock/docs_facts_test.exs

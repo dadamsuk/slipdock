@@ -23,7 +23,7 @@ defmodule SlipdockWeb.API.MachineController do
   alias Slipdock.Machines
   alias Slipdock.Machines.{Enrolment, EnrolmentKey, Machine}
   alias Slipdock.Runners.{MachineRunners, MachineSetup, Probe, Steering}
-  alias SlipdockWeb.API.MachineJSON
+  alias SlipdockWeb.API.{Authorize, MachineJSON}
   alias Slipdock.RateLimit
 
   @poll_interval_seconds 5
@@ -617,19 +617,12 @@ defmodule SlipdockWeb.API.MachineController do
   defp not_found(conn), do: conn |> put_status(:not_found) |> json(%{error: "machine not found"})
 
   defp refuse_board_scoped_token(conn, _opts) do
-    case conn.assigns[:api_token] do
-      %{scope_boards: [_ | _]} ->
+    case Authorize.unconfined(conn, :manage_machines) do
+      :ok ->
         conn
-        |> put_status(:forbidden)
-        |> json(%{
-          error:
-            "this API token is limited to some boards, so it can't manage machines: " <>
-              "they belong to the account (use a token without a board limit)"
-        })
-        |> halt()
 
-      _ ->
-        conn
+      {:error, :forbidden, message} ->
+        conn |> put_status(:forbidden) |> json(%{error: message}) |> halt()
     end
   end
 

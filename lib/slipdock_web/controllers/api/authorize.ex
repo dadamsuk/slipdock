@@ -26,22 +26,47 @@ defmodule SlipdockWeb.API.Authorize do
 
   @doc """
   `:ok` unless the request's token is confined to some boards, else the
-  refusal saying it is the token's scope that can't `what` ("create
-  boards"): for what reaches past any one board, as making a board does,
-  which a confined token could not reach after (#3361). A session, or a
-  token for the whole account, is let through.
+  refusal saying it is the token's scope that stopped it: for what reaches
+  past any one board, as making a board does, which a confined token could
+  not reach after (#3361). A session, or a token for the whole account, is
+  let through.
+
+  `what` is either what the token can't do ("create boards"), for the
+  general refusal, or the name of one of the refusals below, whose words
+  say more about why (#3362). Every refusal of a confined token is made
+  here, so the words stay in one place (MOD-1); a check fails CI on one
+  written out anywhere else (`test/slipdock/confined_token_refusals_test.exs`).
   """
   def unconfined(conn, what) do
     case conn.assigns[:api_token] do
-      %{scope_boards: [_ | _]} ->
-        {:error, :forbidden,
-         "this API token's scope doesn't allow it to #{what}: it is confined to some " <>
-           "boards (see Account → API tokens). Don't retry."}
-
-      _ ->
-        :ok
+      %{scope_boards: [_ | _]} -> {:error, :forbidden, confined(what)}
+      _ -> :ok
     end
   end
+
+  defp confined(:install_tool), do: "this token is confined to some boards, so it can't make one"
+
+  defp confined(:enrol_machine),
+    do:
+      "this API token is limited to some boards, so it can't enrol a machine: machines " <>
+        "belong to the account (use a token without a board limit)"
+
+  defp confined(:manage_machines),
+    do:
+      "this API token is limited to some boards, so it can't manage machines: " <>
+        "they belong to the account (use a token without a board limit)"
+
+  # The assistant reads with tools scoped to the user, not the token, so a
+  # confined token would get an answer drawn from the rest (#338).
+  defp confined(:ask),
+    do:
+      "this API token's scope doesn't allow it: ask reads across every board, " <>
+        "and this token is confined to some (use search, or an unscoped token)"
+
+  defp confined(what) when is_binary(what),
+    do:
+      "this API token's scope doesn't allow it to #{what}: it is confined to some " <>
+        "boards (see Account → API tokens). Don't retry."
 
   def board(conn, board, need) do
     conn

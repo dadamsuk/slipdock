@@ -103,7 +103,7 @@ defmodule SlipdockWeb.Ops.InstallTool do
   end
 
   defp install_tool(params, ref, user, auth) do
-    with :ok <- unscoped(auth.assigns[:api_token]),
+    with :ok <- Authorize.unconfined(auth, :install_tool),
          {:ok, tool} <- fetch(user, ref) do
       case Tools.install_board(user, tool, version: params["version"], name: params["name"]) do
         {:ok, result} ->
@@ -120,11 +120,6 @@ defmodule SlipdockWeb.Ops.InstallTool do
       end
     end
   end
-
-  defp unscoped(%{scope_boards: [_ | _]}),
-    do: {:error, :forbidden, "this token is confined to some boards, so it can't make one"}
-
-  defp unscoped(_), do: :ok
 
   defp fetch(user, ref) do
     case Tools.fetch(user, ref) do
