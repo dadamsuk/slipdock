@@ -351,3 +351,41 @@ wget -q -T 5 -O /dev/null http://1.1.1.1/ 2>/dev/null && echo "direct yes" || ec
 		t.Errorf("the container has a network:\n%s", got)
 	}
 }
+
+// A confined job's temporary directory is its scratch, for Claude Code too,
+// which reads CLAUDE_CODE_TMPDIR and not TMPDIR (#3589).
+func TestAConfinedJobsTempDirIsItsScratch(t *testing.T) {
+	dir := t.TempDir()
+	scratch := filepath.Join(dir, "scratch")
+	launcher := filepath.Join(dir, "slipdock-runner")
+	_ = os.WriteFile(launcher, []byte("#!/bin/sh\n"), 0o755)
+	landlock := landlockABI
+	landlockABI = func() int { return landlockNetABI }
+	defer func() { landlockABI = landlock }()
+	defer func(p string) { sandboxExec = p }(sandboxExec)
+	sandboxExec = launcher
+	s := Settings{Launcher: launcher, Environ: func() []string { return []string{"PATH=/usr/bin"} }}
+	c := &confined{local: &local{s: s}}
+	for _, goos := range []string{"linux", "darwin"} {
+		c.s.GOOS = goos
+		cmd, err := c.Command(Proc{Dir: dir, Scratch: scratch,
+			Env: []string{"CLAUDE_CODE_TMPDIR=/tmp", "TMPDIR=/tmp"}}, "/bin/true")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range []string{"TMPDIR", "CLAUDE_CODE_TMPDIR"} {
+			if v := envValue(cmd.Env, name); v != scratch {
+				t.Errorf("%s: %s = %q, want the scratch %q", goos, name, v, scratch)
+			}
+		}
+		cmd, err = c.Command(Proc{Dir: dir}, "/bin/true")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, kv := range cmd.Env {
+			if k, _, _ := strings.Cut(kv, "="); k == "TMPDIR" || k == "CLAUDE_CODE_TMPDIR" {
+				t.Errorf("%s: no scratch, but %s", goos, kv)
+			}
+		}
+	}
+}

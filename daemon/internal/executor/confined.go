@@ -137,7 +137,9 @@ func (c *confined) Command(p Proc, prog string, args ...string) (*exec.Cmd, erro
 	cmd.Dir = p.Dir
 	cmd.Env = append(append(c.environ(), p.Env...), "PWD="+p.Dir)
 	if p.Scratch != "" {
-		cmd.Env = append(cmd.Env, "TMPDIR="+p.Scratch)
+		// Claude Code takes its temp directory from CLAUDE_CODE_TMPDIR or
+		// /tmp, never TMPDIR, and /tmp isn't writable here (#3589).
+		cmd.Env = append(cmd.Env, "TMPDIR="+p.Scratch, "CLAUDE_CODE_TMPDIR="+p.Scratch)
 	}
 	if e := c.s.Egress; e != nil {
 		// Last, so that they win over the job's own.
