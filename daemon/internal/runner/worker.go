@@ -416,8 +416,8 @@ func (w *Worker) giveBack(ctx context.Context, job *Job) bool {
 	text := fmt.Sprintf("slipdock-runner: given back unrun, as the agent %s is held on this machine until %s (%s); its card untouched",
 		w.Runner.Config.Agent, tr.until.Format(time.RFC3339), tr.reason)
 	sleep := func(d time.Duration) { _ = w.Sleep(ctx, d) }
-	body := newRedactor(w.secrets(), []string{job.Token}).text(text)
-	if err := w.Client.Requeue(ctx, w.Runner.ID, job.ID, 0, tr.kind, tr.until, tr.reason, body, sleep); err != nil {
+	red := newRedactor(w.secrets(), []string{job.Token})
+	if err := w.Client.Requeue(ctx, w.Runner.ID, job.ID, 0, tr.kind, tr.until, red.text(tr.reason), red.text(text), sleep); err != nil {
 		w.say("warn: job #%d: could not give it back: %v", job.ID, err)
 	}
 	return true
@@ -1511,10 +1511,12 @@ func (w *Worker) finish(ctx context.Context, job *Job, j *jobRun, rc int, status
 // report is finish, with the trouble that sends a job back (#2920).
 func (w *Worker) report(ctx context.Context, job *Job, j *jobRun, rc int, status, merged, text string, tr *trouble) {
 	var body scrubbed
+	red := newRedactor(w.secrets(), []string{job.Token})
 	if j != nil {
 		body = w.tail(j)
+		red = j.redact
 	} else {
-		body = newRedactor(w.secrets(), []string{job.Token}).text(text)
+		body = red.text(text)
 	}
 	if ctx.Err() != nil {
 		var cancel context.CancelFunc
@@ -1531,7 +1533,7 @@ func (w *Worker) report(ctx context.Context, job *Job, j *jobRun, rc int, status
 		}
 		err = w.Client.Tripped(ctx, w.Runner.ID, job.ID, rc, status, what, body, sleep)
 	} else if tr != nil {
-		err = w.Client.Requeue(ctx, w.Runner.ID, job.ID, rc, tr.kind, tr.until, tr.reason, body, sleep)
+		err = w.Client.Requeue(ctx, w.Runner.ID, job.ID, rc, tr.kind, tr.until, red.text(tr.reason), body, sleep)
 	} else {
 		err = w.Client.Finish(ctx, w.Runner.ID, job.ID, rc, status, merged, body, sleep)
 	}
