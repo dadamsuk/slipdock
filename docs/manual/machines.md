@@ -550,8 +550,17 @@ runner's:
   `bypassPermissions` `--sandbox danger-full-access`. On macOS, Codex's
   sandbox can't run inside the `confined` executor's, so a confined
   `codex` runner needs `bypassPermissions` there, and confined holds it;
-  any lower mode is refused. A mode the ceiling or the job's tier doesn't
-  allow never reaches Codex.
+  any lower mode is refused. On Linux, Codex's sandbox is bubblewrap,
+  which needs unprivileged user namespaces: before a `codex` job at
+  `plan`, `default` or `acceptEdits` the daemon runs `unshare -Ur true`
+  as the job would, and where that is refused (Ubuntu 23.10 and later
+  set `kernel.apparmor_restrict_unprivileged_userns=1`) the job is not
+  run, and its log says why. Allow them with an AppArmor profile for
+  `bwrap` that grants `userns`, or for every program with
+  `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`; or run
+  the runner at `bypassPermissions` under the `confined` or `container`
+  executor, which then holds it. A mode the ceiling or the job's tier
+  doesn't allow never reaches Codex.
 
 So share a runner's board only with people you would let use the machine
 that way. `slipdock machine add-runner` prints this when it adds a runner,

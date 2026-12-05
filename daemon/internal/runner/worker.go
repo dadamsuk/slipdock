@@ -127,6 +127,10 @@ type Worker struct {
 	// QuickExit is how soon an agent that exits non-zero before a tool
 	// call reads as the machine's trouble (quickExit; < 0 off).
 	QuickExit time.Duration
+	// usernsCheck is the command that tells whether a job may make an
+	// unprivileged user namespace, which Codex's Linux sandbox needs
+	// (codexUserns; default unshare -Ur true).
+	usernsCheck []string
 }
 
 // Defaults fills what wasn't set.
@@ -928,6 +932,60 @@ func (w *Worker) codexGitDir(ctx context.Context, j *jobRun, argv []string) []st
 	return append(out2, argv[last])
 }
 
+// codexUserns refuses a codex job whose sandbox can't start (#4447).
+// On Linux, Codex's sandbox (plan's read-only, and default's and
+// acceptEdits' workspace-write) is bubblewrap, which needs unprivileged
+// user namespaces. Where they are refused, as Ubuntu 23.10 and later do
+// with kernel.apparmor_restrict_unprivileged_userns=1, every command the
+// job runs fails, yet codex exec still exits 0, so the job would
+// "succeed" having changed nothing. So before such a job the daemon makes
+// one as the job would (unshare -Ur true, through the job's executor in
+// its directory), and a refusal fails the job saying why and what allows
+// them. A check that can't run at all (no unshare, exit 127) is noted and
+// the job runs, as it did before the check.
+func (w *Worker) codexUserns(ctx context.Context, j *jobRun, argv []string) error {
+	if w.Runner.Config.Agent != "codex" || w.GOOS != "linux" || !codexSandboxed(argv) {
+		return nil
+	}
+	check := w.usernsCheck
+	if len(check) == 0 {
+		check = []string{"unshare", "-Ur", "true"}
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	out, err := w.asJob(ctx, j, check[0], check[1:]...)
+	if err == nil {
+		return nil
+	}
+	out = strings.TrimSpace(out)
+	if !strings.HasPrefix(err.Error(), "exit ") || err.Error() == "exit 127" {
+		j.note("slipdock-runner: couldn't check that codex's sandbox can make a user namespace (" +
+			strings.Join(check, " ") + ": " + err.Error() + "), so the job runs without the check")
+		return nil
+	}
+	if out != "" {
+		out = ": " + out
+	}
+	return fmt.Errorf("codex's sandbox on Linux (bubblewrap) needs unprivileged user namespaces, and this machine "+
+		"refuses them (%s failed, %v%s), so the codex job at permission mode %s was not run: every command in it "+
+		"would fail. Allow them for bwrap with an AppArmor profile that grants userns (Ubuntu 23.10 and later), "+
+		"or for everyone with sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 "+
+		"(kernel.unprivileged_userns_clone=1 on kernels that have it); "+
+		"or run this runner at bypassPermissions, which turns Codex's sandbox off, under the confined or container executor",
+		strings.Join(check, " "), err, out, w.Runner.Config.PermissionMode)
+}
+
+// codexSandboxed is whether a codex command line runs in Codex's own
+// sandbox: read-only or workspace-write, not danger-full-access.
+func codexSandboxed(argv []string) bool {
+	for i := 0; i+1 < len(argv); i++ {
+		if argv[i] == "--sandbox" {
+			return argv[i+1] != "danger-full-access"
+		}
+	}
+	return false
+}
+
 // workspaceWrite is whether a codex command line runs at workspace-write.
 func workspaceWrite(argv []string) bool {
 	for i := 0; i+1 < len(argv); i++ {
@@ -1071,6 +1129,14 @@ func (w *Worker) runAgent(ctx context.Context, j *jobRun) {
 	}
 
 	argv = w.codexGitDir(ctx, j, argv)
+	if err := w.codexUserns(ctx, j, argv); err != nil {
+		w.say("job #%d: %v", job.ID, err)
+		j.note("slipdock-runner: " + err.Error())
+		w.afterHook(ctx, j, 1, "failed")
+		j.lane.close(ctx, w.Exec, j.note)
+		w.finish(ctx, job, j, 1, "failed", "", "")
+		return
+	}
 
 	if before != nil {
 		if rc := w.hook(ctx, j, *before, j.env); rc != 0 {
