@@ -50,9 +50,11 @@ defmodule SlipdockWeb.RedReleaseDocsTest do
       Slipdock.DocsFacts.assert_states(SlipdockWeb.APIGuide.markdown(), claim, "the API guide")
     end
 
-    test "each says a fix card accepted with no code clears it and releases nothing (#2993)",
+    test "each says a fix card accepted with no code leaves the warning until a release " <>
+           "deploys past it (#2993, #4249)",
          %{conn: conn} do
-      claim = ~s(the fix card "accepted with no code" clears it and releases nothing)
+      claim =
+        ~s(the fix card "accepted with no code" releases nothing and leaves the warning until a release deploys past it)
 
       {:ok, _view, html} = live(conn, ~p"/help/boards")
       Slipdock.DocsFacts.assert_states(html, claim, "/help/boards")
@@ -62,6 +64,22 @@ defmodule SlipdockWeb.RedReleaseDocsTest do
       Slipdock.DocsFacts.assert_states(flow, claim, "/help/agents/flow")
 
       for path <- @places, do: Slipdock.DocsFacts.assert_states(read(path), claim, path)
+    end
+
+    test "none says a fix card accepted with no code clears it any more (#4249)",
+         %{conn: conn} do
+      gone = ~r/accepted with no code[^.()]*?\bclears\b|no-code acceptance[^.()]*?\bclears\b/
+
+      for path <- @swept do
+        refute read(path) =~ gone, "#{path} still says a no-code fix card clears the red release"
+      end
+
+      for page <- [~p"/help/boards", ~p"/help/agents/flow"] do
+        {:ok, _view, html} = live(conn, page)
+        refute html =~ gone, "#{page} still says a no-code fix card clears the red release"
+      end
+
+      refute SlipdockWeb.APIGuide.markdown() =~ gone
     end
 
     test "none names the hold or its door any more (#3179)", %{conn: conn} do

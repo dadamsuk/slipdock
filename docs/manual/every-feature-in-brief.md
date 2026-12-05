@@ -554,9 +554,10 @@ and MCP) and a link to the page that covers it.
     failed, with the failing run, a `critical` fix card naming the batch
     goes on top of the ready list, and *Release now* and the age cap still
     release, with a warning that names the failing run. The fix card's
-    merge releases; accepted with no code, it clears the warning and
-    releases nothing. A deploy that then succeeds at the failed sha or past
-    it (the failed run rerun, or a later release) clears it too.
+    merge releases and clears it; accepted with no code, it releases
+    nothing and leaves the warning until a release deploys past it. A
+    deploy that succeeds at the failed sha or past it (the failed run
+    rerun, or a later release) clears it.
 
 ### Run an agent against a board
 

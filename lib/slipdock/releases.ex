@@ -52,14 +52,17 @@ defmodule Slipdock.Releases do
   counts from the failed release's end rather than the oldest merge, so
   it doesn't fire again the minute a release fails. The red release
   stands, on the release banner, until the fix card merges (its merge
-  releases, `card_merged/1`) or is accepted with no code (its cause was
-  outside the repository, #2993: that releases nothing), or a succeeded
-  deploy of the tree to the failed environment at the failed sha or newer
-  (the failed run rerun, or a later release) clears it (#2996): the fix
-  card is then archived if nobody has started it, else told. A second red
-  release while one stands keeps the first and files no second card. A
-  release job that failed to fire, a backfilled deploy and a board that
-  releases on merge are no red release.
+  releases, `card_merged/1`), or a succeeded deploy of the tree to the
+  failed environment at the failed sha or newer (the failed run rerun, or a
+  later release) clears it (#2996): the fix card is then archived if nobody
+  has started it, else told. The fix card accepted with no code (its cause
+  was outside the repository, #2993) releases nothing and clears nothing
+  (#4249): nothing was deployed, so production is no less stuck, and the
+  warning stands until a deploy past the failed one. A second red release
+  while one stands keeps the first and files no second card, saying so
+  when the first's fix card is done already. A release job that failed to
+  fire, a backfilled deploy and a board that releases on merge are no red
+  release.
   """
 
   import Ecto.Query
@@ -339,16 +342,16 @@ defmodule Slipdock.Releases do
   (`release_when_done`, #4182). The fix card of a red release (#2838) clears it
   first, and asks whatever its priority. Anything else is left for the
   next trigger, as is a card accepted with no commit (nothing merged): the
-  fix card accepted so (#2993) clears the red release and asks for
-  nothing, since nothing new merged and a release is a person's or a
-  merge's to start.
+  fix card accepted so (#2993) asks for nothing, since nothing new merged
+  and a release is a person's or a merge's to start, and clears nothing
+  (#4249): the red release stands until a deploy past it (#2996).
   """
   def card_merged(%Card{} = card) do
     board = Repo.get!(Board, card.board_id)
 
     cond do
       not batched?(board) -> :ok
-      fix_card?(board, card) -> fixed(board, card, merged?(card))
+      red = fixed_red(board, card) -> fixed(board, card, merged?(card), red)
       not merged?(card) -> :ok
       card.priority == "critical" -> request(board, "critical", "##{card.id} #{card.title}")
       card.release_when_done -> request(board, "release_when_done", "##{card.id} #{card.title}")
@@ -356,32 +359,37 @@ defmodule Slipdock.Releases do
     end
   end
 
-  defp fix_card?(board, %Card{id: id}),
-    do: match?(%{"fix_card_id" => ^id}, current_red(Board.root_id(board)))
+  # The red release standing whose fix card `card` is, or nil.
+  defp fixed_red(board, %Card{id: id}) do
+    case current_red(Board.root_id(board)) do
+      %{"fix_card_id" => ^id} = red -> red
+      _other -> nil
+    end
+  end
 
   # Accepted with a commit and no "no code" reason: something merged.
   defp merged?(%Card{} = card),
     do: is_binary(merged_sha(card)) and not Slipdock.Verified.Evidence.no_code?(card)
 
-  defp fixed(board, %Card{} = card, true) do
+  defp fixed(board, %Card{} = card, true, _red) do
     _ = cleared(root(board), "fix card ##{card.id} merged", "Its merge releases.")
     request(board, "critical", "##{card.id} #{card.title}")
   end
 
-  # Nothing merged (#2993): the red release clears, and the batch waits
-  # for the next trigger.
-  defp fixed(board, %Card{verify_state: "accepted"} = card, false) do
-    _ =
-      cleared(
-        root(board),
-        "fix card ##{card.id} accepted with no code",
-        "Nothing was released: the batch goes at the next trigger."
-      )
+  # Nothing merged (#2993): nothing was deployed either, so the red
+  # release stands until a deploy past it clears it (#2996, #4249), and
+  # the batch waits for the next trigger.
+  defp fixed(board, %Card{verify_state: "accepted"} = card, false, red) do
+    log(
+      root(board),
+      "Fix card ##{card.id} accepted with no code: the red release stands " <>
+        "(#{red["reason"]}) until a release deploys past it. Nothing was released."
+    )
 
     :ok
   end
 
-  defp fixed(_board, _card, false), do: :ok
+  defp fixed(_board, _card, false, _red), do: :ok
 
   @doc """
   Asks for a release of `board`'s tree. `trigger` is one of
@@ -818,9 +826,31 @@ defmodule Slipdock.Releases do
     case locked(root, fn -> set_red(root, red) end) do
       :recorded -> recorded(root, red)
       {:same, red} -> said_more(root, red)
-      :kept -> log(root, "Another release failed; the first one's fix card stands, no second.")
+      :kept -> kept(root)
     end
   end
+
+  # A second red release kept the first: its fix card stands, or is done
+  # already and the first's cause is still there (#4249).
+  defp kept(root) do
+    case current_red(root.id) do
+      %{"fix_card_id" => id} when is_integer(id) ->
+        if fix_card_done?(id) do
+          log(
+            root,
+            "Another release failed; the red release stands, and its fix card ##{id} " <>
+              "is done already: its cause isn't fixed in production. No second card."
+          )
+        else
+          log(root, "Another release failed; the first one's fix card stands, no second.")
+        end
+
+      _no_fix_card ->
+        log(root, "Another release failed; the first one's fix card stands, no second.")
+    end
+  end
+
+  defp fix_card_done?(id), do: match?(%Card{completed: true}, Repo.get(Card, id))
 
   defp reason(nil), do: "the release failed"
   defp reason(stage), do: "the release failed at #{stage}"
@@ -966,8 +996,10 @@ defmodule Slipdock.Releases do
       "#{run}.\n\nReleases on this board aren't held: Release now and the age cap " <>
       "still release, warning that this one failed, until this card merges, which " <>
       "releases. If the cause is outside the repository and this card is accepted " <>
-      "with no code, that clears the warning and releases nothing: the batch goes at " <>
-      "the next trigger (Release now, a critical merge, a Release when done merge or the age cap)." <>
+      "with no code, that releases nothing and doesn't clear the warning: it stands " <>
+      "until a release deploys past the failed one, so apply the fix where it lives " <>
+      "before closing this card. The batch goes at the next trigger (Release now, a " <>
+      "critical merge, a Release when done merge or the age cap)." <>
       "\n\n**The batch**\n\n#{batch}"
   end
 
@@ -1067,7 +1099,7 @@ defmodule Slipdock.Releases do
   defp comment(card, body),
     do: Boards.Comments.add_comment(card, body)
 
-  # A red release cleared by its fix card (#2993), `why` and `then` saying
+  # A red release cleared by its fix card's merge, `why` and `then` saying
   # how and what follows. `{:ok, red}`, or `{:error, :not_red}`.
   defp cleared(root, why, then) do
     case locked(root, fn -> clear_red(root) end) do

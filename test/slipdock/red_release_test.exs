@@ -5,7 +5,8 @@ defmodule Slipdock.RedReleaseTest do
   banner's line and files one critical fix card; Release now, the age cap,
   a queued follow-up and a critical merge still release, each warning with
   the failing run; the fix card's merge clears it and releases, and the
-  fix card accepted with no code clears it and releases nothing (#2993).
+  fix card accepted with no code releases nothing (#2993) and leaves it
+  standing until a release deploys past it (#4249).
   """
   use Slipdock.DataCase, async: true
 
@@ -254,6 +255,44 @@ defmodule Slipdock.RedReleaseTest do
                "Another release failed; the first one's fix card stands"
     end
 
+    test "a second red release after the first's fix card was done says the cause is still " <>
+           "there (#4249)",
+         ctx do
+      red!(ctx.board, "deploy")
+      first = Releases.red_release(ctx.board)
+      [fix] = fix_cards(ctx.board)
+
+      Repo.update_all(from(c in Card, where: c.id == ^fix.id),
+        set: [completed: true, verify_state: "accepted"]
+      )
+
+      assert Releases.card_merged(Repo.get!(Card, fix.id)) == :ok
+      red!(ctx.board, "deploy")
+
+      assert Releases.red_release(ctx.board) == first
+      assert [_one] = fix_cards(ctx.board)
+      line = List.last(activity(ctx.board))
+      assert line =~ "Another release failed; the red release stands, and its fix card ##{fix.id}"
+      assert line =~ "is done already: its cause isn't fixed in production. No second card."
+    end
+
+    test "a second red release while the first has no fix card says the first's stands",
+         ctx do
+      red!(ctx.board, "deploy")
+      first = Releases.red_release(ctx.board)
+
+      Repo.update_all(from(b in Board, where: b.id == ^ctx.board.id),
+        set: [red_release: %{first | "fix_card_id" => nil}]
+      )
+
+      red!(ctx.board, "test")
+
+      assert Releases.red_release(ctx.board)["deployment_id"] == first["deployment_id"]
+
+      assert List.last(activity(ctx.board)) =~
+               "Another release failed; the first one's fix card stands"
+    end
+
     test "one failure recorded in two steps fills in its own record: no second card, no 'again'",
          ctx do
       merged!(ctx.todo, "In the batch")
@@ -345,8 +384,10 @@ defmodule Slipdock.RedReleaseTest do
       assert fix.description =~ "until this card merges, which releases"
 
       assert fix.description =~
-               "accepted with no code, that clears the warning and releases nothing: " <>
-                 "the batch goes at the next trigger"
+               "accepted with no code, that releases nothing and doesn't clear the warning: " <>
+                 "it stands until a release deploys past the failed one"
+
+      assert fix.description =~ "The batch goes at the next trigger"
 
       refute fix.description =~ "refused"
     end
@@ -565,34 +606,76 @@ defmodule Slipdock.RedReleaseTest do
       assert Releases.red_release(ctx.board) == nil
     end
 
-    test "the fix card accepted with no code clears it and releases nothing (#2993)",
+    test "the fix card accepted with no code releases nothing and leaves it standing " <>
+           "(#2993, #4249)",
          ctx do
       waiting = merged!(ctx.todo, "Waited behind the failure")
+      red = Releases.red_release(ctx.board)
 
       Repo.update_all(from(c in Card, where: c.id == ^ctx.fix.id),
         set: [completed: true, verify_state: "accepted"]
       )
 
-      Releases.subscribe(ctx.board)
       assert Releases.card_merged(Repo.get!(Card, ctx.fix.id)) == :ok
-      assert Releases.red_release(ctx.board) == nil
+      assert Releases.red_release(ctx.board) == red
+      assert Releases.red_text(Releases.status(ctx.board)) =~ "Last release failed"
       assert Repo.aggregate(Request, :count) == 0
       assert Releases.status(ctx.board).running == nil
-      # An open board's banner hears it go.
+
+      line = List.last(activity(ctx.board))
+
+      assert line =~
+               "Fix card ##{ctx.fix.id} accepted with no code: the red release stands " <>
+                 "(the release failed at deploy) until a release deploys past it."
+
+      assert line =~ "Nothing was released."
+      refute Enum.any?(activity(ctx.board), &(&1 =~ "Red release cleared"))
+
+      # The batch goes at the next trigger, still warning.
+      assert {:ok, :started, request} = Releases.release_now(ctx.board, "Dana")
+      assert waiting.id in request.card_ids
+      assert List.last(activity(ctx.board)) =~ "Warning: the last release failed"
+    end
+
+    test "the fix card accepted with no code, then a deploy past the failed sha: that clears it",
+         ctx do
+      failed_sha = Releases.red_release(ctx.board)["sha"]
+
+      Repo.update_all(from(c in Card, where: c.id == ^ctx.fix.id),
+        set: [completed: true, verify_state: "accepted"]
+      )
+
+      assert Releases.card_merged(Repo.get!(Card, ctx.fix.id)) == :ok
+      assert Releases.red_release(ctx.board)
+
+      Releases.subscribe(ctx.board)
+      deployed!(ctx.board, failed_sha)
+
+      assert Releases.red_release(ctx.board) == nil
       board_id = ctx.board.id
       assert_receive {:release_changed, ^board_id}
 
-      line = List.last(activity(ctx.board))
-      assert line =~ "Red release cleared: fix card ##{ctx.fix.id} accepted with no code"
-      assert line =~ "Nothing was released: the batch goes at the next trigger."
-
-      # The batch goes at the next trigger, with no warning now.
-      assert {:ok, :started, request} = Releases.release_now(ctx.board, "Dana")
-      assert waiting.id in request.card_ids
+      assert List.last(activity(ctx.board)) =~
+               "Red release cleared: `#{String.slice(failed_sha, 0, 7)}` deployed"
     end
 
-    test "the fix card accepted with a no-code reason clears only, whatever commit its " <>
-           "verifier named",
+    test "the fix card accepted with no code after the red release cleared says nothing",
+         ctx do
+      Repo.update_all(from(c in Card, where: c.id == ^ctx.fix.id),
+        set: [completed: true, verify_state: "accepted"]
+      )
+
+      card = Repo.get!(Card, ctx.fix.id)
+      # Cleared by a deploy before the acceptance's merge hook runs.
+      Repo.update_all(from(b in Board, where: b.id == ^ctx.board.id), set: [red_release: nil])
+      before = activity(ctx.board)
+
+      assert Releases.card_merged(card) == :ok
+      assert activity(ctx.board) == before
+    end
+
+    test "the fix card accepted with a no-code reason releases nothing and clears nothing, " <>
+           "whatever commit its verifier named",
          ctx do
       Repo.update_all(from(c in Card, where: c.id == ^ctx.fix.id),
         set: [
@@ -604,14 +687,16 @@ defmodule Slipdock.RedReleaseTest do
       )
 
       assert Releases.card_merged(Repo.get!(Card, ctx.fix.id)) == :ok
-      assert Releases.red_release(ctx.board) == nil
+      assert Releases.red_release(ctx.board)["fix_card_id"] == ctx.fix.id
       assert Repo.aggregate(Request, :count) == 0
+      assert List.last(activity(ctx.board)) =~ "accepted with no code: the red release stands"
     end
 
     test "the fix card not accepted clears nothing", ctx do
       assert Releases.card_merged(Repo.get!(Card, ctx.fix.id)) == :ok
       assert Releases.red_release(ctx.board)["fix_card_id"] == ctx.fix.id
       refute Enum.any?(activity(ctx.board), &(&1 =~ "Red release cleared"))
+      refute Enum.any?(activity(ctx.board), &(&1 =~ "accepted with no code"))
     end
 
     test "another card accepted with no code clears nothing", ctx do
@@ -636,6 +721,7 @@ defmodule Slipdock.RedReleaseTest do
 
       assert Releases.card_merged(Repo.get!(Card, ctx.fix.id)) == :ok
       refute Enum.any?(activity(ctx.board), &(&1 =~ "Red release cleared"))
+      refute Enum.any?(activity(ctx.board), &(&1 =~ "accepted with no code"))
     end
 
     test "there is no lifting it by hand: the hold's door is gone", _ctx do
@@ -845,7 +931,7 @@ defmodule Slipdock.RedReleaseTest do
       %{board: board, fix: fix, builder: agent.("builder"), checker: agent.("checker")}
     end
 
-    test "completed --no-code and accepted: it clears, nothing is asked, the card is done",
+    test "completed --no-code and accepted: it stands, nothing is asked, the card is done",
          ctx do
       waiting = merged!(ctx.todo, "Waited behind the failure")
 
@@ -874,12 +960,12 @@ defmodule Slipdock.RedReleaseTest do
 
       assert card.completed
       assert card.verify_state == "accepted"
-      assert Releases.red_release(ctx.board) == nil
+      assert Releases.red_release(ctx.board)["fix_card_id"] == ctx.fix.id
       assert Repo.aggregate(Request, :count) == 0
       assert Repo.all(from(j in Job, where: j.kind == "release")) == []
 
       assert List.last(activity(ctx.board)) =~
-               "Red release cleared: fix card ##{ctx.fix.id} accepted with no code"
+               "Fix card ##{ctx.fix.id} accepted with no code: the red release stands"
 
       assert [%{id: id}] = Releases.status(ctx.board).awaiting
       assert id == waiting.id

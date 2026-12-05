@@ -602,7 +602,7 @@ slipdock release <board>                      # owner, on a board with batched r
                                               # and Release now is how a person ships. Not shipped counts from the release there, not the merge
                                               # A red release holds nothing (#3179): Release now still releases, warning with the failing run;
                                               # the critical fix card it filed releases when it merges: fix that
-                                              # (accepted with no code, `done --no-code` for a cause outside the repo, it clears and releases nothing)
+                                              # (accepted with no code, `done --no-code` for a cause outside the repo, it releases nothing and leaves the warning until a release deploys past it: apply the fix first)
                                               # (a deploy succeeding at the failed sha or past it, a rerun too, clears it by itself)
 slipdock releases <board>                     # where its releases stand: running, queued, the last ended, the cards awaiting
 slipdock set-board <board> --release-command "make release"   # the one line a release job runs (default: gh workflow run release.yml

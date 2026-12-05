@@ -690,8 +690,8 @@ Release now</em>
 
       and the age cap still release, with a warning that names the failing run. The fix
       card&#39;s merge clears the failure and releases; the fix card accepted with no code (a
-      cause outside the repository) clears it and releases nothing: the batch then goes at
-      the next trigger. A deploy that succeeds at the failed sha or past it (the failed run
+      cause outside the repository) releases nothing and leaves the warning until a release
+      deploys past it: the batch then goes at the next trigger. A deploy that succeeds at the failed sha or past it (the failed run
       rerun, or a later release) clears it too, and archives the fix card if nothing had
       started on it.
     </li>

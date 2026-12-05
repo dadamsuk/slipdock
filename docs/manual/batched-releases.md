@@ -123,14 +123,17 @@ the answer's `warning` over the API and MCP, the CLI's output and the
 board's activity). When the fix card merges, the failure clears and its
 critical trigger releases. When the cause was outside the repository and
 the fix card is accepted with no code (`slipdock done <card> --no-code`),
-the failure clears and nothing is released: nothing new merged, so the
-batch goes at the next trigger (*Release now*, a critical merge, a *Release when done* merge or
-the age cap), and the fix card says so. A deploy that succeeds to the failed
+nothing is released and it leaves the warning standing until a release
+deploys past it: nothing was deployed, so production is no less stuck
+until the fix is applied where it lives and a release goes out. The batch
+goes at the next trigger (*Release now*, a critical merge, a *Release when
+done* merge or the age cap), and the fix card says so. A deploy that succeeds to the failed
 environment at the failed sha, or with it among its commits (the failed
 run rerun, or a later release), clears it too, and the board's activity
 says so: the fix card is archived if nothing has started on it (it is
 still in the ready list with no job), and otherwise gets a comment and is
-left open. A second red release while one stands files no second card. A
+left open. A second red release while one stands files no second card,
+and the board's activity says when its fix card is done already. A
 release job that failed to fire, a backfilled deploy and a board that
 releases on merge file no fix card.
 
