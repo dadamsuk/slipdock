@@ -20,7 +20,7 @@ export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
 e2e_start
 trap 'kill $DRIVE 2>/dev/null || true; kill $E2E_SERVER 2>/dev/null || true; sleep 1; mix ecto.drop --quiet 2>/dev/null || true' EXIT
 
-PAGES=$(mix run -e '
+PAGES=$(e2e_seed '
   alias Slipdock.{Accounts, Repo, Vaults, Wiki}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   now = DateTime.utc_now() |> DateTime.truncate(:second)

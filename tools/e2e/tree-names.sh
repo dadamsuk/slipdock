@@ -12,7 +12,7 @@ e2e_start
 # LiveViewTest has no layout, so this has to be built CSS.
 mix tailwind slipdock > /dev/null 2>&1
 
-ids=$(mix run -e '
+ids=$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Repo, Wiki}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   board = Boards.get_board!('"$KB"')
@@ -27,7 +27,7 @@ read -r CARDS FOLDER <<<"$ids"
 
 node tools/e2e/tree-names.mjs "$LINK" "$BASE" "$KB" "$CARDS" "$FOLDER"
 
-mix run -e '
+e2e_seed '
   {:ok, user} = Slipdock.Accounts.get_or_create_user_by_email("e2e@example.com")
   unless user.tree_names == "short", do: raise("not kept: #{user.tree_names}")
   IO.puts("ok: the choice is saved on the person")

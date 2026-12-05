@@ -17,7 +17,7 @@ e2e_start
 
 node tools/e2e/passkey.mjs "$LINK" "http://localhost:$PORT"
 
-mix run -e '
+e2e_seed '
   user = Slipdock.Accounts.get_user_by_email("e2e@example.com")
   if Slipdock.Accounts.Passkeys.list(user) != [], do: raise("the passkey was not removed")
   IO.puts("ok: the passkey is gone from the database")

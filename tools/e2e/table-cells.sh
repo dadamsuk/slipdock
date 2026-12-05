@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-IDS=$(mix run -e '
+IDS=$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [_backlog, todo | _] = Enum.sort_by(board.columns, & &1.position)

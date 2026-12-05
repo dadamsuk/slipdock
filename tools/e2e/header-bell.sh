@@ -8,7 +8,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 # Two alerts, so the bell wears its count as it does in the card's screenshot.
-mix run -e '
+e2e_seed '
   for t <- ["Overdue", "Stuck"], do: {:ok, _} = Slipdock.Automations.raise_alert(%{"board_id" => '"$KB"', "title" => t})
 ' > /dev/null
 node tools/e2e/header-bell.mjs "$LINK" "$BASE" "$KB"

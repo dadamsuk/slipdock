@@ -2,7 +2,12 @@
 # the user's vault (/Keystone and /Journal Desk), a folder Specs with a
 # note "Acme call" in it, a server of its own, and a sign-in link. Source it,
 # then call e2e_start; it sets KB HUNT SPECS PAGE LINK BASE, and the server
-# and database go when the script exits.
+# and database go when the script exits. Seed with e2e_seed, below.
+#
+# E2E_SEED_ONLY=1 runs a script up to its browser: the database, its seeds,
+# the server and the sign-in link run as usual, and the script stops at its
+# first browser step, failing if a seed did. tools/e2e/check-seeds.sh runs
+# every script so.
 set -euo pipefail
 
 PORT="${PORT:-4112}"
@@ -56,3 +61,32 @@ e2e_start() {
     File.rm(path)
   ' | tail -1)
 }
+
+# e2e_seed CODE runs a script's own seed (Elixir, in single quotes) as the
+# app's own -e would, with the e2e owner (e2e@example.com) as the actor
+# behind its writes: a write the policy checks (Boards.Columns.create_column/2
+# and the rest) is refused when nobody is acting (#4183). A step that is
+# someone else's puts them as actor itself. Its output is the seed's.
+e2e_seed() {
+  mix run -e '
+    {:ok, e2e_owner} = Slipdock.Accounts.get_or_create_user_by_email("e2e@example.com")
+    Slipdock.Actor.put(Slipdock.Actor.web(e2e_owner))
+  '"$1"
+}
+
+# In seed-only mode the script ends, passing, at its first browser step:
+# node running a browser script (tools/e2e/*.mjs) says so and exits, since
+# whatever comes after checks what the browser did. The fakes (fake-*.mjs)
+# and `node -e` still run, since the seeds and the server may need them.
+if [[ "${E2E_SEED_ONLY:-}" == 1 ]]; then
+  node() {
+    case "${1:-}" in
+      */fake-*.mjs | fake-*.mjs) command node "$@" ;;
+      *.mjs)
+        echo "e2e: seeds ran; seed only, so stopping before the browser: $1"
+        exit 0
+        ;;
+      *) command node "$@" ;;
+    esac
+  }
+fi

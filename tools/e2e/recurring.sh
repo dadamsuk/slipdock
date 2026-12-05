@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-CARD=$(mix run -e '
+CARD=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [backlog | _] = Enum.sort_by(board.columns, & &1.position)
@@ -21,7 +21,7 @@ CARD=$(mix run -e '
 
 node tools/e2e/recurring.mjs "$LINK" "$BASE" "$KB" "$CARD" || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
-mix run -e '
+e2e_seed '
   user = Slipdock.Accounts.get_user_by_email("e2e@example.com")
   if user.timezone != "America/New_York", do: raise("timezone is #{inspect(user.timezone)}")
   series = Slipdock.Recurrence.for_card(%{id: '"$CARD"'})

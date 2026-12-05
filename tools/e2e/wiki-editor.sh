@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '
+e2e_seed '
   kb = Slipdock.Boards.get_board!('"$KB"')
   {:ok, _} = Slipdock.Wiki.create_page(kb, %{"title" => "Plain notes", "body" => "## Notes\n\nNothing secret here."})
   {:ok, _} = Slipdock.Wiki.create_page(kb, %{"title" => "Vaulted", "body" => "Door: 🔐β 💡usual💡U2FsdGVkX19abcdefghijklmnop= 🔐"})

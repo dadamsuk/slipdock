@@ -35,7 +35,7 @@ mkdir -p "$WORK"
 (cd daemon && go build -o "$SCRATCH/slipdock-runner" ./cmd/slipdock-runner)
 DAEMON="$SCRATCH/slipdock-runner"
 
-read -r CARD KEY <<<"$(mix run -e '
+read -r CARD KEY <<<"$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Machines, Repo}
   user = Accounts.get_user_by_email("e2e@example.com")
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
@@ -66,7 +66,7 @@ local["no_skills_update"] = True
 json.dump(local, open(path, "w"), indent=2)
 PY
 
-JOB=$(mix run -e '
+JOB=$(e2e_seed '
   alias Slipdock.{Boards, Machines, Repo, Runners}
   alias Slipdock.Runners.MachineRunners
   machine = Repo.get!(Slipdock.Machines.Machine, '"$MACHINE"')
@@ -113,7 +113,7 @@ node tools/e2e/daemon-job-log.mjs "$LINK" "$BASE" "$KB" "$CARD" "$JOB" || {
 kill $RUNNER 2>/dev/null || true
 wait $RUNNER 2>/dev/null || true
 
-mix run -e '
+e2e_seed '
   alias Slipdock.Runners.{Transcript, TranscriptView}
   job = Slipdock.Runners.get_job('"$JOB"')
   raw = Transcript.read(job)

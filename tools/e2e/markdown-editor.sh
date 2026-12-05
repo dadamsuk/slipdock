@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-CARD=$(mix run -e '
+CARD=$(e2e_seed '
   board = Slipdock.Boards.get_board!('"$KB"')
   {:ok, card} = Slipdock.Boards.Cards.create_card(hd(board.columns), %{"title" => "Editor card"})
   IO.puts("CARD #{card.id}")
@@ -19,7 +19,7 @@ CARD=$(mix run -e '
 
 node tools/e2e/markdown-editor.mjs "$LINK" "$BASE" "$KB" "$CARD"
 
-mix run -e '
+e2e_seed '
   alias Slipdock.{Boards, Repo, Wiki}
   page = Repo.get!(Wiki.Page, '"$PAGE"')
   images = length(String.split(page.body, "/attachments/")) - 1

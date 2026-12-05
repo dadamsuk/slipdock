@@ -10,14 +10,14 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 
 # A page on the other board, to open from the vault's tree.
-mix run -e '
+e2e_seed '
   hunt = Slipdock.Boards.get_board!('"$HUNT"')
   {:ok, _} = Slipdock.Wiki.create_page(hunt, %{"title" => "Launch", "body" => "Start in May."})
 ' > /dev/null
 
 node tools/e2e/vault-view.mjs "$LINK" "$BASE"
 
-mix run -e '
+e2e_seed '
   page = Slipdock.Repo.get!(Slipdock.Wiki.Page, '"$PAGE"')
   unless page.body =~ "Edited in the vault view", do: raise("not saved: #{inspect(page.body)}")
   IO.puts("ok: the edit is saved")

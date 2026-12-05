@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-FILE=$(mix run -e '
+FILE=$(e2e_seed '
   path = Path.join(System.tmp_dir!(), "e2e-cat-#{System.os_time()}")
   File.write!(path, "PNGBYTES")
   kb = Slipdock.Boards.get_board!('"$KB"')
@@ -20,7 +20,7 @@ FILE=$(mix run -e '
 
 node tools/e2e/tree-drag.mjs "$LINK" "$BASE" "$KB"
 
-mix run -e '
+e2e_seed '
   file = Slipdock.Repo.get!(Slipdock.Wiki.WikiFile, '"$FILE"')
   page = Slipdock.Repo.get!(Slipdock.Wiki.Page, '"$PAGE"')
   unless file.folder_id == '"$SPECS"', do: raise("file not moved: #{inspect(file.folder_id)}")

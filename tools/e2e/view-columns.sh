@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '
+e2e_seed '
   alias Slipdock.{Boards, Fields, Repo}
   Slipdock.Policy.as_system("an e2e seed", fn ->
     board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)

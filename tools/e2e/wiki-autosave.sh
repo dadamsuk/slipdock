@@ -12,7 +12,7 @@ e2e_start
 
 node tools/e2e/wiki-autosave.mjs "$LINK" "$BASE" "$KB" || { grep -E "\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
-mix run -e '
+e2e_seed '
   import Ecto.Query
   alias Slipdock.{Boards, Repo, Wiki}
   page = Repo.one!(from p in Wiki.Page, where: p.title == "Pasted first")

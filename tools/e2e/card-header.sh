@@ -12,7 +12,7 @@ source "$(dirname "$0")/lib.sh"
 mix tailwind slipdock > /dev/null 2>&1
 e2e_start
 
-IDS=$(mix run -e '
+IDS=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [first | _] = Enum.sort_by(board.columns, & &1.position)

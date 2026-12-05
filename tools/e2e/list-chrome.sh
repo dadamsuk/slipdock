@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 # Enough lists to scroll at 1440, one of them a favourite, one with a card.
-COL=$(mix run -e '
+COL=$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Favourites}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   board = Boards.get_board!('"$KB"')

@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-IDS=$(mix run -e '
+IDS=$(e2e_seed '
   import Ecto.Query
   alias Slipdock.{Boards, Repo, Runners}
   alias Slipdock.Boards.CardMove

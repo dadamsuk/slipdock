@@ -10,7 +10,7 @@
 # Needs playwright-core on NODE_PATH and Chromium at CHROME_PATH.
 source "$(dirname "$0")/lib.sh"
 e2e_start
-mix run -e '
+e2e_seed '
   alias Slipdock.{Boards, Timeline}
   alias Slipdock.Swimlanes.Config
   board = Boards.get_board!('"$KB"') |> Slipdock.Repo.preload(:columns)

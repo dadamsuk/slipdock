@@ -12,8 +12,10 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 
 token() {
-  mix run -e '
+  e2e_seed '
     {:ok, u} = Slipdock.Accounts.get_or_create_user_by_email("'"$1"'")
+    # A person makes their own token: act as them, not as the owner.
+    Slipdock.Actor.put(Slipdock.Actor.web(u))
     {t, _} = Slipdock.Accounts.create_api_token(u, "e2e")
     IO.puts("TOKEN " <> t)
   ' | grep '^TOKEN' | cut -d' ' -f2

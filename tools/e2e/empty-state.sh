@@ -11,7 +11,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 # The fixture page with no versions, and the board with nothing in its log.
 # Journal Desk ($HUNT) has no pages, rules, cards, tags or runners.
-SLUG=$(mix run -e '
+SLUG=$(e2e_seed '
   import Ecto.Query
   page = Slipdock.Repo.get!(Slipdock.Wiki.Page, '"$PAGE"')
   # A runner with no jobs on Keystone; no built-in templates, so the

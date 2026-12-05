@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-MACHINE="$(mix run -e '
+MACHINE="$(e2e_seed '
   alias Slipdock.{Accounts, Machines, Repo}
   user = Accounts.get_user_by_email("e2e@example.com")
   board = Repo.get!(Slipdock.Boards.Board, '"$KB"')

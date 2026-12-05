@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 mix tailwind slipdock > /dev/null 2>&1 || true
 e2e_start
-ids=$(mix run -e '
+ids=$(e2e_seed '
   alias Slipdock.Boards
   kb = Boards.get_board!('"$KB"')
   {:ok, loose} = Boards.Cards.create_card(hd(kb.columns), %{"title" => "Loose end"})

@@ -15,7 +15,7 @@ mix tailwind slipdock > /dev/null 2>&1
 e2e_start
 
 # Keystone verifies work with advisory lanes; an epic on it has subcards.
-SUB=$(mix run -e '
+SUB=$(e2e_seed '
   alias Slipdock.{Accounts, Boards}
   {:ok, _u} = Accounts.get_or_create_user_by_email("e2e@example.com")
   b = Boards.get_board!('"$KB"')

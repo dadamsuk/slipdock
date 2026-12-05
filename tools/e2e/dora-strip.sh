@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '
+e2e_seed '
   alias Slipdock.{Boards, Deployments}
   board = Boards.get_board!('"$KB"')
   {:ok, board} = Boards.update_board(board, %{"delivery_metrics" => true})

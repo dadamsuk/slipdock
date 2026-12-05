@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-CARD=$(mix run -e '
+CARD=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [first | _] = Enum.sort_by(board.columns, & &1.position)
@@ -20,7 +20,7 @@ CARD=$(mix run -e '
 
 node tools/e2e/handoff.mjs "$LINK" "$BASE" "$KB" "$CARD" "${SHOTS:-}" || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
-mix run -e '
+e2e_seed '
   h = Slipdock.Boards.Handoffs.current_handoff(%Slipdock.Boards.Card{id: '"$CARD"'})
   if h != nil, do: raise("still a handoff after Clear: #{inspect(h.next_step)}")
   n = length(Slipdock.Boards.Handoffs.handoff_history(%Slipdock.Boards.Card{id: '"$CARD"'}))

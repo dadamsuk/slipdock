@@ -9,15 +9,20 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-FRIEND=$(mix run -e '
+FRIEND=$(e2e_seed '
   alias Slipdock.{Access, Accounts, Boards, Vaults, Wiki}
   {:ok, owner} = Accounts.get_or_create_user_by_email("e2e@example.com")
   {:ok, friend} = Accounts.get_or_create_user_by_email("friend@example.com")
+  # The friend makes their own board, folder and token; the owner shares.
+  as = fn user -> Slipdock.Actor.put(Slipdock.Actor.web(user)) end
+  as.(friend)
   {:ok, mine} = Boards.create_board(%{"name" => "Friend board", "code" => "friende2e"}, owner_id: friend.id)
   {:ok, inbox} = Wiki.create_folder(mine, %{"name" => "Inbox"})
   vault = Vaults.root(friend)
   specs = Wiki.get_folder('"$SPECS"')
+  as.(owner)
   {:ok, grant} = Access.grant(specs, friend, "read", owner)
+  as.(friend)
   {:ok, _} = Wiki.FolderPlacements.add(specs, inbox, friend)
   {token, _} = Accounts.create_api_token(friend, "rehearsal")
   IO.puts("FRIEND #{vault.id} #{grant.id} #{token}")
@@ -42,12 +47,12 @@ echo "my own words" > "$STUB"
 OUT=$(cli sync "$MIRROR")
 grep -q "/shared/pages/$PAGE)" "$STUB" || { echo "FAIL: the edited stub wasn't put back"; exit 1; }
 echo "$OUT" | grep -q "↺ Friend board/Inbox/Specs/Acme call.md" || { echo "FAIL: the sync log didn't say why: $OUT"; exit 1; }
-mix run -e '
+e2e_seed '
   unless Slipdock.Wiki.get_page!('"$PAGE"').body == "Went well.", do: raise("the stub edit reached the page")
 ' > /dev/null
 echo "ok: an edit to a stub was put back, the log said why, and the page is untouched"
 
-mix run -e 'Slipdock.Access.revoke(Slipdock.Access.get_grant!('"$GRANT"'))' > /dev/null
+e2e_seed 'Slipdock.Access.revoke(Slipdock.Access.get_grant!('"$GRANT"'))' > /dev/null
 cli sync "$MIRROR" > /dev/null
 test -e "$STUB" && { echo "FAIL: the stub outlived the share"; exit 1; }
 test -d "$MIRROR/Friend board/Inbox/Specs" && { echo "FAIL: the stub folder outlived the share"; exit 1; }

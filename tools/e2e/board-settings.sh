@@ -17,7 +17,7 @@ mix tailwind slipdock > /dev/null 2>&1
 e2e_start
 
 # Two tags and a ready-made rule on Keystone.
-mix run -e '
+e2e_seed '
   alias Slipdock.{Accounts, Actor, Automations, Boards}
   {:ok, u} = Accounts.get_or_create_user_by_email("e2e@example.com")
   # Making tags needs someone behind it: the owner.
