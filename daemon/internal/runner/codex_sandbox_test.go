@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"encoding/json"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -165,8 +166,11 @@ func codexRepo(t *testing.T, dir string) {
 	}
 }
 
+// writableRoots is the argument as codex gets it: a TOML (JSON) array, so a
+// Windows path's backslashes come escaped.
 func writableRoots(dir string) string {
-	return `arg=-c` + "\n" + `arg=sandbox_workspace_write.writable_roots=["` + dir + `"]` + "\n"
+	roots, _ := json.Marshal([]string{dir})
+	return "arg=-c\narg=sandbox_workspace_write.writable_roots=" + string(roots) + "\n"
 }
 
 func TestACodexJobAtWorkspaceWriteMayWriteItsGitDirectory(t *testing.T) {
