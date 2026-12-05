@@ -12,7 +12,6 @@ e2e_start
 
 e2e_seed '
   alias Slipdock.{Boards, Fields, Repo}
-  Slipdock.Policy.as_system("an e2e seed", fn ->
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [todo | _] = Enum.sort_by(board.columns, & &1.position)
   {:ok, size} = Fields.create_field(board, %{"name" => "Size", "kind" => "select", "options" => ["Small", "Large"]})
@@ -27,7 +26,6 @@ e2e_seed '
   {:ok, _} = Fields.set_value(large, size, "large")
   {:ok, _} = Fields.set_value(large, effort, "8")
   {:ok, _} = Fields.set_value(large, launch, "2027-06-01")
-  end)
 ' > /dev/null
 
 node tools/e2e/filter-fields.mjs "$LINK" "$BASE" "$KB" "${SHOTS:-}" || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
