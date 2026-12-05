@@ -59,7 +59,7 @@ defmodule SlipdockWeb.API.SearchController do
 
   @doc "Asks the assistant a question it answers by searching."
   def ask(conn, params) do
-    with :ok <- whole_account(conn.assigns[:api_token]),
+    with :ok <- Authorize.unconfined(conn, :ask),
          {:ok, question} <- required(params["q"] || params["question"], "q"),
          {:ok, board} <- ask_board(conn, params["board"]),
          {:ok, answer} <-
@@ -75,17 +75,6 @@ defmodule SlipdockWeb.API.SearchController do
       other -> other
     end
   end
-
-  # The assistant reads with a dozen tools of its own — boards, cards, pages,
-  # people — each scoped to the user. A token confined to some boards would
-  # get an answer drawn from the rest, so it is refused rather than half-kept.
-  defp whole_account(%{scope_boards: [_ | _]}),
-    do:
-      {:error, :forbidden,
-       "this API token's scope doesn't allow it: ask reads across every board, " <>
-         "and this token is confined to some (use search, or an unscoped token)"}
-
-  defp whole_account(_token), do: :ok
 
   # `board` keeps the assistant to one board, as the MCP `ask` tool's does.
   defp ask_board(_conn, ref) when ref in [nil, ""], do: {:ok, nil}

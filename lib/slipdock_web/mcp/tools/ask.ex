@@ -38,8 +38,8 @@ defmodule SlipdockWeb.MCP.Tools.Ask do
   def read_only?, do: true
 
   @impl true
-  def call(args, %{user: user, token: token} = context) do
-    with :ok <- whole_account(token),
+  def call(args, %{user: user} = context) do
+    with :ok <- Args.refusal(SlipdockWeb.API.Authorize.unconfined(Args.auth(context), :ask)),
          {:ok, question} <- Args.required(args, "question"),
          {:ok, board} <- board(args, context),
          {:ok, answer} <- Slipdock.AI.Researcher.ask(user, [], question, board: board) do
@@ -51,17 +51,6 @@ defmodule SlipdockWeb.MCP.Tools.Ask do
        }}
     end
   end
-
-  # As /api/ask: the assistant reads with tools scoped to the user, not the
-  # token, so a token confined to some boards would get an answer drawn from
-  # the rest. Refused rather than half-kept (#338).
-  defp whole_account(%{scope_boards: [_ | _]}),
-    do:
-      {:error,
-       "this API token's scope doesn't allow it: ask reads across every board, " <>
-         "and this token is confined to some (use search, or an unscoped token)"}
-
-  defp whole_account(_token), do: :ok
 
   defp board(args, context) do
     with {:ok, ref} when is_binary(ref) <- Args.optional(args, "board") do
