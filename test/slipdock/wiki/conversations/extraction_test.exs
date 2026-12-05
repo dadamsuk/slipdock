@@ -115,6 +115,8 @@ defmodule Slipdock.Wiki.Conversations.ExtractionTest do
 
   test "a held-back queue leaves the capture made and no job", ctx do
     # The tree's open jobs at their cap: the queue refuses, the capture stands.
+    # The fillers' prompts are never a page code: one that matched the
+    # capture's own code would be taken as its job already queued (#4489).
     max = Runners.limits().max_open_per_tree
     now = DateTime.utc_now(:second)
 
@@ -126,7 +128,7 @@ defmodule Slipdock.Wiki.Conversations.ExtractionTest do
           root_board_id: ctx.kb.id,
           pool: "memory",
           kind: "memory",
-          prompt: "W-#{n}",
+          prompt: "held-#{n}",
           status: "queued",
           inserted_at: now,
           updated_at: now
