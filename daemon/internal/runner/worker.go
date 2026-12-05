@@ -70,6 +70,10 @@ type Worker struct {
 	// CIWait is how long a verify job's pull request's checks are waited
 	// for before the job starts (30 minutes), read every CIPoll (30 s).
 	CIWait, CIPoll time.Duration
+	// VerifyDir is where a verify job's clone is made (default: the
+	// system's temporary directory). A test points it at its own, so a
+	// clone a killed run left can't reach another test (#3668).
+	VerifyDir string
 	// verify marks a verify job's worker (forVerify): its container mounts
 	// the agent's login alone. jobToken is the job's own token, which a
 	// transcript never carries.
