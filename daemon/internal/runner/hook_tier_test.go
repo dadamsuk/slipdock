@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dadamsuk/slipdock/daemon/internal/executor"
 	"github.com/dadamsuk/slipdock/daemon/internal/machine"
@@ -294,6 +295,20 @@ func realRuntime(t *testing.T) string {
 	return ""
 }
 
+// haveImage pulls image with rt if it isn't here, so the pull isn't timed
+// as part of a job (#4457).
+func haveImage(t *testing.T, rt, image string) {
+	t.Helper()
+	if exec.Command(rt, "image", "inspect", image).Run() == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	if b, err := exec.CommandContext(ctx, rt, "pull", image).CombinedOutput(); err != nil {
+		t.Fatalf("%s pull %s: %v: %s", rt, image, err, b)
+	}
+}
+
 // TestABelowOwnerHookInARealContainer: under Docker or Podman (skipped
 // elsewhere), a member job's after hook can't read the machine's key, and
 // under an allowlist can't reach a host off it.
@@ -303,7 +318,11 @@ func TestABelowOwnerHookInARealContainer(t *testing.T) {
 	if image == "" {
 		image = "alpine:3"
 	}
+	haveImage(t, rt, image)
 	r := newRig(t, Config{AfterHook: "report", Image: image})
+	// A real container under the race detector, on a busy machine, can
+	// take longer than a fake job's 20 s (#4457).
+	r.wait = 2 * time.Minute
 	r.w.GOOS = "linux"
 	r.w.Offered = []string{executor.Me, executor.Confined, executor.Container}
 	r.w.Images = []string{image}

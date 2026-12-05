@@ -588,7 +588,16 @@ func (s *server) finish(id int64) (finished, bool) {
 // waitFor polls cond until it holds, failing the test after a while.
 func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	waitWithin(t, what, 0, cond)
+}
+
+// waitWithin is waitFor with its own deadline; 0 is waitFor's 20 s.
+func waitWithin(t *testing.T, what string, within time.Duration, cond func() bool) {
+	t.Helper()
+	if within <= 0 {
+		within = 20 * time.Second
+	}
+	deadline := time.Now().Add(within)
 	for !cond() {
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting for %s", what)
@@ -615,6 +624,9 @@ type rig struct {
 	// releaseKey signs what the fake server serves; the worker checks
 	// against its public half.
 	releaseKey ed25519.PrivateKey
+	// wait is how long run waits for a job; 0 is waitFor's. A test
+	// whose job starts a real container sets more (#4457).
+	wait time.Duration
 }
 
 type logBuf struct {
@@ -710,7 +722,7 @@ func (r *rig) run(done func() bool) {
 			}
 		}
 	}()
-	waitFor(r.t, "the job", done)
+	waitWithin(r.t, "the job", r.wait, done)
 	cancel()
 	err := <-stopped
 	ended = true
