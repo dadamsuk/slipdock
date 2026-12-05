@@ -12,7 +12,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 trap 'kill $E2E_SERVER 2>/dev/null || true; sleep 1; mix ecto.drop --quiet 2>/dev/null || true' EXIT
 
-SLUG=$(mix run -e '
+SLUG=$(e2e_seed '
   alias Slipdock.{Accounts, Wiki}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   kb = Slipdock.Boards.get_board!('"$KB"')

@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-SUB=$(mix run -e '
+SUB=$(e2e_seed '
   alias Slipdock.{Boards, Repo, Runners}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [first | _] = Enum.sort_by(board.columns, & &1.position)
@@ -23,7 +23,7 @@ SUB=$(mix run -e '
 
 node tools/e2e/pause.mjs "$LINK" "$BASE" "$KB" "$SUB" "${SHOTS:-}" || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
-mix run -e '
+e2e_seed '
   board = Slipdock.Boards.get_board!('"$KB"')
   if Slipdock.Runners.pauses(board) != [], do: raise("a pause is still open")
 

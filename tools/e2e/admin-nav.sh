@@ -15,7 +15,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 # Sign-up by approval, with somebody waiting, so Sign-ups is listed with a
 # count; and an ordinary account to be refused.
-mix run -e '
+e2e_seed '
   {:ok, _} =
     Slipdock.Settings.update(%{
       "smtp_host" => "smtp.example.com",

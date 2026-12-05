@@ -15,6 +15,14 @@ defmodule Slipdock.E2ESeedCallsTest do
   The CLI (`SlipdockCLI…`) is a Mix project of its own in `cli/`, not loaded
   here, so a call on it is checked against `cli/lib`'s source instead: the
   module is defined there, with a `def` of that name (any arity).
+
+  A script's seeds run through `e2e_seed '…'` (`tools/e2e/lib.sh`), which
+  puts the e2e owner as the actor first: a write the policy checks is refused
+  with nobody acting, and two scripts' seeds died on `create_column/2` that
+  way (#4183). So a bare `mix run -e` outside `lib.sh` fails here too, but
+  for one that starts the app itself (`--no-start`, the sign-in links) and
+  one run in the CLI's project (`cd cli`). `tools/e2e/check-seeds.sh` runs
+  every script's seeds for real, without the browser.
   """
   use ExUnit.Case, async: true
 
@@ -37,9 +45,30 @@ defmodule Slipdock.E2ESeedCallsTest do
         source = File.read!(path)
         runs = length(Regex.scan(~r/\bmix run\b/, source))
 
-        assert runs == length(seeds(source)),
+        assert runs + length(Regex.scan(~r/\be2e_seed '/, source)) == length(seeds(source)),
                "#{path}: a `mix run` this test can't read; give it `-e '…'` in single quotes"
       end
+    end
+
+    test "every script seeds with someone behind its writes" do
+      bare =
+        for path <- Path.wildcard(Path.join(@dir, "*.sh")),
+            Path.basename(path) != "lib.sh",
+            line <- bare_runs(File.read!(path)) do
+          "#{path}:#{line}"
+        end
+
+      assert bare == [],
+             "seed with e2e_seed '…' (tools/e2e/lib.sh), not a bare mix run -e:\n" <>
+               Enum.join(bare, "\n")
+    end
+
+    test "e2e_seed puts the e2e owner as the actor before the seed" do
+      lib = File.read!(Path.join(@dir, "lib.sh"))
+      [definition] = Regex.run(~r/^e2e_seed\(\) \{\n.*?^\}/ms, lib)
+      assert definition =~ ~s|get_or_create_user_by_email("e2e@example.com")|
+      assert definition =~ "Slipdock.Actor.put(Slipdock.Actor.web(e2e_owner))"
+      assert definition =~ ~s|'"$1"|
     end
 
     test "there are seeds to read" do
@@ -65,6 +94,31 @@ defmodule Slipdock.E2ESeedCallsTest do
       assert first =~ "get_board!(1)"
       assert first =~ ~S|"#{board.id} 1/x"|
       assert second == "Slipdock.Accounts.x(1, $B)"
+    end
+
+    test "reads an e2e_seed like a mix run -e" do
+      script = ~S"""
+      COL=$(e2e_seed '
+        IO.puts(Slipdock.Boards.get_board!('"$KB"').id)
+      ' | grep COL)
+      """
+
+      assert [{1, code}] = seeds(script)
+      assert code =~ "get_board!(1)"
+    end
+
+    test "bare_runs/1 names a bare mix run -e, not a sign-in link or the CLI's" do
+      script = ~S"""
+      mix run -e 'IO.puts(1)'
+      e2e_seed 'IO.puts(2)'
+        mix run -e 'IO.puts(4)'
+      LINK=$(mix run --no-start -e 'IO.puts(3)')
+      (cd cli && MIX_ENV=dev \
+        mix run -e 'SlipdockCLI.main([])')
+      (cd cli && mix run -e 'SlipdockCLI.main([])')
+      """
+
+      assert bare_runs(script) == [1, 3]
     end
 
     test "reads the shell's escaped quote as a quote" do
@@ -130,13 +184,25 @@ defmodule Slipdock.E2ESeedCallsTest do
   # quotes for a variable and back in) becomes the placeholder `1`, and
   # `'\''` a quote.
   defp seeds(source) do
-    ~r/\bmix run\b[^\n']*?-e '/
+    ~r/\bmix run\b[^\n']*?-e '|\be2e_seed '/
     |> Regex.scan(source, return: :index)
     |> Enum.map(fn [{start, len}] ->
       line = source |> binary_part(0, start) |> String.split("\n") |> length()
       rest = binary_part(source, start + len, byte_size(source) - start - len)
       {line, quoted(rest, "")}
     end)
+  end
+
+  # The lines of a script's bare `mix run -e`: neither `--no-start` nor in
+  # a `cd cli` on its line or the one before.
+  defp bare_runs(source) do
+    lines = String.split(source, "\n")
+
+    for {text, i} <- Enum.with_index(lines, 1),
+        text =~ ~r/\bmix run\b/,
+        not (text =~ "--no-start"),
+        not (if(i > 1, do: Enum.at(lines, i - 2), else: "") <> text =~ "cd cli"),
+        do: i
   end
 
   defp quoted("'\\''" <> rest, acc), do: quoted(rest, acc <> "'")

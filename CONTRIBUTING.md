@@ -146,7 +146,9 @@ own, and Playwright driving Chromium (`NODE_PATH` pointing at a
 `tools/e2e/folder-move-drag.sh`, `tools/e2e/tree-drag.sh`, `tools/e2e/tree-preview.sh`,
 `tools/e2e/file-viewer.sh` or `tools/e2e/vault-view.sh`; each says `ok` or why not, and drops its
 database on the way out. `tools/e2e/lib.sh` is the shared set-up for a new
-one.
+one: seed with its `e2e_seed '…'`, which writes as the board's owner, since a
+write with nobody acting is refused. `tools/e2e/check-seeds.sh` runs every
+script's seeds without the browser.
 
 New or changed code comes with tests for it, in the same commit, as much as
 its risk asks, with assertions on what happens rather than tests that only run

@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-TOKEN=$(mix run -e '
+TOKEN=$(e2e_seed '
   alias Slipdock.{Boards, Runners}
   board = Boards.get_board!('"$KB"')
 

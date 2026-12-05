@@ -11,7 +11,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 
 # A second page, to check another page starts with its details closed.
-mix run -e '
+e2e_seed '
   kb = Slipdock.Boards.get_board!('"$KB"')
   {:ok, _} = Slipdock.Wiki.create_page(kb, %{"title" => "Second page", "body" => "Elsewhere."})
 ' > /dev/null

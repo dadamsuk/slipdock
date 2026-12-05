@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '
+e2e_seed '
   kb = Slipdock.Boards.get_board!('"$KB"')
   png = Base.decode64!("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
   pdf = """

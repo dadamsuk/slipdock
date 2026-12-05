@@ -12,7 +12,7 @@ source "$(dirname "$0")/lib.sh"
 mix tailwind slipdock > /dev/null 2>&1 || true
 e2e_start
 DIR=$(mktemp -d)
-mix run -e '
+e2e_seed '
   {:ok, user} = Slipdock.Accounts.get_or_create_user_by_email("e2e@example.com")
   File.write!("'"$DIR"'/boards.json", user |> Slipdock.Portable.export() |> Jason.encode!())
 ' > /dev/null

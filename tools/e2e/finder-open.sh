@@ -18,7 +18,7 @@ mix ecto.create --quiet
 mix ecto.migrate --quiet
 mix slipdock.setup --admin e2e@example.com > /dev/null
 
-seed=$(mix run -e '
+seed=$(e2e_seed '
   alias Slipdock.{Accounts, Boards}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   {:ok, board} = Boards.create_board(%{"name" => "Finder", "code" => "finde2e"}, owner_id: user.id)

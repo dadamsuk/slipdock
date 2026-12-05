@@ -10,7 +10,7 @@
 # Needs playwright-core on NODE_PATH and Chromium at CHROME_PATH.
 source "$(dirname "$0")/lib.sh"
 e2e_start
-CARD=$(mix run -e '
+CARD=$(e2e_seed '
   board = Slipdock.Boards.get_board!('"$KB"') |> Slipdock.Repo.preload(:columns)
   [list | _] = Enum.sort_by(board.columns, & &1.position)
   {:ok, _} = Slipdock.Fields.install_preset(board, "rice")

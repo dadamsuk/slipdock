@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-IDS=$(mix run -e '
+IDS=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [_backlog, todo, doing | _] = Enum.sort_by(board.columns, & &1.position)
@@ -26,7 +26,7 @@ IDS=$(mix run -e '
 node tools/e2e/snooze.mjs "$LINK" "$BASE" "$KB" $IDS || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
 read -r TODO A B C D E <<<"$IDS"
-mix run -e '
+e2e_seed '
   alias Slipdock.Boards.Card
   alias Slipdock.Repo
   get = &Repo.get!(Card, &1)

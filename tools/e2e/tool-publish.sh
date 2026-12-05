@@ -21,7 +21,7 @@ node tools/e2e/tool-publish.mjs "$LINK" "$BASE" "$WORK" || { grep -E "HANDLE EVE
 
 # The download is a package: it reads back as the version it came from.
 tar tzf "$WORK/downloaded.tar.gz" | grep -qx 'tool.json' || { echo "the download has no tool.json"; exit 1; }
-mix run -e '
+e2e_seed '
   bytes = File.read!("'"$WORK"'/downloaded.tar.gz")
   {:ok, p} = Slipdock.Tools.Package.read(bytes)
   tool = Slipdock.Repo.get_by!(Slipdock.Tools.Tool, slug: "job-scan")

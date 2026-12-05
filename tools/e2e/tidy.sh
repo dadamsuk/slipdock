@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-IDS=$(mix run -e '
+IDS=$(e2e_seed '
   import Ecto.Query
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
@@ -26,7 +26,7 @@ IDS=$(mix run -e '
 node tools/e2e/tidy.mjs "$LINK" "$BASE" "$KB" $IDS || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
 read -r DOING A B <<<"$IDS"
-mix run -e '
+e2e_seed '
   alias Slipdock.Boards.Card
   alias Slipdock.Repo
   a = Repo.get!(Card, '"$A"')

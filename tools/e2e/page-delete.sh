@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-read -r SCRATCH KEPT SLUG <<<"$(mix run -e '
+read -r SCRATCH KEPT SLUG <<<"$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Wiki}
   user = Accounts.get_user_by_email("e2e@example.com")
   kb = Boards.get_board!('"$KB"')
@@ -21,7 +21,7 @@ read -r SCRATCH KEPT SLUG <<<"$(mix run -e '
 
 node tools/e2e/page-delete.mjs "$LINK" "$BASE" "$KB" "$SCRATCH" "$KEPT" "$SLUG" "$PAGE" || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
-mix run -e '
+e2e_seed '
   alias Slipdock.Wiki
   if Wiki.get_page('"$SCRATCH"'), do: raise("Scratch is still there")
   if Wiki.get_page('"$PAGE"'), do: raise("Acme call is still there")

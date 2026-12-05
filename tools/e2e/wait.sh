@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-CARDS=$(mix run -e '
+CARDS=$(e2e_seed '
   alias Slipdock.{Actor, Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [first | _] = Enum.sort_by(board.columns, & &1.position)
@@ -35,7 +35,7 @@ read -r CHOICE WORDS FLAG <<<"$CARDS"
 
 node tools/e2e/wait.mjs "$LINK" "$BASE" "$KB" "$CHOICE" "$WORDS" "$FLAG" "${SHOTS:-}" || { grep -E "HANDLE EVENT|\(error\)|\*\* \(" "$LOG" | tail -30; exit 1; }
 
-mix run -e '
+e2e_seed '
   alias Slipdock.Boards
   card = &%Boards.Card{id: &1}
   a = Boards.Waits.last_wait(card.('"$CHOICE"'))

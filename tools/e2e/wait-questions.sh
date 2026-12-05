@@ -18,7 +18,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 trap 'kill $E2E_SERVER $FAKE_AI 2>/dev/null || true; sleep 1; mix ecto.drop --quiet 2>/dev/null || true' EXIT
 
-CARD=$(mix run -e '
+CARD=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [first | _] = Enum.sort_by(board.columns, & &1.position)
@@ -32,7 +32,7 @@ grep -q "Data must stay in the EU." "$AI_LOG" || { echo "FAIL: the model was not
 grep -q "1. Which region? ← answer this one" "$AI_LOG" || { echo "FAIL: the model was not told which question"; exit 1; }
 echo "ok: the model was told the card and which question to answer"
 
-mix run -e '
+e2e_seed '
   [skipped, answered] = Slipdock.Boards.Waits.list_waits(%Slipdock.Boards.Card{id: '"$CARD"'})
   unless answered.questions == ["Which region?", "How many seats?"], do: raise("questions #{inspect(answered.questions)}")
   unless answered.answers == ["eu-west-1", "12"], do: raise("answers #{inspect(answered.answers)}")

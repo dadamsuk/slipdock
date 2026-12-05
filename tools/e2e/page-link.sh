@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-read -r CARD SPEC SPEC_CODE <<<"$(mix run -e '
+read -r CARD SPEC SPEC_CODE <<<"$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Wiki}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   board = Boards.get_board!('"$KB"')
@@ -21,7 +21,7 @@ read -r CARD SPEC SPEC_CODE <<<"$(mix run -e '
 
 node tools/e2e/page-link.mjs "$LINK" "$BASE" "$KB" "$CARD" "$SPEC" "$SPEC_CODE"
 
-mix run -e '
+e2e_seed '
   alias Slipdock.{Boards, Repo, Wiki}
   page = Repo.get!(Wiki.Page, '"$PAGE"')
   unless page.body =~ "See [[Billing spec]] now", do: raise("page body: #{inspect(page.body)}")

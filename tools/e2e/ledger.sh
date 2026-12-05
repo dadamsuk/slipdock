@@ -13,7 +13,7 @@ source "$(dirname "$0")/lib.sh"
 mix tailwind slipdock > /dev/null 2>&1
 e2e_start
 
-mix run -e '
+e2e_seed '
   import Ecto.Query
   alias Slipdock.{Boards, Repo}
   alias Slipdock.Boards.{Card, Comment, Wait}

@@ -11,7 +11,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 
 # Backlog: Alpha, Bravo, Charlie. To Do: Delta, Echo. In Progress: Foxtrot.
-mix run -e '
+e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [backlog, todo, doing | _] = Enum.sort_by(board.columns, & &1.position)

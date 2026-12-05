@@ -9,7 +9,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-IDEAS=$(mix run -e '
+IDEAS=$(e2e_seed '
   kb = Slipdock.Boards.get_board!('"$KB"')
   {:ok, ideas} = Slipdock.Wiki.create_folder(kb, %{"name" => "Ideas"})
   IO.puts("IDEAS #{ideas.id}")
@@ -17,7 +17,7 @@ IDEAS=$(mix run -e '
 
 node tools/e2e/folder-also.mjs "$LINK" "$BASE" "$KB" "$SPECS" "$IDEAS"
 
-mix run -e '
+e2e_seed '
   specs = Slipdock.Wiki.get_folder('"$SPECS"')
   [ideas] = Slipdock.Wiki.FolderPlacements.folders(specs)
   unless ideas.id == '"$IDEAS"', do: raise("not filed in Ideas: #{inspect(ideas)}")

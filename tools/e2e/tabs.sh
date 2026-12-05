@@ -12,7 +12,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 
 # A Tool to open: the tests' small valid package, published as its author.
-mix run -e '
+e2e_seed '
   Code.require_file("test/support/tool_packages.ex")
   {:ok, u} = Slipdock.Accounts.get_or_create_user_by_email("e2e@example.com")
   {:ok, _} = Slipdock.Tools.publish(u, Slipdock.ToolPackages.package("tabs-demo"))

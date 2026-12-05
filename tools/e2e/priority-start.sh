@@ -11,7 +11,7 @@
 # the server's port (default 4112), so two runs can go side by side.
 source "$(dirname "$0")/lib.sh"
 e2e_start
-ids=$(mix run -e '
+ids=$(e2e_seed '
   alias Slipdock.Boards
   kb = Boards.get_board!('"$KB"')
   [todo | _] = kb.columns

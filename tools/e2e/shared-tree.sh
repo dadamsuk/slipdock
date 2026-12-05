@@ -20,7 +20,7 @@ FRIEND_LINK=$(mix run --no-start -e '
 
 node tools/e2e/shared-tree.mjs "$LINK" "$FRIEND_LINK" "$BASE" "$KB" "$SPECS" "$PAGE"
 
-mix run -e '
+e2e_seed '
   page = Slipdock.Wiki.get_page!('"$PAGE"')
   unless page.body =~ "Edited by a friend", do: raise("the friend\x27s edit did not land: #{page.body}")
   unless Slipdock.Access.list_grants(Slipdock.Wiki.get_folder('"$SPECS"')) == [], do: raise("still shared")

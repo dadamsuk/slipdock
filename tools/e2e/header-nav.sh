@@ -12,13 +12,13 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 # Something waiting on the signed-in person, and an alert, so the bell's
 # badge is the sum of both.
-mix run -e '
+e2e_seed '
   alias Slipdock.{Accounts, Actor, Boards, Repo}
   {:ok, me} = Accounts.get_or_create_user_by_email("e2e@example.com")
-  {:ok, asker} = Accounts.get_or_create_user_by_email("asker@example.com")
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   {:ok, card} = Boards.Cards.create_card(hd(board.columns), %{"title" => "Which region?"})
-  actor = %{Actor.unknown() | kind: "agent", via: "mcp", user_id: asker.id}
+  # An agent under the owner asks: a user with no access to the board may not.
+  actor = %{Actor.unknown() | kind: "agent", via: "mcp", user_id: me.id, agent: "claude"}
   {:ok, _} = Boards.Waits.open_wait(card, actor, %{"needs" => "Which region?", "on_user_id" => me.id})
   {:ok, _} = Slipdock.Automations.raise_alert(%{"board_id" => board.id, "title" => "Stuck"})
 ' > /dev/null

@@ -13,7 +13,7 @@
 source "$(dirname "$0")/lib.sh"
 mix tailwind slipdock > /dev/null 2>&1 || true
 e2e_start
-PERSON=$(mix run -e '
+PERSON=$(e2e_seed '
   {:ok, user} = Slipdock.Accounts.get_or_create_user_by_email("e2e-person@example.com")
   IO.puts("ID #{user.id}")
 ' | grep '^ID' | cut -d' ' -f2)

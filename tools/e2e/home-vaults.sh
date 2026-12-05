@@ -11,7 +11,7 @@ e2e_start
 
 node tools/e2e/home-vaults.mjs "$LINK" "$BASE" "$KB" "$HUNT"
 
-mix run -e '
+e2e_seed '
   {:ok, user} = Slipdock.Accounts.get_or_create_user_by_email("e2e@example.com")
   {:ok, vault} = Slipdock.Vaults.get_vault(user, "Notes")
   unless vault.position == 0, do: raise("the dragged vault is not first: #{inspect(vault.position)}")

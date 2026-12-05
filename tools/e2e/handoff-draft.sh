@@ -16,7 +16,7 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 trap 'kill $E2E_SERVER $FAKE_AI 2>/dev/null || true; sleep 1; mix ecto.drop --quiet 2>/dev/null || true' EXIT
 
-CARD=$(mix run -e '
+CARD=$(e2e_seed '
   alias Slipdock.{Boards, Repo}
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)
   [first | _] = Enum.sort_by(board.columns, & &1.position)
@@ -30,7 +30,7 @@ node tools/e2e/handoff-draft.mjs "$LINK" "$BASE" "$KB" "$CARD" || { grep -E "HAN
 grep -q "Webhook signature check fails on staging" "$AI_LOG" || { echo "FAIL: the model was not told the card's comment"; exit 1; }
 echo "ok: the model was told the card's recent comment"
 
-mix run -e '
+e2e_seed '
   h = Slipdock.Boards.Handoffs.current_handoff('"$CARD"')
   unless h && h.next_step == "Fix the webhook signature check today", do: raise("saved #{inspect(h && h.next_step)}")
   unless h.body =~ "Gotchas: staging secret differs", do: raise("body #{inspect(h.body)}")

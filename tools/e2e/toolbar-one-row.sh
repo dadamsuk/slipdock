@@ -15,11 +15,9 @@ source "$(dirname "$0")/lib.sh"
 e2e_start
 # A realistic board: five lists, tags, people, and thirty dated cards, so the
 # toolbars carry their whole load (the count, the timeline's dates).
-mix run -e '
-  alias Slipdock.{Accounts, Actor, Boards}
-  {:ok, owner} = Accounts.get_or_create_user_by_email("e2e@example.com")
-  # Changing the lists needs someone behind it: the owner.
-  Actor.put(Actor.web(owner))
+# e2e_seed: changing the lists needs someone behind it, the owner.
+e2e_seed '
+  alias Slipdock.{Accounts, Boards}
   kb = Boards.get_board!('"$KB"')
   for n <- ["Review", "Blocked", "Done"], do: {:ok, _} = Boards.Columns.create_column(kb, %{"name" => n})
   kb = Boards.get_board!('"$KB"')

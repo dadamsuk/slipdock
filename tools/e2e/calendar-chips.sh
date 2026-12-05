@@ -9,7 +9,7 @@
 # Needs playwright-core on NODE_PATH and Chromium at CHROME_PATH.
 source "$(dirname "$0")/lib.sh"
 e2e_start
-BOARD=$(mix run -e '
+BOARD=$(e2e_seed '
   alias Slipdock.{Accounts, Boards}
   {:ok, launch} = Slipdock.Demo.build(force: true)
   {:ok, owner} = Accounts.get_or_create_user_by_email(Slipdock.Demo.owner_email())

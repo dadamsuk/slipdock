@@ -10,7 +10,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '
+e2e_seed '
   alias Slipdock.{Accounts, Boards, Wiki}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   kb = Boards.get_board!('"$KB"')

@@ -12,7 +12,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-DRAWING=$(mix run -e '
+DRAWING=$(e2e_seed '
   alias Slipdock.{Access, Accounts, Boards}
   {:ok, owner} = Accounts.get_or_create_user_by_email("e2e@example.com")
   {:ok, friend} = Accounts.get_or_create_user_by_email("friend@example.com")
@@ -31,7 +31,7 @@ FRIEND_LINK=$(mix run --no-start -e '
 
 node tools/e2e/drawing-live.mjs "$LINK" "$FRIEND_LINK" "$BASE" "$DRAWING"
 
-mix run -e '
+e2e_seed '
   page = Slipdock.Repo.get!(Slipdock.Wiki.Page, '"$DRAWING"')
   {:ok, %{scene: scene}} = Slipdock.Wiki.Excalidraw.parse_markdown(page.body)
   live = Enum.reject(scene["elements"], & &1["isDeleted"])

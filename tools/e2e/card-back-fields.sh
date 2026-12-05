@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-IDS=$(mix run -e '
+IDS=$(e2e_seed '
   alias Slipdock.{Accounts, Boards, Repo}
   {:ok, user} = Accounts.get_or_create_user_by_email("e2e@example.com")
   board = Boards.get_board!('"$KB"') |> Repo.preload(:columns)

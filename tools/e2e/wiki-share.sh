@@ -9,11 +9,11 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '{:ok, _} = Slipdock.Accounts.get_or_create_user_by_email("friend@example.com")' > /dev/null
+e2e_seed '{:ok, _} = Slipdock.Accounts.get_or_create_user_by_email("friend@example.com")' > /dev/null
 
 node tools/e2e/wiki-share.mjs "$LINK" "$BASE" "$KB" "$PAGE"
 
-mix run -e '
+e2e_seed '
   page = Slipdock.Wiki.get_page!('"$PAGE"')
   unless Slipdock.Access.list_grants(page) == [], do: raise("the share was not taken back")
   IO.puts("ok: the page is shared with nobody again")

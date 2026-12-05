@@ -10,7 +10,7 @@ e2e_start
 
 node tools/e2e/page-dress.mjs "$LINK" "$BASE" "$KB"
 
-mix run -e '
+e2e_seed '
   page = Slipdock.Repo.get!(Slipdock.Wiki.Page, '"$PAGE"')
   unless {page.icon, page.color} == {"briefcase", "amber"}, do: raise("not saved: #{inspect({page.icon, page.color})}")
   IO.puts("ok: the page wears what was picked")

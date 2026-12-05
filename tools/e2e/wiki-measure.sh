@@ -11,7 +11,7 @@
 source "$(dirname "$0")/lib.sh"
 e2e_start
 
-mix run -e '
+e2e_seed '
   kb = Slipdock.Boards.get_board!('"$KB"')
   para = String.duplicate("A sentence long enough to wrap across the reading column several times over. ", 6)
   cells = Enum.map_join(1..12, " | ", &"Column #{&1} heading")
