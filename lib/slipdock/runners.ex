@@ -1825,7 +1825,7 @@ defmodule Slipdock.Runners do
     ended = "Job ##{job.id} on #{runner.name} ended #{status}#{exit_text(job.exit_code)}."
 
     next_step =
-      case String.split(summary, ~r/\R/, parts: 2) do
+      case String.split(summary, ["\r\n", "\n", "\r"], parts: 2) do
         [first | _] when first != "" -> first |> String.trim() |> ellipsize(280)
         _ -> "Pick up where job ##{job.id} stopped (#{status}): see its log"
       end

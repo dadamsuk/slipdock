@@ -119,4 +119,12 @@ defmodule Slipdock.RegexUnicodeCasesTest do
     refute html =~ "S٣"
     assert html =~ "Sprint ٣"
   end
+
+  test "a line split keeps ★ and à whole: 0x85 and 0xA0 inside a character are no break (#3619)" do
+    assert Slipdock.Boards.Wait.split_questions("Rate it (`★★★`):\n1. ★ or à?\n2) ★★?") ==
+             {"Rate it (`★★★`):", ["★ or à?", "★★?"]}
+
+    assert Slipdock.Boards.Wait.split_questions("1. ★\r\n2. ★★\r3. ★★★") ==
+             {nil, ["★", "★★", "★★★"]}
+  end
 end

@@ -445,5 +445,5 @@ defmodule SlipdockWeb.BoardLive.CardComponent.Glance do
   defp long_note?(nil), do: false
 
   defp long_note?(body),
-    do: length(String.split(body, ~r/\R/)) > 4 or String.length(body) > 320
+    do: length(String.split(body, ["\r\n", "\n", "\r"])) > 4 or String.length(body) > 320
 end

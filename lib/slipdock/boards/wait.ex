@@ -180,7 +180,7 @@ defmodule Slipdock.Boards.Wait do
   def split_questions(text) when is_binary(text) do
     {intro, items} =
       text
-      |> String.split(~r/\R/)
+      |> String.split(["\r\n", "\n", "\r"])
       |> Enum.reduce({[], []}, fn line, {intro, items} ->
         case {numbered(line), items} do
           {{n, rest}, _} when n == length(items) + 1 -> {intro, [[rest] | items]}

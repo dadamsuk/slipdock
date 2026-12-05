@@ -12,6 +12,13 @@ defmodule Slipdock.RegexUnicodeTest do
   alone can pass on a newer OTP and fail only in CI: this check reads the
   source instead.
 
+  Line and space classes read bytes on every OTP: without `u`, `\\R` and
+  `\\v` match the byte 0x85 (NEL), the last byte of `★` (E2 98 85), and `\\h`
+  the byte 0xA0 (NBSP), a continuation byte of `à`. So `String.split(body,
+  ~r/\\R/)` cut `★` in two, and a comment with `★★★` was a 500 (#3619).
+  Splitting lines needs no regex: `String.split(text, ["\\r\\n", "\\n",
+  "\\r"])` reads any bytes and cuts only at a line break.
+
   It flags every `~r` sigil, and every `Regex.compile`/`compile!` of a
   literal pattern, in `lib/` that uses one of those classes without `u`.
   Whether a regex reads user text is a matter of where its input comes from,
@@ -63,7 +70,7 @@ defmodule Slipdock.RegexUnicodeTest do
   @transcript "lib/slipdock/runners/transcript.ex"
   @transcript_reason "a runner's raw transcript, which may not be UTF-8; ASCII token alphabets"
 
-  @word_class ~r/\\[wWbB]|\[:\^?[a-z]+:\]/
+  @word_class ~r/\\[wWbBRvh]|\[:\^?[a-z]+:\]/
 
   @doc false
   # The flagged regexes in `source`: [{line, regex source}].
@@ -118,8 +125,9 @@ defmodule Slipdock.RegexUnicodeTest do
           do: "#{path}:#{line}: ~r{#{src}}"
 
     assert hits == [], """
-    These regexes use \\w, \\W, \\b, \\B or a POSIX class without the u flag. On OTP 27
-    they cut a multi-byte character in two, and half a character in JSON is a 500.
+    These regexes use \\w, \\W, \\b, \\B, a POSIX class (on OTP 27), or \\R, \\v or \\h
+    (on any OTP) without the u flag. They cut a multi-byte character in two, and half a
+    character in JSON is a 500. To split lines, split on ["\\r\\n", "\\n", "\\r"] instead.
     Add u (and write a captured number as [0-9]: with u, \\d matches ٣ too), or, if
     the regex never reads card, comment or page text, list it in @bytes in
     #{__ENV__.file} with what it reads:
@@ -147,6 +155,13 @@ defmodule Slipdock.RegexUnicodeTest do
       assert [{1, "\\W{0,3}"}] = flagged(~S|x = ~r/\W{0,3}/|)
       assert [{1, "[[:alpha:]]+"}] = flagged(~S|x = ~r/[[:alpha:]]+/|)
       assert [{2, "a\\Bb"}] = flagged("x = 1\ny = ~r\"a\\Bb\"m")
+    end
+
+    test "finds a line break or a horizontal space class without u (#3619)" do
+      assert [{1, "\\R"}] = flagged(~S|x = String.split(body, ~r/\R/, parts: 2)|)
+      assert [{1, "\\v+"}] = flagged(~S|x = ~r/\v+/|)
+      assert [{1, "\\h*$"}] = flagged(~S|x = ~r/\h*$/m|)
+      assert flagged(~S|x = ~r/\R/u|) == []
     end
 
     test "passes one with u, and one with none of the classes" do
