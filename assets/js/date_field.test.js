@@ -162,6 +162,22 @@ test("without showPicker the native input is shown and nothing is wired", () => 
   hook.destroyed()
 })
 
+// #4315: a LiveView patch drops the attributes the hook set on the wrapper.
+test("updated() puts data-native back after a patch drops it", () => {
+  const {hook, el} = field({picker: false})
+  hook.mounted()
+  el.removeAttribute("data-native")
+  hook.updated()
+  assert.equal(el.hasAttribute("data-native"), true)
+})
+
+test("updated() leaves a field with a picker as it is", () => {
+  const {hook, el} = field({value: "2026-11-18"})
+  hook.mounted()
+  hook.updated()
+  assert.equal(el.hasAttribute("data-native"), false)
+})
+
 test("sync shows the date or the placeholder, and the clear button only with a date", () => {
   const today = new Date(2026, 10, 18)
   const f = field({value: "2026-11-18"})

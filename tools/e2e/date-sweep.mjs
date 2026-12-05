@@ -54,9 +54,12 @@ await page.waitForSelector(cell)
 check(await page.locator(`${cell} [data-role=date-text]`).innerText() === '15 Jan 2030', 'table: shows the due date')
 check(await page.locator(`#due-${row} .chip`).count() === 0, 'table: no due chip beside the field')
 check(await page.locator(`#due-${row} input[type=date]`).evaluate(el => getComputedStyle(el).opacity) === '0', 'table: the native input is hidden')
-await typeInto(cell, '03032030')
-check(await settle(page, row, '2030-03-03'), `table: stored ${due(row)}`)
-check(await page.locator(`${cell} [data-role=date-text]`).innerText() === '3 Mar 2030', 'table: reads 3 Mar 2030')
+// Another year than the seed's: with the same one, the day and month alone
+// make 2030-03-03 before the year's keys arrive, the check passes on that
+// in-between value, and the clear below races the rest of the typing (#4315).
+await typeInto(cell, '03032031')
+check(await settle(page, row, '2031-03-03'), `table: stored ${due(row)}`)
+check(await page.locator(`${cell} [data-role=date-text]`).innerText() === '3 Mar 2031', 'table: reads 3 Mar 2031')
 if (shots) await page.screenshot({ path: `${shots}/date-sweep-table.png` })
 await page.locator(`${cell} [data-role=date-clear]`).click()
 check(await settle(page, row, ''), `table: cleared, stored "${due(row)}"`)

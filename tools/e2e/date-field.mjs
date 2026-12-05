@@ -77,11 +77,13 @@ await page.locator(`#card-modal textarea[name="card[title]"]`).first().fill('Boo
 await page.waitForTimeout(800)
 check(await words(page) === '15 Jan 2030', `after a re-render: reads ${await words(page)}`)
 
-// Change.
-await typeDate(page, '01022030')
-check(await settle(page, '2030-02-01'), `change: stored ${stored()}`)
+// Change, to another year too: with the same year, the day and month alone
+// make 2030-02-01 before the year's keys arrive, and the check would pass
+// on that in-between value (#4315).
+await typeDate(page, '01022031')
+check(await settle(page, '2031-02-01'), `change: stored ${stored()}`)
 await open(page)
-check(await words(page) === '1 Feb 2030', `change survives a reload: reads ${await words(page)}`)
+check(await words(page) === '1 Feb 2031', `change survives a reload: reads ${await words(page)}`)
 
 // Clear.
 await page.locator(`${field} [data-role=date-clear]`).click()
@@ -91,7 +93,8 @@ await open(page)
 check(await words(page) === 'Add date', 'clear survives a reload')
 check(await page.locator(`${field} [data-role=date-clear]`).isHidden(), 'no × with no date')
 
-// No showPicker: the plain input shows and still saves.
+// No showPicker: the plain input shows and still saves, and stays shown
+// after the LiveView patches that follow the mount (#4315).
 // (Same context, so the same sign-in; a page script runs after the
 // context's spy, so it takes showPicker away again.)
 const p2 = await ctx.newPage()

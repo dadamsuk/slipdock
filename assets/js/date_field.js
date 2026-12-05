@@ -117,9 +117,17 @@ export const DateField = {
   },
 
   // A patch may have set a new value (or put the old one back): follow it.
+  // A patch also drops data-native, which the server's markup doesn't have
+  // (#4315): put it back, or where there is no picker the native input hides
+  // again under words that open nothing.
   updated() {
     this.input = this.el.querySelector("input[type=date]")
-    if (this.input) sync(this.el)
+    if (!this.input) return
+    if (!canShowPicker(this.input)) {
+      this.el.setAttribute("data-native", "")
+      return
+    }
+    sync(this.el)
   },
 
   // The native input, shown and focused: for typing, or where the picker
