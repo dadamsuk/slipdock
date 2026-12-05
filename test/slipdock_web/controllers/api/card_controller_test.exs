@@ -661,6 +661,21 @@ defmodule SlipdockWeb.API.CardControllerTest do
       assert [%{text: "Write it"}] = card.checklist_items
     end
 
+    test "a comment with ★★★ in backticks in a list is saved whole, never a 500 (#3619)", %{
+      conn: conn,
+      card: card
+    } do
+      # `★` is E2 98 85, and 0x85 is the byte a regex without `u` reads as a line break.
+      body = "**Rated.** (`★★★`)\n\n- first (`★★★`)\n- **Build failed** à côté ★"
+
+      assert %{"comment" => %{"body" => ^body}} =
+               conn
+               |> post("/api/cards/#{card.id}/comments", %{body: body})
+               |> json_response(201)
+
+      assert [%{body: ^body}] = Boards.Cards.get_card!(card.id).comments
+    end
+
     test "a comment carries its author; one without is null", %{
       conn: conn,
       user: user,

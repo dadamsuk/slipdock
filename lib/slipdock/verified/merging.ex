@@ -398,7 +398,7 @@ defmodule Slipdock.Verified.Merging do
 
   # The runner's own words: its last `merge:` line, else the output's last line.
   defp merge_reason(job) do
-    lines = (job.output || job.log_tail || "") |> String.split(~r/\R/, trim: true)
+    lines = (job.output || job.log_tail || "") |> String.split(["\r\n", "\n", "\r"], trim: true)
 
     (Enum.find(Enum.reverse(lines), &String.starts_with?(&1, "merge:")) || List.last(lines) ||
        "the merge job ended #{job.status}")

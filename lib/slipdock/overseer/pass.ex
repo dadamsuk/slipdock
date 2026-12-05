@@ -304,7 +304,8 @@ defmodule Slipdock.Overseer.Pass do
   def parse(output) when is_binary(output) do
     fenced = Regex.scan(~r/```(?:json)?\s*(\{.*?\})\s*```/s, output, capture: :all_but_first)
 
-    ([String.trim(output)] ++ List.flatten(fenced) ++ Enum.reverse(String.split(output, ~r/\R/)))
+    ([String.trim(output)] ++
+       List.flatten(fenced) ++ Enum.reverse(String.split(output, ["\r\n", "\n", "\r"])))
     |> Enum.find_value(:error, fn text ->
       case Jason.decode(String.trim(text)) do
         {:ok, %{"digest" => digest} = map} when is_binary(digest) and digest != "" ->

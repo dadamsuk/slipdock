@@ -132,7 +132,7 @@ defmodule Slipdock.EpicLog do
   first line. The server's own lines are never read this way.
   """
   def commented(%Card{} = card, body, kind) when kind != @kind and is_binary(body) do
-    first = body |> String.trim_leading() |> String.split(~r/\R/, parts: 2) |> hd()
+    first = body |> String.trim_leading() |> String.split(["\r\n", "\n", "\r"], parts: 2) |> hd()
 
     case Regex.run(~r/\A\**\s*Build failed\b[*:.\s—-]*(.*)\z/iu, first) do
       [_, rest] -> post(card, :own, "**Build failed**", blank_to_nil(String.trim(rest)))
@@ -388,7 +388,13 @@ defmodule Slipdock.EpicLog do
   defp first_line(nil), do: nil
 
   defp first_line(text) do
-    line = text |> String.trim() |> String.split(~r/\R/, parts: 2) |> hd() |> String.trim()
+    line =
+      text
+      |> String.trim()
+      |> String.split(["\r\n", "\n", "\r"], parts: 2)
+      |> hd()
+      |> String.trim()
+
     if String.length(line) > 140, do: String.slice(line, 0, 139) <> "…", else: blank_to_nil(line)
   end
 
