@@ -213,7 +213,7 @@ func (w *Worker) verifyClone(ctx context.Context, j *jobRun) (string, error) {
 	if out, err := w.Exec(ctx, dir, "git", "rev-parse", "--show-toplevel"); err == nil && strings.TrimSpace(out) != "" {
 		top = strings.TrimSpace(out)
 	}
-	tmp, err := os.MkdirTemp("", "slipdock-verify-")
+	tmp, err := os.MkdirTemp(w.VerifyDir, "slipdock-verify-")
 	if err != nil {
 		return "", fmt.Errorf("no directory for the verify job's clone, so the job was not run: %v", err)
 	}

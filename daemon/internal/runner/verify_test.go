@@ -71,6 +71,9 @@ func verifyRig(t *testing.T, cfg Config) (*rig, *fakeContainer, string) {
 		t.Skip("the container executor runs on Linux and macOS")
 	}
 	r := newRig(t, cfg)
+	// The job's clone is made in the test's own directory, never the
+	// machine's shared one (#3668).
+	r.w.VerifyDir = t.TempDir()
 	origin := filepath.Join(t.TempDir(), "origin.git")
 	git(t, filepath.Dir(origin), "init", "-q", "--bare", origin)
 	gitInit(t, r.dir)
@@ -104,11 +107,11 @@ func verifyRig(t *testing.T, cfg Config) (*rig, *fakeContainer, string) {
 }
 
 func TestAVerifyJobRunsInAContainerInItsOwnCloneWithItsOwnToken(t *testing.T) {
-	// A temporary directory of its own, so a clone some earlier run left in
-	// the machine's shared one can't read as this job's.
-	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	// A clone some earlier run left in the machine's shared temporary
+	// directory can't read as this job's (#3668).
+	strayClone(t)
 	r, fake, sha := verifyRig(t, Config{Model: "sonnet", Instructions: "Be brief.", BeforeHook: "setup"})
+	tmp := r.w.VerifyDir
 	r.w.Local.Hooks = map[string]machine.Command{"setup": self("hook", "setup")}
 	r.w.Local.Models = map[string]string{"schema": "opus"}
 
@@ -139,6 +142,9 @@ func TestAVerifyJobRunsInAContainerInItsOwnCloneWithItsOwnToken(t *testing.T) {
 	}
 	if clone == "" {
 		t.Fatalf("the agent's directory isn't named:\n%s", saw)
+	}
+	if filepath.Dir(filepath.Dir(clone)) != realPath(t, tmp) {
+		t.Fatalf("the clone %s isn't in the worker's VerifyDir %s", clone, tmp)
 	}
 	if _, err := os.Stat(filepath.Dir(clone)); !os.IsNotExist(err) {
 		t.Fatalf("the clone outlived the job: %s (%v)", clone, err)
@@ -181,6 +187,23 @@ func TestAVerifyJobRunsInAContainerInItsOwnCloneWithItsOwnToken(t *testing.T) {
 		if strings.Contains(c, "hook") {
 			t.Fatalf("a hook ran in the container: %v", fake.commands)
 		}
+	}
+}
+
+// strayClone leaves what a killed run would: a verify clone with the
+// change in it, in the machine's shared temporary directory.
+func strayClone(t *testing.T) {
+	t.Helper()
+	stray, err := os.MkdirTemp(os.TempDir(), "slipdock-verify-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(stray) })
+	if err := os.MkdirAll(filepath.Join(stray, "repo"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stray, "repo", "change.txt"), []byte("the change\n"), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 

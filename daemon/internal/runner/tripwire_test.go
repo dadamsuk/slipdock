@@ -133,6 +133,14 @@ func TestAVerifyJobThatSendsItsFakeCredentialsIsStoppedAndReported(t *testing.T)
 	start := time.Now()
 	f := r.runJob(fakeJob{id: 502, kind: "verify", card: 42, tier: "anyone", prompt: "Check #42", token: testJobToken, sha: sha})
 	tripped(t, r, fake, f, time.Since(start))
+	// Its clone goes with it (#3668): made in the worker's VerifyDir, and
+	// nothing of it left there.
+	if repo := fake.last().Repo; !strings.HasPrefix(repo, r.w.VerifyDir+string(filepath.Separator)) {
+		t.Fatalf("the clone %q wasn't made in the worker's VerifyDir %s", repo, r.w.VerifyDir)
+	}
+	if left, _ := filepath.Glob(filepath.Join(r.w.VerifyDir, "slipdock-verify-*")); len(left) != 0 {
+		t.Fatalf("the tripped verify job's clone outlived it: %v", left)
+	}
 }
 
 func TestAContainerJobsPlantedCredentialsAreItsOwn(t *testing.T) {

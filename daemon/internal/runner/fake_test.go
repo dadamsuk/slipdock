@@ -697,9 +697,23 @@ func (r *rig) run(done func() bool) {
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan error, 1)
 	go func() { stopped <- r.w.Run(ctx) }()
+	// A test that fails while the job runs stops the worker before it
+	// ends, so the job's own cleanup (a verify job's clone) still runs
+	// rather than dying with the test binary (#3668).
+	ended := false
+	defer func() {
+		if !ended {
+			cancel()
+			select {
+			case <-stopped:
+			case <-time.After(30 * time.Second):
+			}
+		}
+	}()
 	waitFor(r.t, "the job", done)
 	cancel()
 	err := <-stopped
+	ended = true
 	r.srv.round.Add(1)
 	if err != nil {
 		r.t.Fatalf("Run: %v", err)
