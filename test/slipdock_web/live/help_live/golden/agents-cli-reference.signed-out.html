@@ -158,7 +158,7 @@ Admin</a>
 Read</a>
 <span class="text-xs text-base-content/50">
 
-          35
+          36
         </span>
 </li>
 <li>
@@ -230,7 +230,7 @@ Tools</a>
 Write</a>
 <span class="text-xs text-base-content/50">
 
-          141
+          146
         </span>
 </li>
 <li>
@@ -1258,6 +1258,18 @@ callbacks</span>
 </dt>
 <dd class="mt-1 break-words text-sm text-base-content/70">
 the calls the board&#39;s rules have made, and what came back</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+quick-actions</span>
+<span class="inline-block max-w-full">
+&lt;board&gt;</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+the buttons on the board&#39;s cards: label, what each does, its lists, whether it closes the card (owner only)</dd>
 </div>
 <div class="min-w-0 py-3" data-role="cli-command">
 <dt>
@@ -5583,6 +5595,105 @@ delete-automation</span>
 &lt;rule&gt;</span>
 </code>
 </dt>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+new-quick-action</span>
+<span class="inline-block max-w-full">
+&lt;board&gt;</span>
+<span class="inline-block max-w-full">
+&lt;label&gt;</span>
+<span class="inline-block max-w-full">
+&lt;what</span>
+<span class="inline-block max-w-full">
+it</span>
+<span class="inline-block max-w-full">
+does...&gt;</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+add a button to the board&#39;s cards (owner only), written in plain English: the server&#39;s AI turns it into conditions and actions, e.g. new-quick-action ops Done &quot;Move to Done if not assigned&quot;</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+new-quick-action</span>
+<span class="inline-block max-w-full">
+&lt;board&gt;</span>
+<span class="inline-block max-w-full">
+&lt;label&gt;</span>
+<span class="inline-block max-w-full">
+--spec</span>
+<span class="inline-block max-w-full">
+JSON</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+add one exactly, no AI: {&quot;conditions&quot;: [...], &quot;actions&quot;: [...]} as `automation-help` gives them, less runner (--spec - reads the JSON from stdin)</dd>
+<dd class="mt-2 min-w-0">
+<pre class="overflow-x-auto rounded-xl bg-base-200 px-3 py-2 font-mono text-xs leading-relaxed">
+[--column L]... [--close-after]            show it only on cards in these lists (default:
+                                           every list); close the card in the web app after</pre>
+</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+set-quick-action</span>
+<span class="inline-block max-w-full">
+&lt;board&gt;</span>
+<span class="inline-block max-w-full">
+&lt;action&gt;</span>
+<span class="inline-block max-w-full">
+[--label L]</span>
+<span class="inline-block max-w-full">
+[--text &quot;...&quot;|-]</span>
+<span class="inline-block max-w-full">
+[--spec JSON]</span>
+<span class="inline-block max-w-full">
+[--column L]...</span>
+<span class="inline-block max-w-full">
+|</span>
+<span class="inline-block max-w-full">
+--every-list</span>
+<span class="inline-block max-w-full">
+[--close-after | --no-close-after]</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+change a button (by id or label; --text - reads its words from stdin)</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+delete-quick-action</span>
+<span class="inline-block max-w-full">
+&lt;board&gt;</span>
+<span class="inline-block max-w-full">
+&lt;action&gt;</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+remove a button (by id or label)</dd>
+</div>
+<div class="min-w-0 py-3" data-role="cli-command">
+<dt>
+<code class="break-words font-mono text-sm font-medium text-base-content" data-role="cli-usage">
+<span class="inline-block max-w-full">
+run-quick-action</span>
+<span class="inline-block max-w-full">
+&lt;card&gt;</span>
+<span class="inline-block max-w-full">
+[&lt;action&gt;]</span>
+</code>
+</dt>
+<dd class="mt-1 break-words text-sm text-base-content/70">
+run one of the card&#39;s buttons on it (by id or label), as a click does; with no action, the buttons the card shows. A card that doesn&#39;t meet the button&#39;s conditions is left alone. To send a card to a runner, the button moves it to a list a runner rule watches: a button has no runner action</dd>
 </div>
 <div class="min-w-0 py-3" data-role="cli-command">
 <dt>

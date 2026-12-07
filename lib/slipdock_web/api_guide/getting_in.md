@@ -146,7 +146,7 @@ restore), `delete_board`, `write_page`, `update_page` (a page's
 title, summary, parent, position and folder, archiving and restoring it,
 and pinning it to a card) and `revert_page` (a page
 back to a revision, as a new one, against `base_hash`),
-`manage_automation` (owner only), `list_tools`, `install_tool`, `garden` and
+`manage_automation` (owner only), `quick_actions`, `list_tools`, `install_tool`, `garden` and
 `garden_decide` (tidy-up suggestions), and `claim_job`,
 `job_progress` and `finish_job` to take runner jobs from a board's
 queue (see "Runners" below), and `release_now` (Release now on a board

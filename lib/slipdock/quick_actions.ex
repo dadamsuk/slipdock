@@ -61,9 +61,49 @@ defmodule Slipdock.QuickActions do
   end
 
   @doc """
+  The quick action on `board_id` that `ref` names: its id, or its label
+  (any case). For the API, CLI and MCP (#4527), where a person names a
+  button by what it says.
+  """
+  def find(board_id, ref) do
+    ref = ref |> to_string() |> String.trim()
+
+    get(board_id, ref) ||
+      Enum.find(list(board_id), &(String.downcase(&1.label) == String.downcase(ref)))
+  end
+
+  @doc """
+  The ids of the lists on `board` that `refs` name, each by id or name (any
+  case), in order: `{:ok, ids}`, or `{:error, message}` naming the first it
+  hasn't got. `nil` is every list, as `[]` is. For the API (#4527), where
+  lists are named.
+  """
+  def column_ids(%Board{} = board, refs) do
+    columns = board(board.id).columns
+
+    refs
+    |> List.wrap()
+    |> Enum.reduce_while({:ok, []}, fn ref, {:ok, acc} ->
+      case find_column(columns, ref) do
+        nil -> {:halt, {:error, "this board has no list “#{ref}”"}}
+        column -> {:cont, {:ok, acc ++ [column.id]}}
+      end
+    end)
+  end
+
+  defp find_column(columns, ref) do
+    text = ref |> to_string() |> String.trim()
+
+    Enum.find(columns, &(to_string(&1.id) == text)) ||
+      Enum.find(columns, &(String.downcase(&1.name) == String.downcase(text)))
+  end
+
+  @doc """
   Adds a quick action to `board` from `attrs` ("label", "source",
   "column_ids", "close_after"), asking the model of `opts[:created_by]`
-  (required) to turn the source into actions. Returns `{:ok, action}` or
+  (required) to turn the source into actions; or from an exact "spec"
+  (conditions and actions, no model), whose source defaults to what it does
+  in words. Returns `{:ok, action}` or
   `{:error, message}`.
   """
   def create(%Board{} = board, attrs, opts \\ []) do
@@ -178,9 +218,12 @@ defmodule Slipdock.QuickActions do
     source =
       attrs |> Map.get("source", existing && existing.source) |> to_string() |> String.trim()
 
+    exact? = Map.has_key?(attrs, "spec")
+    source_given? = Map.has_key?(attrs, "source")
+
     attrs =
       attrs
-      |> Map.take(~w(label source column_ids close_after))
+      |> Map.take(~w(label source column_ids close_after spec))
       |> Map.put("source", source)
       |> put_columns(board)
       |> put_close_after()
@@ -188,6 +231,9 @@ defmodule Slipdock.QuickActions do
     cond do
       label_missing?(attrs, existing) ->
         {:error, "Give the button a label."}
+
+      exact? ->
+        exact(attrs, source_given?)
 
       source == "" ->
         {:error, "Say what the button does."}
@@ -200,6 +246,25 @@ defmodule Slipdock.QuickActions do
              {:ok, spec} <- Parser.parse_button(board, source, ai_opts) do
           {:ok, Map.put(attrs, "spec", spec)}
         end
+    end
+  end
+
+  # A spec given exactly (the API's `spec`, #4527): checked and kept as it
+  # is, with no model, as an automation's `spec` is. The sentence, when none
+  # comes with it, is what the spec does in words, so the settings list and
+  # a later edit read true.
+  defp exact(attrs, source_given?) do
+    case Spec.validate_button(attrs["spec"]) do
+      {:ok, spec} ->
+        source =
+          if source_given? and attrs["source"] != "",
+            do: attrs["source"],
+            else: Spec.button_summary(spec)
+
+        {:ok, Map.merge(attrs, %{"spec" => spec, "source" => source})}
+
+      {:error, message} ->
+        {:error, "The spec #{message}."}
     end
   end
 

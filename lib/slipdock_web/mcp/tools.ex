@@ -61,6 +61,7 @@ defmodule SlipdockWeb.MCP.Tools do
     Tools.ManageWiki,
     Tools.CardViews,
     Tools.ManageAutomation,
+    Tools.QuickActions,
     Tools.InstallTool,
     Tools.SkillRegistry,
     Tools.ClaimJob,

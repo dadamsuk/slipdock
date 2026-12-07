@@ -287,6 +287,15 @@
      {:no, ""},
      {:no, ""}
    ]},
+  {"Run a card's quick actions; define a board's",
+   [
+     {:yes, ""},
+     {:some, "list and run; defining is the owner's"},
+     {:yes, ""},
+     {:yes, "through the CLI or MCP"},
+     {:no, ""},
+     {:no, ""}
+   ]},
   {"Connect runners",
    [
      {:yes, ""},

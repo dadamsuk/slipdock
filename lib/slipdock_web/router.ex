@@ -745,6 +745,13 @@ defmodule SlipdockWeb.Router do
     patch "/boards/:board/automations/:id", AutomationController, :update
     delete "/boards/:board/automations/:id", AutomationController, :delete
     post "/boards/:board/automations/:id/run", AutomationController, :run
+    # Quick actions (#4527): a board's buttons (owner), a card's (write).
+    get "/boards/:board/quick-actions", QuickActionController, :index
+    post "/boards/:board/quick-actions", QuickActionController, :create
+    patch "/boards/:board/quick-actions/:id", QuickActionController, :update
+    delete "/boards/:board/quick-actions/:id", QuickActionController, :delete
+    get "/cards/:id/quick-actions", QuickActionController, :for_card
+    post "/cards/:id/quick-actions/:action/run", QuickActionController, :run
     # Runners on the user's own machines and the jobs rules send them.
     get "/boards/:board/runners", JobController, :runners
     post "/boards/:board/runners", JobController, :create_runner

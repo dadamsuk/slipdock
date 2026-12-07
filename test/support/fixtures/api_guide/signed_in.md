@@ -167,7 +167,7 @@ restore), `delete_board`, `write_page`, `update_page` (a page's
 title, summary, parent, position and folder, archiving and restoring it,
 and pinning it to a card) and `revert_page` (a page
 back to a revision, as a new one, against `base_hash`),
-`manage_automation` (owner only), `list_tools`, `install_tool`, `garden` and
+`manage_automation` (owner only), `quick_actions`, `list_tools`, `install_tool`, `garden` and
 `garden_decide` (tidy-up suggestions), and `claim_job`,
 `job_progress` and `finish_job` to take runner jobs from a board's
 queue (see "Runners" below), and `release_now` (Release now on a board
@@ -1859,6 +1859,47 @@ curl -s -X DELETE -H "$H" B/api/alerts     # dismiss the lot
 ```
 
 Dismissing is per person: yours going does not take anyone else's.
+
+**Quick actions** are a rule's cousins: buttons on the cards of a board,
+each a label and some conditions and actions, run on one card when
+somebody clicks it (or calls it here) and never by themselves. They have
+no trigger, and no `runner` action: to send a card to a runner, have the
+button move or tag it and let a rule on that list send it on. A board's
+buttons, and adding, editing and removing one, are its owner's; a card's
+buttons, and running one, need write on the card. A button is named by its
+id or its label.
+
+```sh
+# a button, written out (no model): conditions and actions as above, less runner
+curl -s -H "$H" -H 'content-type: application/json' B/api/boards/1/quick-actions \
+     -d '{"label": "Start", "columns": ["To Do"], "close_after": false,
+          "spec": {"conditions": [{"field": "has_assignee", "op": "is", "value": true}],
+                   "actions": [{"type": "move_card", "column": "In Progress"}]}}'
+
+# or described in words, for the model (as the board's settings do)
+curl -s -H "$H" -H 'content-type: application/json' B/api/boards/1/quick-actions \
+     -d '{"label": "Done", "source": "Move to Done if not assigned"}'
+
+# list, change (only what you send), remove
+curl -s -H "$H" B/api/boards/1/quick-actions
+curl -s -X PATCH -H "$H" -H 'content-type: application/json' \
+     B/api/boards/1/quick-actions/Start -d '{"columns": []}'
+curl -s -X DELETE -H "$H" B/api/boards/1/quick-actions/4
+
+# a card's buttons, and running one on it
+curl -s -H "$H" B/api/cards/42/quick-actions
+curl -s -X POST -H "$H" B/api/cards/42/quick-actions/Start/run
+```
+
+`columns` are the lists whose cards show the button, by name or id (none,
+or `[]`, for every list). A `spec` with no `source` gets what it does, in
+words, as its `source`. Running answers `{"ran": false, "reason": …}` when
+the card doesn't meet the button's conditions, and otherwise
+`{"ran": true, "ok": …, "results": [{"ok": true, "message": "moved to In Progress"}]}`,
+one line per action. `close_after` closes the card in the web app only.
+On a shell: `slipdock quick-actions`, `new-quick-action`,
+`set-quick-action`, `delete-quick-action` and `run-quick-action`; over
+MCP, `quick_actions`.
 
 
 ## Runners
@@ -4775,6 +4816,12 @@ POST   /api/runner/claim
     PATCH  /api/boards/:board/automations/:id
     DELETE /api/boards/:board/automations/:id
     POST   /api/boards/:board/automations/:id/run
+    GET    /api/boards/:board/quick-actions
+    POST   /api/boards/:board/quick-actions
+    PATCH  /api/boards/:board/quick-actions/:id
+    DELETE /api/boards/:board/quick-actions/:id
+    GET    /api/cards/:id/quick-actions
+    POST   /api/cards/:id/quick-actions/:action/run
     GET    /api/boards/:board/runners
     POST   /api/boards/:board/runners
     POST   /api/boards/:board/runners/setup
