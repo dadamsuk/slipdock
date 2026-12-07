@@ -37,7 +37,7 @@ owner can add, edit or remove them.
 Buttons use the automations' actions, except **Send to runner**: a runner's
 job belongs to an automation rule, so use an automation for that. Quick
 actions are in the web app only for now: the API, the CLI and MCP don't list
-or run them.
+or run them (card #4527 adds them).
 
 ---
 

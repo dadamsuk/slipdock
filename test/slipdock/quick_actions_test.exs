@@ -91,6 +91,25 @@ defmodule Slipdock.QuickActionsTest do
       assert QuickActions.list(ctx.board.id) == []
     end
 
+    test "a board takes its 20th button and refuses a 21st", ctx do
+      assert QuickActions.max_actions() == 20
+
+      for n <- 1..19, do: quick(ctx, %{"label" => "B#{n}"})
+
+      twentieth = quick(ctx, %{"label" => "B20"})
+      assert twentieth.label == "B20"
+      assert length(QuickActions.list(ctx.board.id)) == 20
+
+      Slipdock.AIStub.reply_with(done_if_unassigned(ctx.done))
+
+      assert {:error, "A board can have at most 20 quick actions."} =
+               QuickActions.create(ctx.board, %{"label" => "B21", "source" => "s"},
+                 created_by: ctx.owner
+               )
+
+      assert length(QuickActions.list(ctx.board.id)) == 20
+    end
+
     test "a label longer than a button holds is refused", ctx do
       Slipdock.AIStub.reply_with(done_if_unassigned(ctx.done))
 
