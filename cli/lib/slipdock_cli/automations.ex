@@ -147,9 +147,11 @@ defmodule SlipdockCLI.Automations do
     end)
   end
 
-  defp spec_json("-"), do: decode_spec(IO.read(:stdio, :eof))
+  # Quick actions' --spec reads the same way (`SlipdockCLI.QuickActions`).
+  @doc false
+  def spec_json("-"), do: decode_spec(IO.read(:stdio, :eof))
 
-  defp spec_json(source) do
+  def spec_json(source) do
     if File.regular?(source), do: decode_spec(File.read!(source)), else: decode_spec(source)
   end
 

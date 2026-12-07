@@ -3,6 +3,9 @@
   for a <strong>pool</strong>: <em>Send cards to a runner</em>
   when a card arrives in a list, or <em>Work a list with a runner</em>, which sends the top
   card, one at a time. A runner in that pool pulls the job, or a session takes it with <code>slipdock claim-job B --pool loop</code>.
+  Every job belongs to a rule, so a <strong>quick action</strong>
+  (a button on the card) has no runner action of its own: the button moves or tags the card,
+  and the rule on that list queues the job.
 </p>
 <p>
   Recurring agent work (a weekly sweep, the handbook's reconcile) lands in the board's

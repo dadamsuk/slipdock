@@ -68,6 +68,7 @@ such as a file you uploaded wrong. And `download_file` reads an attached file by
 `list_automations` is `automations`/`automation` (`vocabulary: true` adds what `automation-help`
 and `automation-presets` give), and `manage_automation` is `new-automation` (`action: create`),
 `set-automation` (`update`) and `delete-automation` (`delete`, with `confirm: true`).
+`quick_actions` is `run-quick-action`: a card's buttons, or `run` one (id or label) on it.
 `list_tools` is `tools`/`tools show` (each Tool's kind and `installed.board`, the board your
 install made; with `file`, `tools file`; `skill` reads its `SKILL.md`; `link: true` gives a
 single-use `download_url` for the file, the skill's zip or the skills tarball, #1158; `package: true`,
@@ -540,6 +541,17 @@ slipdock delete-automation <board> <rule>
 slipdock callbacks <board> [--limit N]        # the calls its rules made, and what came back
 slipdock alerts                               # what the rules want you to know
 slipdock dismiss <alert-id>... | --all        # dismiss yours; other people keep theirs
+
+# Quick actions: buttons on a board's cards, run only when clicked (or run here)
+slipdock run-quick-action <card> [<action>]   # the card's buttons; with one (id or label), run it
+slipdock quick-actions <board>                # the board's buttons (owner only)
+slipdock new-quick-action <board> <label> <what it does...>   # the server's AI writes it (owner only)
+slipdock new-quick-action <board> <label> --spec JSON         # exact: conditions and actions, no runner
+    [--column L]... [--close-after]           # only on cards in these lists; close the card after (web)
+slipdock set-quick-action <board> <action> [--label L] [--text "..."|-] [--spec JSON]
+    [--column L]... | --every-list  [--close-after|--no-close-after]
+slipdock delete-quick-action <board> <action>
+# A button has no runner action: to send a card to a runner, move or tag it where a runner rule watches.
 
 # Runners: agents on the user's own machines that rules send cards to (owner only to make)
 slipdock runner new <board> --pool P [--scenario daemon|loop|cloud|chatgpt]

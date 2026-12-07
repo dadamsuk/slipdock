@@ -1693,6 +1693,61 @@ defmodule SlipdockWeb.API.JSON do
     }
   end
 
+  @doc """
+  A quick action (#4527): a button on the cards of a board, with what it
+  does in words, the lists it shows in (`columns`, empty for every list)
+  and whether the card closes after it in the web app.
+  """
+  def quick_action(%Slipdock.QuickActions.QuickAction{} = q) do
+    %{
+      id: q.id,
+      board_id: q.board_id,
+      label: q.label,
+      source: q.source,
+      summary: Slipdock.QuickActions.QuickAction.summary(q),
+      spec: q.spec,
+      column_ids: q.column_ids || [],
+      close_after: q.close_after,
+      position: q.position,
+      inserted_at: q.inserted_at
+    }
+  end
+
+  @doc """
+  What running a quick action on a card did (#4527), from
+  `Slipdock.QuickActions.run/2`'s `{:ok, results}` or `{:skipped, _}`:
+  `ran` false with the `reason` when the card doesn't meet its conditions,
+  else one line per action in `results`, and `ok` when they all worked.
+  """
+  def quick_action_run(action, card, {:ok, results}) do
+    lines =
+      Enum.map(results, fn
+        {:ok, message} -> %{ok: true, message: to_string(message)}
+        {:error, reason} -> %{ok: false, message: to_string(reason)}
+      end)
+
+    %{
+      ran: true,
+      ok: Enum.all?(lines, & &1.ok),
+      card_id: card.id,
+      quick_action: quick_action(action),
+      results: lines
+    }
+  end
+
+  def quick_action_run(action, card, {:skipped, _conditions}) do
+    %{
+      ran: false,
+      ok: true,
+      card_id: card.id,
+      quick_action: quick_action(action),
+      reason:
+        "this card doesn't meet its conditions " <>
+          "(#{Slipdock.QuickActions.QuickAction.summary(action)})",
+      results: []
+    }
+  end
+
   def callback(%Callback{} = c) do
     %{
       id: c.id,

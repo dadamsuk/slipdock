@@ -233,7 +233,7 @@ that connects gets a small set of tools rather than the whole API:
 
 | Reading | Writing |
 |---|---|
-| `whoami`, `get_guide`, `list_boards`, `get_board`, `list_cards`, `get_card`, `search`, `ask`, `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `activity`, `download_file`, `list_automations`, `list_tools`, `garden`, `page_tool`, `job_log` | `create_card`, `update_card`, `move_card`, `comment`, `leave_handoff`, `garden_decide`, `propose_memory_fact`, `upload_file`, `delete_attachment`, `complete_card`, `verify_card`, `status_update`, `archive_card`, `delete_card`, `create_list`, `create_tag`, `delete_list`, `create_board`, `update_board`, `archive_board`, `delete_board`, `write_page`, `quick_note`, `capture_conversation`, `update_page`, `file_folder`, `share`, `revert_page`, `manage_wiki`, `card_views`, `manage_automation`, `install_tool`, `skill_registry`, `claim_job`, `job_progress`, `finish_job`, `keep_job_log`, `release_now` |
+| `whoami`, `get_guide`, `list_boards`, `get_board`, `list_cards`, `get_card`, `search`, `ask`, `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `activity`, `download_file`, `list_automations`, `list_tools`, `garden`, `page_tool`, `job_log` | `create_card`, `update_card`, `move_card`, `comment`, `leave_handoff`, `garden_decide`, `propose_memory_fact`, `upload_file`, `delete_attachment`, `complete_card`, `verify_card`, `status_update`, `archive_card`, `delete_card`, `create_list`, `create_tag`, `delete_list`, `create_board`, `update_board`, `archive_board`, `delete_board`, `write_page`, `quick_note`, `capture_conversation`, `update_page`, `file_folder`, `share`, `revert_page`, `manage_wiki`, `card_views`, `manage_automation`, `quick_actions`, `install_tool`, `skill_registry`, `claim_job`, `job_progress`, `finish_job`, `keep_job_log`, `release_now` |
 
 Answers are kept small, since every one is paid for in the model's
 context. A tool answers its JSON once, compact, as the result's one text
@@ -862,6 +862,15 @@ and gives you exactly what to paste:
 | Claude Code on my machine | `claude mcp add …`, the skills, and a `/loop /slipdock-loop … taking a job from the … pool's queue` line | a Claude turn per check |
 | Claude, scheduled | a Claude Desktop local routine, or a cloud routine at claude.ai/code/routines with the Slipdock connector | a Claude turn per run |
 | ChatGPT | the Slipdock connector in ChatGPT, and a prompt for a chat or a scheduled task that takes one job with `claim_job`, works it in the conversation and ends with `finish_job` | a ChatGPT turn per check |
+
+Every job belongs to the rule that sent it, so a **quick action** (a button
+on a card, [Quick actions](manual/quick-actions.md)) has no runner action of
+its own: the button moves or tags the card, and the rule on that list sends
+it. An agent runs a card's buttons with `slipdock run-quick-action <card>
+<action>`, `POST /api/cards/:id/quick-actions/:action/run` or MCP
+`quick_actions`; the board's owner defines them with `slipdock
+new-quick-action`, `set-quick-action` and `delete-quick-action` (or
+`/api/boards/:board/quick-actions`).
 
 The daemon keeps its connection to the server alive by itself (#2807), so
 it suits a laptop that sleeps or changes networks as well as a machine that

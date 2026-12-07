@@ -6,6 +6,7 @@ defmodule Slipdock.QuickActionsTest do
   """
   use Slipdock.DataCase, async: true
 
+  import Ecto.Query
   import Slipdock.Fixtures
 
   alias Slipdock.{Boards, QuickActions, Repo}
@@ -253,6 +254,28 @@ defmodule Slipdock.QuickActionsTest do
       assert Repo.get!(Card, card.id).column_id == ctx.doing.id
     end
 
+    # #4527's answer to the runner question: a button has no `runner`
+    # action, but the move it makes sets off the board's rules as any move
+    # does, so a rule on that list sends the card to a runner, its job
+    # keyed by the rule.
+    test "a button's move sets off a rule that sends the card to a runner", ctx do
+      rule =
+        rule_fixture(ctx.board, %{
+          "trigger" => %{"type" => "card_moved", "to" => ctx.done.name},
+          "actions" => [%{"type" => "runner", "pool" => "dev"}]
+        })
+
+      action = quick(ctx)
+      card = card_fixture(ctx.doing)
+
+      assert {:ok, [{:ok, "moved to " <> _}]} = QuickActions.run(action, card)
+
+      assert [%Slipdock.Runners.Job{rule_id: rule_id, pool: "dev"}] =
+               Repo.all(from(j in Slipdock.Runners.Job, where: j.card_id == ^card.id))
+
+      assert rule_id == rule.id
+    end
+
     test "a button the card's list doesn't show isn't run on it", ctx do
       action = quick(ctx, %{"column_ids" => [ctx.backlog.id]})
       card = card_fixture(ctx.doing)
@@ -286,6 +309,52 @@ defmodule Slipdock.QuickActionsTest do
 
       card = card.id |> Boards.Cards.get_card!() |> Repo.preload(:comments)
       assert Enum.any?(card.comments, &(&1.body == "Pressed Ping"))
+    end
+  end
+
+  describe "an exact spec (#4527)" do
+    test "is kept with no model, and the sentence is what it does", ctx do
+      spec = %{"actions" => [%{"type" => "move_card", "column" => ctx.done.name}]}
+
+      assert {:ok, action} =
+               QuickActions.create(ctx.board, %{"label" => "Finish", "spec" => spec})
+
+      assert action.spec["actions"] == spec["actions"]
+      assert action.source =~ ctx.done.name
+    end
+
+    test "a new spec on an edit with no sentence rewrites the sentence", ctx do
+      action = quick(ctx)
+      spec = %{"actions" => [%{"type" => "move_card", "column" => ctx.backlog.name}]}
+
+      assert {:ok, edited} = QuickActions.update(action, %{"spec" => spec})
+      assert edited.source =~ ctx.backlog.name
+      refute edited.source =~ "if not assigned"
+    end
+
+    test "a runner action, or a spec that isn't an object, is refused", ctx do
+      runner = %{"actions" => [%{"type" => "runner", "pool" => "dev"}]}
+
+      assert {:error, "The spec " <> _} =
+               QuickActions.create(ctx.board, %{"label" => "Send", "spec" => runner})
+
+      assert {:error, "The spec " <> _} =
+               QuickActions.create(ctx.board, %{"label" => "Send", "spec" => "move it"})
+
+      assert QuickActions.list(ctx.board.id) == []
+    end
+  end
+
+  describe "find/2" do
+    test "by id or by label in any case, on its own board only", ctx do
+      action = quick(ctx, %{"label" => "Ship It"})
+      other = board_fixture(%{"name" => "Other"})
+
+      assert QuickActions.find(ctx.board.id, action.id).id == action.id
+      assert QuickActions.find(ctx.board.id, "ship it").id == action.id
+      assert QuickActions.find(ctx.board.id, "Nope") == nil
+      assert QuickActions.find(other.id, action.id) == nil
+      assert QuickActions.find(other.id, "Ship It") == nil
     end
   end
 

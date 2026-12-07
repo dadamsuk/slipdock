@@ -35,9 +35,37 @@ The buttons show only to people who can change the card. Only the board's
 owner can add, edit or remove them.
 
 Buttons use the automations' actions, except **Send to runner**: a runner's
-job belongs to an automation rule, so use an automation for that. Quick
-actions are in the web app only for now: the API, the CLI and MCP don't list
-or run them (card #4527 adds them).
+job belongs to an automation rule. To send a card to a runner with a button,
+have the button move it (or tag it) and let a rule on that list send it on:
+the button's move sets off the board's rules as any move does.
+
+## From the API, the CLI and MCP
+
+Agents and scripts use quick actions too, with the same permissions: the
+board's list, adding, editing and removing are its owner's; a card's buttons,
+and running one, are for whoever can change the card. A button is named by
+its id or its label.
+
+| | API | CLI | MCP |
+|---|---|---|---|
+| The board's buttons | `GET /api/boards/:board/quick-actions` | `slipdock quick-actions <board>` | |
+| Add one | `POST /api/boards/:board/quick-actions` | `slipdock new-quick-action <board> <label> <what it does…>` | |
+| Change one | `PATCH /api/boards/:board/quick-actions/:id` | `slipdock set-quick-action <board> <action> …` | |
+| Remove one | `DELETE /api/boards/:board/quick-actions/:id` | `slipdock delete-quick-action <board> <action>` | |
+| A card's buttons | `GET /api/cards/:id/quick-actions` | `slipdock run-quick-action <card>` | `quick_actions` |
+| Run one on a card | `POST /api/cards/:id/quick-actions/:action/run` | `slipdock run-quick-action <card> <action>` | `quick_actions` with `run` |
+
+Adding or changing one takes `label`, `columns` (the lists' names or ids;
+none for every list), `close_after`, and what it does: either `source`, the
+sentence the model reads (as in the settings, on your AI model), or `spec`,
+its conditions and actions written out (`{"conditions": [...], "actions":
+[...]}`, as `slipdock automation-help` gives them, less `runner`), kept as
+given with no model. With a `spec` and no `source`, the sentence is what the
+spec does, in words.
+
+Running one answers `ran` false with the `reason` when the card doesn't meet
+its conditions, and otherwise one line per action in `results`, with `ok`
+when they all worked. `close_after` only closes the card in the web app.
 
 ---
 

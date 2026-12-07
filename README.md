@@ -191,7 +191,8 @@ list, a paragraph for each.
 - [Automations](docs/manual/automations-and-alerts.md): a sentence becomes a
   rule that the app then runs, with alerts and webhooks.
 - [Quick actions](docs/manual/quick-actions.md): buttons on a card that do
-  what a sentence says, when clicked.
+  what a sentence says, when clicked, from the web app, the API, the CLI or
+  MCP.
 - [Search by meaning, and Ask](docs/manual/deep-search-and-ask.md): questions
   in prose over every board at once.
 - [The AI assistant](docs/manual/ai-assistant.md) chats about a board and
@@ -353,7 +354,7 @@ that address, and approve it in the browser. In Claude Code:
 claude mcp add --transport http slipdock https://your-server/mcp   # then /mcp to sign in
 ```
 
-The client gets 58 tools, each checked exactly as the API checks the same
+The client gets 59 tools, each checked exactly as the API checks the same
 token, so a read-only or board-scoped token stays that way:
 
 | For | Tools |
@@ -363,7 +364,7 @@ token, so a read-only or board-scoped token stays that way:
 | Boards | `create_board`, `update_board`, `archive_board`, `delete_board`, `create_list`, `delete_list`, `create_tag`, `garden`, `garden_decide`, `propose_memory_fact` |
 | The wiki | `read_page`, `list_pages`, `page_info`, `page_history`, `wiki_info`, `write_page`, `update_page`, `revert_page`, `quick_note`, `capture_conversation`, `page_tool`, `file_folder`, `share`, `manage_wiki` |
 | Files | `download_file`, `upload_file`, `delete_attachment` |
-| Automations and Tools | `list_automations`, `manage_automation`, `list_tools`, `install_tool`, `skill_registry` |
+| Automations and Tools | `list_automations`, `manage_automation`, `quick_actions`, `list_tools`, `install_tool`, `skill_registry` |
 | Runner jobs and releases | `claim_job`, `job_progress`, `finish_job`, `job_log`, `keep_job_log`, `release_now` |
 
 It also offers 6 prompts, ready-made workflows in the client's own menu:

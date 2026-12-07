@@ -190,6 +190,8 @@ READ
   automation-help                     the triggers, conditions and actions a spec may use
   automation-presets                  the ready-made rules `new-automation --preset` can add
   callbacks <board> [--limit N]       the calls the board's rules have made, and what came back
+  quick-actions <board>               the buttons on the board's cards: label, what each does,
+                                      its lists, whether it closes the card (owner only)
   alerts                              alerts automation rules have raised for you
   runners <board>                     the runners taking jobs from the board's tree (owner only)
   pool-grants <board>                 who besides the owner takes each runner pool's jobs (owner only)
@@ -1085,6 +1087,28 @@ WRITE
                                                  (--text - reads the rule's words from stdin)
   run-automation <board> <rule>                  run a timed rule now (forgets what it has done)
   delete-automation <board> <rule>
+  new-quick-action <board> <label> <what it does...>
+                                                 add a button to the board's cards (owner only),
+                                                 written in plain English: the server's AI turns it
+                                                 into conditions and actions, e.g.
+                                                 new-quick-action ops Done "Move to Done if not assigned"
+  new-quick-action <board> <label> --spec JSON   add one exactly, no AI: {"conditions": [...],
+                                                 "actions": [...]} as `automation-help` gives them,
+                                                 less runner (--spec - reads the JSON from stdin)
+      [--column L]... [--close-after]            show it only on cards in these lists (default:
+                                                 every list); close the card in the web app after
+  set-quick-action <board> <action> [--label L] [--text "..."|-] [--spec JSON]
+                                                 [--column L]... | --every-list
+                                                 [--close-after | --no-close-after]
+                                                 change a button (by id or label; --text - reads
+                                                 its words from stdin)
+  delete-quick-action <board> <action>           remove a button (by id or label)
+  run-quick-action <card> [<action>]             run one of the card's buttons on it (by id or
+                                                 label), as a click does; with no action, the
+                                                 buttons the card shows. A card that doesn't meet
+                                                 the button's conditions is left alone. To send a
+                                                 card to a runner, the button moves it to a list a
+                                                 runner rule watches: a button has no runner action
   dismiss <alert-id>... | dismiss --all           dismiss alerts (yours only; others keep theirs)
   deploy run [--env E] [--tag T] [--note T] [--dir D] [--dry-run] -- <command…>
                                                  record a deploy around your deploy command (in

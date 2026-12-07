@@ -18,6 +18,7 @@ defmodule SlipdockCLI do
     Machines,
     Now,
     Overseer,
+    QuickActions,
     Registry,
     Runners,
     Skills,
@@ -267,6 +268,9 @@ defmodule SlipdockCLI do
     # Each profile's human tier (#1952): set-board --profile-tier P=TIER.
     profile_tier: :keep,
     label: :string,
+    # Quick actions (#4527).
+    close_after: :boolean,
+    every_list: :boolean,
     hide_on_card: :boolean,
     replace: :boolean,
     wait: :boolean,
@@ -483,6 +487,7 @@ defmodule SlipdockCLI do
     Ledger,
     Inbound,
     Automations,
+    QuickActions,
     Runners,
     Machines,
     Wiki,

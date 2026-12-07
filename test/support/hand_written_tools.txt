@@ -74,3 +74,10 @@ upload_file
 whoami
 wiki_info
 write_page
+
+# Two operations (#4527): with no `run`, a card's quick actions (REST's
+# GET /api/cards/:id/quick-actions); with `run`, one of them run on the
+# card (POST /api/cards/:id/quick-actions/:action/run). One tool keeps
+# MCP's list short for a rare need; both answer through the shared views
+# (`V.quick_action/1`, `V.quick_action_run/3`).
+quick_actions
