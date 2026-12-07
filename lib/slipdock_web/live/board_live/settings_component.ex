@@ -49,6 +49,7 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent do
     {"fields", "Fields", "hero-table-cells"},
     {"deploys", "Deploys", "hero-rocket-launch"},
     {"gardening", "Gardening", "hero-sparkles"},
+    {"quick", "Quick actions", "hero-bolt"},
     {"sharing", "Sharing", "hero-user-group"},
     {"manage", "Manage", "hero-archive-box"}
   ]
@@ -480,6 +481,7 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent do
         deploy_prompt={@deploy_prompt}
         deploy_arrived={@deploy_arrived}
         notice={@panel_notice}
+        current_user={@current_user}
         tab={@tab}
         target={@myself}
       />
@@ -545,6 +547,7 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent do
   attr :deploy_prompt, :string, default: nil, doc: "the paste-into-Claude-Code prompt, when asked"
   attr :deploy_arrived, :any, default: nil, doc: "the first deploy, once it has arrived"
   attr :notice, :any, default: nil, doc: "what the last action said, `{kind, message}`"
+  attr :current_user, :any, required: true
 
   defp settings_modal(assigns) do
     ~H"""
@@ -619,6 +622,18 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent do
           editing_field={@editing_field}
         />
         <Panels.gardening_panel board={@board} tab={@tab} target={@target} />
+        <div
+          id="settings-panel-quick"
+          role="tabpanel"
+          class={["settings-column space-y-4", @tab != "quick" && "hidden"]}
+        >
+          <.live_component
+            module={SlipdockWeb.BoardLive.QuickActionsComponent}
+            id="board-quick-actions"
+            board={@board}
+            current_user={@current_user}
+          />
+        </div>
         <Panels.sharing_panel
           tab={@tab}
           grants={@grants}

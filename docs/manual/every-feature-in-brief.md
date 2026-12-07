@@ -433,6 +433,10 @@ and MCP) and a link to the page that covers it.
   status) out to anything else you run, each one logged with what came back.
   Rules read, fire on and change a card's bar, paths and profile too, and
   fire when its verification moves.
+- **Quick actions** — [buttons on the top line of an open card](quick-actions.md),
+  set up in the board's settings: a label and a sentence ("Move to Done if
+  not assigned") the model turns into actions, run on the card when clicked,
+  for the lists you pick, optionally closing the card afterwards.
 - **Email a card in** — [your own addresses for each board, and one for Quick
   Add](emailing-your-board.md): forward a message and it is a card,
   attachments and all, or mail the board's page address and it is a wiki page

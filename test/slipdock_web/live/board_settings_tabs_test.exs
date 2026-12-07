@@ -38,7 +38,7 @@ defmodule SlipdockWeb.BoardSettingsTabsTest do
   test "opens on General, with a tab for each panel", %{conn: conn, board: board} do
     {:ok, view, _} = live(conn, ~p"/boards/#{board}/settings")
 
-    assert keys() == ~w(general features planning fields deploys gardening sharing manage)
+    assert keys() == ~w(general features planning fields deploys gardening quick sharing manage)
     for key <- keys(), do: assert(has_element?(view, "#settings-tab-#{key}"))
     assert_showing(view, "general")
   end
@@ -53,6 +53,7 @@ defmodule SlipdockWeb.BoardSettingsTabsTest do
       "fields" => "#settings-panel-fields #new-field #field-editor-new-form",
       "deploys" => "#settings-panel-deploys #deploy-setup-form",
       "gardening" => "#settings-panel-gardening #gardening-form",
+      "quick" => "#settings-panel-quick #quick-action-new",
       "sharing" => "#settings-panel-sharing",
       "manage" => ~s|#settings-panel-manage button[phx-click="delete_board"]|
     }

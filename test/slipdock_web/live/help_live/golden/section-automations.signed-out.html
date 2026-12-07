@@ -78,6 +78,10 @@ From an agent</a>
 Alerts</a>
 </li>
 <li>
+<a href="#automations-quick" class="link">
+Quick actions</a>
+</li>
+<li>
 <a href="#automations-limits" class="link">
 Safety rails</a>
 </li>
@@ -224,6 +228,31 @@ Alerts</h2>
     An alert is the quiet option: no email, just a line in the header of every page,
     with a count and how urgent it is. Each person dismisses their own alerts, and you
     only see alerts from boards you can read.
+  </p>
+</div>
+</section>
+<section phx-r="" id="automations-quick" class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10">
+<h2 class="section-title">
+Quick actions</h2>
+<div class="help-prose mt-2 space-y-3 text-sm text-base-content/70">
+<p phx-r="">
+
+    A quick action is a button on the top line of an open card, above its title, that does
+    something to the card when you click it. The board&#39;s owner adds them in the board&#39;s
+    settings, on the <strong>
+Quick actions</strong>
+
+    tab: a label, a sentence saying what it does, such as <em>
+Move to the Done list if not assigned</em>
+, and the lists whose cards show it.
+  </p>
+<p phx-r="">
+
+    The sentence is read by a model once, as a rule&#39;s is, and the button runs it with no
+    confirmation. Tick <strong>
+Close the card after executing</strong>
+
+    to have the card close once it has run.
   </p>
 </div>
 </section>

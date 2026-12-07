@@ -254,6 +254,67 @@ defmodule Slipdock.Automations.Spec do
 
   def validate(_), do: {:error, "must be a JSON object"}
 
+  # A quick action (#4526) is a button on the card, not a rule: it has no
+  # trigger, and a runner job needs a rule to belong to, so it can't queue one.
+  @button_refused ~w(runner)
+
+  @doc """
+  Checks a quick action's spec (#4526): conditions and actions only, as a
+  rule's, but no trigger and no `runner` action. Returns `{:ok, normalised}`
+  (`%{"conditions" => …, "actions" => …}`) or `{:error, message}`.
+  """
+  @spec validate_button(map) :: {:ok, map} | {:error, String.t()}
+  def validate_button(%{} = spec) do
+    with {:ok, conditions} <- validate_conditions(spec["conditions"] || []),
+         {:ok, actions} <- validate_actions(spec["actions"]),
+         :ok <- check_button_actions(actions) do
+      {:ok, %{"conditions" => conditions, "actions" => actions}}
+    end
+  end
+
+  def validate_button(_), do: {:error, "must be a JSON object"}
+
+  defp check_button_actions(actions) do
+    case Enum.filter(actions, &Enum.member?(@button_refused, &1["type"])) do
+      [] ->
+        :ok
+
+      _ ->
+        {:error, "a quick action can't send a card to a runner: use an automation for that"}
+    end
+  end
+
+  @doc "A sentence describing a quick action's spec (#4526), for the settings list."
+  def button_summary(spec) do
+    case conditions(spec) do
+      [] ->
+        {first, rest} = String.split_at(action_summary(actions(spec)), 1)
+        String.upcase(first) <> rest <> "."
+
+      conditions ->
+        "If " <>
+          Enum.map_join(conditions, " and ", &one_condition/1) <>
+          ", " <> action_summary(actions(spec)) <> "."
+    end
+  end
+
+  @doc """
+  The vocabulary a quick action may use (#4526), as text for the prompt
+  that writes one: the conditions and actions, without triggers or `runner`.
+  """
+  def button_catalogue do
+    actions = Enum.reject(@actions, &Enum.member?(@button_refused, elem(&1, 0)))
+
+    """
+    CONDITIONS (optional, "conditions": [{"field": …, "op": …, "value": …}], all must hold):
+      fields: #{Enum.join(@condition_fields, ", ")}
+      ops: #{Enum.join(@condition_ops, ", ")}
+
+    ACTIONS (one or more, "actions": [{"type": …, …}]):
+    #{describe(actions)}
+    """
+  end
+
   defp validate_trigger(%{"type" => type} = trigger) when is_binary(type) do
     case List.keyfind(@triggers, type, 0) do
       nil ->

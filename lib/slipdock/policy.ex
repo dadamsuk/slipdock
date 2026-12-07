@@ -179,6 +179,8 @@ defmodule Slipdock.Policy do
     {:administer, :admin, :owner, "Running this server's accounts"},
     # Owner and admin writes (#3174)
     {:edit_rule, :board, :owner, "Changing the board's automations"},
+    {:edit_quick_action, :board, :owner, "Changing the board's quick actions"},
+    {:run_quick_action, :card, :write, "Running a quick action on a card"},
     {:own_alert, :self, :owner, "Your own alerts"},
     {:triage_finding, :board, :write, "Triaging a finding"},
     {:decide_suggestion, :board, :write, "Deciding a gardener suggestion"},

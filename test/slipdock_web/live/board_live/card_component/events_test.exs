@@ -22,11 +22,12 @@ defmodule SlipdockWeb.BoardLive.CardComponent.EventsTest do
     FieldEvents,
     HandoffEvents,
     LinkEvents,
+    QuickActionEvents,
     RepeatEvents,
     WaitEvents
   }
 
-  @modules [FieldEvents, WaitEvents, HandoffEvents, RepeatEvents, LinkEvents]
+  @modules [FieldEvents, WaitEvents, HandoffEvents, RepeatEvents, LinkEvents, QuickActionEvents]
 
   setup %{user: user} do
     board = board_fixture(%{}, owner: user)

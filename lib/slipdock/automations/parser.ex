@@ -39,6 +39,73 @@ defmodule Slipdock.Automations.Parser do
   #{Spec.catalogue()}
   """
 
+  @button_prompt """
+  You write quick actions for a kanban / project-planning app. A quick action is a button on a card: when someone clicks it, its actions run on that card, once. The user describes what the button does in plain English; you answer with ONE JSON object and nothing else:
+
+  {"spec": {"conditions": [...], "actions": [...]}}
+
+  If the request can't be expressed with the vocabulary below, answer {"error": "one sentence saying what you can't do and suggesting the nearest quick action you could write"} instead.
+
+  Rules:
+  - There is no trigger: the click is the trigger. Never add one.
+  - Use only the condition fields/ops and action types listed. Never invent keys.
+  - "if …", "only when …", "unless …" become conditions on the card; the actions run only when every condition holds. "Move to Done if not assigned" is a has_assignee is false condition and a move_card action.
+  - Use only list names, tag names and people that appear in the board description. If the user names a list that doesn't exist, return an error saying so.
+  - Relative times become numbers: "a week" is 7 days.
+  - Text in an action (subject, body, comment, alert title) may use these placeholders: {{card.title}}, {{card.url}}, {{card.due_date}}, {{card.priority}}, {{card.column}}, {{card.assignee}}, {{card.tags}}, {{card.status}}, {{board.name}}, {{board.url}}, {{today}}, {{rule.name}} (the button's label).
+  - Give every email a subject and a body unless the user dictated them.
+
+  VOCABULARY
+  #{Spec.button_catalogue()}
+  """
+
+  @doc """
+  Parses a quick action's instruction (#4526) into `{:ok, spec}` (conditions
+  and actions, checked by `Spec.validate_button/1`), or `{:error, message}`.
+  """
+  def parse_button(%Board{} = board, text, opts \\ []) do
+    text = String.trim(to_string(text))
+
+    cond do
+      text == "" ->
+        {:error, "Say what the button does first."}
+
+      match?({:error, _}, AI.provider(opts)) ->
+        {:error, "Quick actions are written by the AI: set up a model under Account → AI model."}
+
+      true ->
+        messages = [
+          %{role: "system", content: @button_prompt <> "\n\n---\n\n" <> context(board)},
+          %{role: "user", content: text}
+        ]
+
+        with {:ok, json} <-
+               AI.complete_json(
+                 messages,
+                 Keyword.merge([max_tokens: 1200, temperature: 0.1], opts)
+               ) do
+          interpret_button(json)
+        end
+    end
+  end
+
+  defp interpret_button(%{"error" => message}) when is_binary(message) and message != "",
+    do: {:error, message}
+
+  defp interpret_button(%{"spec" => spec}) when is_map(spec) do
+    case Spec.validate_button(spec) do
+      {:ok, validated} ->
+        {:ok, validated}
+
+      {:error, message} ->
+        {:error,
+         "The quick action came back malformed (#{message}). Try describing it differently."}
+    end
+  end
+
+  defp interpret_button(_),
+    do: {:error, "The model didn't return a quick action. Try describing it differently."}
+
   @doc """
   Parses `text` into `{:ok, %{"name" => …, "scope" => …, "spec" => …}}`, or
   `{:error, message}`.

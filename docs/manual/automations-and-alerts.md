@@ -191,4 +191,4 @@ deliveries inline (`async: false`, as the tests do).
 
 ---
 
-← [AI assistant](ai-assistant.md) · [Contents](../manual.md) · [Runners](runners.md) →
+← [AI assistant](ai-assistant.md) · [Contents](../manual.md) · [Quick actions](quick-actions.md) →

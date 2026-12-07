@@ -91,6 +91,7 @@ The manual is in parts, one page each. Every section and what it covers:
 - [AI assistant](manual/ai-assistant.md)
 - [Automations and alerts](manual/automations-and-alerts.md)
   - [Rules for what mail brings in](manual/automations-and-alerts.md#rules-for-what-mail-brings-in)
+- [Quick actions](manual/quick-actions.md)
 - [Runners](manual/runners.md)
 - [Machines](manual/machines.md)
   - [Getting the daemon](manual/machines.md#getting-the-daemon)

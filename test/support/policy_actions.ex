@@ -96,7 +96,9 @@ defmodule Slipdock.PolicyActions do
       enable_skill: :write,
       own_source: :owner,
       own_tool: :owner,
-      sign_card: :owner
+      sign_card: :owner,
+      edit_quick_action: :owner,
+      run_quick_action: :write
     ]
   end
 end

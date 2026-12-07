@@ -105,6 +105,10 @@ defmodule SlipdockWeb.BoardLive.CardComponent.Modal do
 
   attr :current_user, :any, default: nil
 
+  attr :quick_actions, :list,
+    default: [],
+    doc: "the board's quick actions for the card's list (#4526)"
+
   attr :favourites, :any,
     default: nil,
     doc: "the reader's favourites (`Slipdock.Favourites.marks/1`)"
@@ -162,7 +166,29 @@ defmodule SlipdockWeb.BoardLive.CardComponent.Modal do
       </div>
       <%!-- The actions (#1725), left of the heart and close button, which the
             modal draws in its corner: `pr-24` keeps the row clear of them. --%>
-      <div class="flex h-14 items-center justify-end pl-6 pr-24">
+      <%!-- Quick actions (#4526) on the left of the same row, the card's
+            very top line, above the title; for those who can change it. --%>
+      <div class="flex h-14 items-center justify-between gap-2 pl-6 pr-24">
+        <div
+          :if={@can_write and @quick_actions != []}
+          id="card-quick-actions"
+          class="flex min-w-0 items-center gap-1 overflow-x-auto"
+        >
+          <button
+            :for={action <- @quick_actions}
+            type="button"
+            id={"card-quick-action-#{action.id}"}
+            class="btn btn-xs font-normal"
+            phx-click="run_quick_action"
+            phx-value-id={action.id}
+            phx-target={@target}
+            phx-disable-with={action.label}
+            title={action.source}
+          >
+            {action.label}
+          </button>
+        </div>
+        <div :if={!(@can_write and @quick_actions != [])}></div>
         <.card_toolbar
           board={@board}
           can_write={@can_write}

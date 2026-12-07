@@ -190,6 +190,8 @@ list, a paragraph for each.
 
 - [Automations](docs/manual/automations-and-alerts.md): a sentence becomes a
   rule that the app then runs, with alerts and webhooks.
+- [Quick actions](docs/manual/quick-actions.md): buttons on a card that do
+  what a sentence says, when clicked.
 - [Search by meaning, and Ask](docs/manual/deep-search-and-ask.md): questions
   in prose over every board at once.
 - [The AI assistant](docs/manual/ai-assistant.md) chats about a board and
