@@ -1,0 +1,288 @@
+defmodule Slipdock.QuickActionsTest do
+  @moduledoc """
+  Quick actions (#4526): buttons defined in a board's settings, written as
+  a sentence the model turns into conditions and actions, and run on a card
+  when somebody clicks one.
+  """
+  use Slipdock.DataCase, async: true
+
+  import Slipdock.Fixtures
+
+  alias Slipdock.{Boards, QuickActions, Repo}
+  alias Slipdock.Automations.Spec
+  alias Slipdock.Boards.Card
+  alias Slipdock.QuickActions.QuickAction
+
+  setup do
+    owner = user_fixture("quick.owner@example.com")
+    board = board_fixture(%{"name" => "Quick"}, owner: owner)
+    [backlog, doing, done | _] = board.columns
+    %{owner: owner, board: board, backlog: backlog, doing: doing, done: done}
+  end
+
+  # What the model answers for "Move to Done if not assigned".
+  defp done_if_unassigned(done) do
+    %{
+      "spec" => %{
+        "conditions" => [%{"field" => "has_assignee", "op" => "is", "value" => false}],
+        "actions" => [%{"type" => "move_card", "column" => done.name}]
+      }
+    }
+  end
+
+  defp quick(ctx, attrs \\ %{}) do
+    Slipdock.AIStub.reply_with(done_if_unassigned(ctx.done))
+
+    {:ok, action} =
+      QuickActions.create(
+        ctx.board,
+        Map.merge(%{"label" => "Done", "source" => "Move to Done if not assigned"}, attrs),
+        created_by: ctx.owner
+      )
+
+    action
+  end
+
+  describe "create/3" do
+    test "turns the sentence into conditions and actions, and keeps the label, lists and close",
+         ctx do
+      other = board_fixture(%{"name" => "Elsewhere"})
+
+      action =
+        quick(ctx, %{
+          "column_ids" => ["#{ctx.backlog.id}", ctx.doing.id, hd(other.columns).id, "x"],
+          "close_after" => "true"
+        })
+
+      assert action.label == "Done"
+      assert action.source == "Move to Done if not assigned"
+      assert action.close_after
+      # A list on another board, or no list at all, is dropped.
+      assert action.column_ids == [ctx.backlog.id, ctx.doing.id]
+
+      assert action.spec == %{
+               "conditions" => [%{"field" => "has_assignee", "op" => "is", "value" => false}],
+               "actions" => [%{"type" => "move_card", "column" => ctx.done.name}]
+             }
+
+      assert QuickAction.summary(action) =~ "move it to #{ctx.done.name}"
+      assert [%{id: id}] = QuickActions.list(ctx.board.id)
+      assert id == action.id
+    end
+
+    test "new buttons go after the ones already there", ctx do
+      first = quick(ctx, %{"label" => "One"})
+      second = quick(ctx, %{"label" => "Two"})
+      assert second.position > first.position
+      assert Enum.map(QuickActions.list(ctx.board.id), & &1.label) == ["One", "Two"]
+    end
+
+    test "a label and a sentence are both needed", ctx do
+      assert {:error, "Give the button a label."} =
+               QuickActions.create(ctx.board, %{"label" => " ", "source" => "x"},
+                 created_by: ctx.owner
+               )
+
+      assert {:error, "Say what the button does."} =
+               QuickActions.create(ctx.board, %{"label" => "Go", "source" => ""},
+                 created_by: ctx.owner
+               )
+
+      assert QuickActions.list(ctx.board.id) == []
+    end
+
+    test "a label longer than a button holds is refused", ctx do
+      Slipdock.AIStub.reply_with(done_if_unassigned(ctx.done))
+
+      assert {:error, message} =
+               QuickActions.create(
+                 ctx.board,
+                 %{
+                   "label" => String.duplicate("x", QuickAction.max_label() + 1),
+                   "source" => "s"
+                 },
+                 created_by: ctx.owner
+               )
+
+      assert message =~ "label"
+      assert QuickActions.list(ctx.board.id) == []
+    end
+
+    test "what the model can't do is refused in its words, and nothing is saved", ctx do
+      Slipdock.AIStub.reply_with(%{"error" => "There's no list called Shipped."})
+
+      assert {:error, "There's no list called Shipped."} =
+               QuickActions.create(ctx.board, %{"label" => "Ship", "source" => "Move to Shipped"},
+                 created_by: ctx.owner
+               )
+
+      assert QuickActions.list(ctx.board.id) == []
+    end
+
+    test "a button can't send the card to a runner", ctx do
+      Slipdock.AIStub.reply_with(%{
+        "spec" => %{"actions" => [%{"type" => "runner", "pool" => "default"}]}
+      })
+
+      assert {:error, message} =
+               QuickActions.create(ctx.board, %{"label" => "Build", "source" => "Send to Claude"},
+                 created_by: ctx.owner
+               )
+
+      assert message =~ "runner"
+      assert QuickActions.list(ctx.board.id) == []
+    end
+
+    test "a button can only email people who can see the board", ctx do
+      Slipdock.AIStub.reply_with(%{
+        "spec" => %{"actions" => [%{"type" => "email", "to" => "stranger@example.com"}]}
+      })
+
+      assert {:error, message} =
+               QuickActions.create(ctx.board, %{"label" => "Tell", "source" => "email stranger"},
+                 created_by: ctx.owner
+               )
+
+      assert message =~ "stranger@example.com"
+      assert QuickActions.list(ctx.board.id) == []
+    end
+  end
+
+  describe "update/3 and delete/1" do
+    test "a new label, lists or close don't ask the model again", ctx do
+      action = quick(ctx)
+      # Were the model asked, this would refuse the change.
+      Slipdock.AIStub.reply_with(%{"error" => "asked again"})
+
+      assert {:ok, updated} =
+               QuickActions.update(
+                 action,
+                 %{"label" => "Finish", "column_ids" => [ctx.doing.id], "close_after" => "true"},
+                 created_by: ctx.owner
+               )
+
+      assert updated.label == "Finish"
+      assert updated.column_ids == [ctx.doing.id]
+      assert updated.close_after
+      assert updated.spec == action.spec
+    end
+
+    test "a new sentence is read again", ctx do
+      action = quick(ctx)
+
+      Slipdock.AIStub.reply_with(%{
+        "spec" => %{"actions" => [%{"type" => "add_flags", "flags" => ["blocked"]}]}
+      })
+
+      assert {:ok, updated} =
+               QuickActions.update(action, %{"source" => "Flag it blocked"},
+                 created_by: ctx.owner
+               )
+
+      assert updated.source == "Flag it blocked"
+      assert updated.spec["actions"] == [%{"type" => "add_flags", "flags" => ["blocked"]}]
+    end
+
+    test "an emptied label is refused and the button kept as it was", ctx do
+      action = quick(ctx)
+
+      assert {:error, "Give the button a label."} =
+               QuickActions.update(action, %{"label" => ""}, created_by: ctx.owner)
+
+      assert Repo.get!(QuickAction, action.id).label == "Done"
+    end
+
+    test "delete removes it", ctx do
+      action = quick(ctx)
+      assert {:ok, _} = QuickActions.delete(action)
+      assert QuickActions.list(ctx.board.id) == []
+    end
+  end
+
+  describe "for_card/1" do
+    test "a card shows the buttons for its list, and those for every list", ctx do
+      everywhere = quick(ctx, %{"label" => "Everywhere"})
+      doing_only = quick(ctx, %{"label" => "Doing only", "column_ids" => [ctx.doing.id]})
+
+      in_doing = card_fixture(ctx.doing)
+      in_backlog = card_fixture(ctx.backlog)
+
+      assert Enum.map(QuickActions.for_card(in_doing), & &1.id) == [everywhere.id, doing_only.id]
+      assert Enum.map(QuickActions.for_card(in_backlog), & &1.id) == [everywhere.id]
+    end
+  end
+
+  describe "run/2" do
+    test "runs the actions on the card when its conditions hold", ctx do
+      action = quick(ctx)
+      card = card_fixture(ctx.doing)
+
+      assert {:ok, [{:ok, "moved to " <> _}]} = QuickActions.run(action, card)
+      assert Repo.get!(Card, card.id).column_id == ctx.done.id
+    end
+
+    test "does nothing when the card doesn't meet the conditions", ctx do
+      action = quick(ctx)
+      card = card_fixture(ctx.doing)
+
+      {:ok, _} =
+        Slipdock.Policy.as_system("a test fixture", fn ->
+          Boards.Cards.update_card(card, %{"assignee_id" => ctx.owner.id})
+        end)
+
+      assert {:skipped, [%{"field" => "has_assignee"}]} = QuickActions.run(action, card)
+      assert Repo.get!(Card, card.id).column_id == ctx.doing.id
+    end
+
+    test "a button the card's list doesn't show isn't run on it", ctx do
+      action = quick(ctx, %{"column_ids" => [ctx.backlog.id]})
+      card = card_fixture(ctx.doing)
+
+      assert {:error, message} = QuickActions.run(action, card)
+      assert message =~ "isn't one of this card's quick actions"
+      assert Repo.get!(Card, card.id).column_id == ctx.doing.id
+    end
+
+    test "another board's button isn't run on the card", ctx do
+      action = quick(ctx)
+      other = board_fixture(%{"name" => "Other"})
+      card = card_fixture(hd(other.columns))
+
+      assert {:error, _} = QuickActions.run(action, card)
+      assert Repo.get!(Card, card.id).column_id == hd(other.columns).id
+    end
+
+    test "the change is named after the button in the activity", ctx do
+      Slipdock.AIStub.reply_with(%{
+        "spec" => %{"actions" => [%{"type" => "comment", "body" => "Pressed {{rule.name}}"}]}
+      })
+
+      {:ok, action} =
+        QuickActions.create(ctx.board, %{"label" => "Ping", "source" => "comment"},
+          created_by: ctx.owner
+        )
+
+      card = card_fixture(ctx.doing)
+      assert {:ok, [{:ok, _}]} = QuickActions.run(action, card)
+
+      card = card.id |> Boards.Cards.get_card!() |> Repo.preload(:comments)
+      assert Enum.any?(card.comments, &(&1.body == "Pressed Ping"))
+    end
+  end
+
+  describe "Spec.validate_button/1" do
+    test "keeps conditions and actions and takes no trigger" do
+      assert {:ok, spec} =
+               Spec.validate_button(%{
+                 "trigger" => %{"type" => "card_created"},
+                 "actions" => [%{"type" => "complete_card", "extra" => 1}]
+               })
+
+      assert spec == %{"conditions" => [], "actions" => [%{"type" => "complete_card"}]}
+    end
+
+    test "needs an action" do
+      assert {:error, _} = Spec.validate_button(%{"actions" => []})
+    end
+  end
+end

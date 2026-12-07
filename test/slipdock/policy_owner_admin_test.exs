@@ -51,7 +51,16 @@ defmodule Slipdock.PolicyOwnerAdminTest do
     board = board_fixture(%{"name" => "Policy seven"}, owner: owner)
     card = card_fixture(hd(board.columns), %{"title" => "Card"})
     rule = rule_fixture(board, @spec_ok)
-    %{owner: owner, board: board, card: card, rule: rule, entry: seed_entry()}
+
+    quick =
+      Repo.insert!(%Slipdock.QuickActions.QuickAction{
+        board_id: board.id,
+        label: "Note it",
+        source: "comment Noted.",
+        spec: %{"conditions" => [], "actions" => [%{"type" => "comment", "body" => "Noted."}]}
+      })
+
+    %{owner: owner, board: board, card: card, rule: rule, quick: quick, entry: seed_entry()}
   end
 
   defp as(user, token \\ nil), do: Actor.put(Actor.web(user), nil, {user, token})
@@ -152,6 +161,13 @@ defmodule Slipdock.PolicyOwnerAdminTest do
 
   defp act(:run_board_check, ctx, _user), do: Health.run(ctx.board)
 
+  # Quick actions (#4526): defining one is the owner's, clicking one the
+  # card's writers'.
+  defp act(:edit_quick_action, ctx, _user),
+    do: Slipdock.QuickActions.update(ctx.quick, %{"label" => "Noted"})
+
+  defp act(:run_quick_action, ctx, _user), do: Slipdock.QuickActions.run(ctx.quick, ctx.card)
+
   defp act(:enable_skill, ctx, user),
     do: SkillRegistry.enable(user, ctx.board, ctx.entry.id, ctx.entry.content_hash)
 
@@ -167,7 +183,7 @@ defmodule Slipdock.PolicyOwnerAdminTest do
   end
 
   @board_rows ~w(edit_rule triage_finding decide_suggestion propose_edit run_board_check enable_skill
-    sign_card)a
+    sign_card edit_quick_action run_quick_action)a
 
   # The gardener's own check (`can_write/2`) refuses a person short of write
   # first, in its own words; the policy is what a token's scope meets.
@@ -344,7 +360,14 @@ defmodule Slipdock.PolicyOwnerAdminTest do
         edit_rule: fn ->
           Automations.create_rule_from_preset(ctx.board, "x", %{}, created_by: writer)
         end,
-        edit_rule: fn -> Automations.rewrite_rule(ctx.rule, "x", created_by: writer) end
+        edit_rule: fn -> Automations.rewrite_rule(ctx.rule, "x", created_by: writer) end,
+        edit_quick_action: fn ->
+          Slipdock.QuickActions.create(ctx.board, %{"label" => "L", "source" => "x"},
+            created_by: writer
+          )
+        end,
+        edit_quick_action: fn -> Slipdock.QuickActions.update(ctx.quick, %{"label" => "M"}) end,
+        edit_quick_action: fn -> Slipdock.QuickActions.delete(ctx.quick) end
       ]
 
       as(writer)
@@ -355,6 +378,7 @@ defmodule Slipdock.PolicyOwnerAdminTest do
 
       write_writes = [
         triage_finding: fn -> Findings.triage(finding(ctx), "dismiss") end,
+        run_quick_action: fn -> Slipdock.QuickActions.run(ctx.quick, ctx.card) end,
         run_board_check: fn -> Gardener.run(ctx.board) end,
         run_board_check: fn -> Health.run(ctx.board) end,
         update_board: fn -> gardener.put(ctx.board, check, %{}) end,

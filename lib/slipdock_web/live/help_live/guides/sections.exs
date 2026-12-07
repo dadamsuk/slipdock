@@ -79,6 +79,7 @@
       {"automations-parts", "Triggers, conditions and actions"},
       {"automations-agents", "From an agent"},
       {"automations-alerts", "Alerts"},
+      {"automations-quick", "Quick actions"},
       {"automations-limits", "Safety rails"}
     ]
   },

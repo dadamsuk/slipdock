@@ -30,6 +30,7 @@ defmodule SlipdockWeb.BoardLive.CardComponent do
     Glance,
     HandoffEvents,
     LinkEvents,
+    QuickActionEvents,
     RepeatEvents,
     State,
     WaitEvents
@@ -45,7 +46,8 @@ defmodule SlipdockWeb.BoardLive.CardComponent do
     edit_repeat repeat_change save_repeat cancel_repeat skip_repeat pause_repeat stop_repeat
     answer_wait withdraw_wait skip_wait wait_change suggest_answer
     ask_questions ask_change ask_add ask_remove ask_save ask_cancel verify_work
-    save_incident clear_incident reveal_sections sign_support card_signed card_sign_failed)
+    save_incident clear_incident reveal_sections sign_support card_signed card_sign_failed
+    run_quick_action)
   @events @own_events ++ ItemEvents.events()
   # What a reader who can't change the card may still do: nothing stored
   # changes, only what the panel is showing.
@@ -64,7 +66,14 @@ defmodule SlipdockWeb.BoardLive.CardComponent do
 
   # The modules the panel's own events are in: each names the ones it handles
   # (`events/0`), and between them they handle `@own_events` and nothing else.
-  @event_modules [FieldEvents, WaitEvents, HandoffEvents, RepeatEvents, LinkEvents]
+  @event_modules [
+    FieldEvents,
+    WaitEvents,
+    HandoffEvents,
+    RepeatEvents,
+    LinkEvents,
+    QuickActionEvents
+  ]
 
   @doc false
   # For the test that every `handle_event/3` clause is in the list.
@@ -195,6 +204,9 @@ defmodule SlipdockWeb.BoardLive.CardComponent do
       )
 
     socket = if given != socket.assigns.given, do: State.take(socket, given), else: socket
+
+    # The buttons on the card's top line (#4526), for the list it is in now.
+    socket = assign(socket, quick_actions: Slipdock.QuickActions.for_card(socket.assigns.card))
 
     # What in the epic's tree waits on the reader, over its subcard rows
     # (#2126): the board's entry for this card, as its tile shows it.
@@ -340,6 +352,7 @@ defmodule SlipdockWeb.BoardLive.CardComponent do
         picking_template={@picking_template}
         close_navigate={@close_navigate}
         can_write={@can_write}
+        quick_actions={@quick_actions}
         can_add={@can_add}
         can_comment={@can_comment}
         can_share={@can_share}
