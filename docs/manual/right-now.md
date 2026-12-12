@@ -57,6 +57,42 @@ GET /api/boards/:board/now     runners (each with its jobs), in_progress, queued
 
 MCP: `get_board` with `now: true`.
 
+## At a glance
+
+**At a glance** (`/world`, in the header beside *My work*, and *At a glance*
+in the command palette) is one page for your whole Slipdock world, across
+every board you can read whole (not one you have muted, nor one you see only
+through a saved view), read again every 15 seconds:
+
+- **The numbers across the top**: cards overdue, due today, due within 7
+  days, in progress and flagged for a person; runners working out of all of
+  yours; and jobs queued.
+- **Up next**: the open cards that ask for attention, in bands: *Overdue*,
+  *Today*, *This week*, *Needs a person* (flagged `waiting`, `flagged`,
+  `stuck` or `blocked`), *Urgent* (critical or high priority) and *In
+  progress*. Each card scores for its due date, its priority, those flags
+  (`review` a little less), being in a doing list and being assigned to you;
+  the most urgent come first, each tile saying why it is there. A card that
+  scores nothing, a plain backlog card, is left off; cards further off sit
+  under a closed line at the foot.
+- **Coming due**: the next 14 days as bars, with what is already late beside
+  them, and under it what was finished on each of the last 14 days and the
+  runner jobs that finished in the last day.
+- **Runners**: each of your machines as a tile with a ring for its load (the
+  load average over its CPUs; amber from 60%, red from 90%) and a bar for
+  memory in use, as its daemon reports them with each config ask (see
+  [Machines](machines.md)); then its runners, each with its board, pool and
+  working directory, and the card its job is building with the latest step
+  and how long. Runners on your boards that no machine of yours runs (Claude
+  sessions, someone else's machine) are under *Elsewhere* while online or
+  working, and the queue follows, each job with why it is held.
+- **Boards**: each board's open cards as one bar (in progress, to do, other
+  lists), on one scale so a big board reads big, with what was done in the
+  last 7 days.
+
+It changes nothing. The same numbers are in the API already: a board's
+`now`, `GET /api/work` and `GET /api/machines/:id` (with `vitals`).
+
 ---
 
 ← [The health monitor](the-health-monitor.md) · [Contents](../manual.md) · [The overseer](the-overseer.md) →

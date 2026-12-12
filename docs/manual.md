@@ -47,6 +47,7 @@ The manual is in parts, one page each. Every section and what it covers:
 - [The ledger](manual/the-ledger.md)
 - [The health monitor](manual/the-health-monitor.md)
 - [Right now](manual/right-now.md)
+  - [At a glance](manual/right-now.md#at-a-glance)
 - [The overseer](manual/the-overseer.md)
 - [Dependencies](manual/dependencies.md)
 - [Incidents](manual/incidents.md)

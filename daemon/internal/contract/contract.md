@@ -40,7 +40,9 @@ machine's own limits.
   longest, a board it doesn't serve, or an executor it doesn't allow.
 - Read files on this machine. What reaches the server is what the daemon
   sends: each job's log and the agent's transcript, which hold whatever
-  the agent read or printed while it worked.
+  the agent read or printed while it worked, and, with each config ask,
+  how loaded the machine is: its load average, CPU count and memory in
+  use.
 - Install an update that isn't signed with the project's release key,
   which is built into the daemon. Whoever serves an update, the daemon
   checks the signature and refuses one that doesn't verify.

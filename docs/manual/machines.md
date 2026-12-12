@@ -952,6 +952,11 @@ people that serve a board you're on. Each opens its own page, which shows:
 
 - whether it is **online** (heard from in the last two minutes), its system,
   and when it was last seen;
+- how **loaded** it is: the load average over its CPUs and the memory in
+  use, which the daemon sends with each config ask (load and memory on
+  Linux; the CPU count everywhere), shown while the reading is under three
+  minutes old. The API gives it as `vitals` and `vitals_at`, and
+  [At a glance](right-now.md#at-a-glance) draws it as a gauge;
 - the **boards** it serves, each marked *not in the ceiling* where the
   machine's own ceiling doesn't list it yet, with the command to run there;
 - its **ceiling** and the **executors** it offers, as the machine reported
@@ -1099,7 +1104,9 @@ machine's own limits.
   longest, a board it doesn't serve, or an executor it doesn't allow.
 - Read files on this machine. What reaches the server is what the daemon
   sends: each job's log and the agent's transcript, which hold whatever
-  the agent read or printed while it worked.
+  the agent read or printed while it worked, and, with each config ask,
+  how loaded the machine is: its load average, CPU count and memory in
+  use.
 - Install an update that isn't signed with the project's release key,
   which is built into the daemon. Whoever serves an update, the daemon
   checks the signature and refuses one that doesn't verify.

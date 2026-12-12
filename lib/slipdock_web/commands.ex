@@ -44,6 +44,13 @@ defmodule SlipdockWeb.Commands do
         to: {:navigate, "/work"}
       },
       %{
+        label: "At a glance",
+        group: "Go",
+        icon: "hero-globe-alt",
+        keywords: ["world", "dashboard", "overview", "runners", "machines", "load"],
+        to: {:navigate, "/world"}
+      },
+      %{
         label: "Wiki",
         group: "Go",
         icon: "hero-book-open",

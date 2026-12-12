@@ -61,6 +61,9 @@
   can't fix — [The health monitor](the-health-monitor.md)
 - What is happening right now: which runners are doing what, and the cards in
   progress and where they are — [Right now](right-now.md)
+- At a glance: your whole world on one page — what to do across every board
+  by urgency, what your runners are building and how loaded their machines
+  are — [At a glance](right-now.md#at-a-glance)
 - Findings: what each card taught that the code doesn't show, written by the
   pass in its closing comment or recorded by the server when work goes wrong,
   kept on the board to triage into the handbook — [Findings](findings.md)

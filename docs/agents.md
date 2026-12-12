@@ -1646,7 +1646,9 @@ included, is refused, and every name resolves in the machine's own local
 file. The daemon, with its machine key, long-polls `GET
 /api/machine/config?version=N&wait=S` (its runners' configs and the
 machine's `version`, at once when newer than `N`, else when one changes,
-else 204), reports its machine's ceiling with `PUT /api/machine/ceiling`
+else 204; each ask may carry the machine's `load1`, `load5`, `load15`,
+`cpus`, `mem_total_mb` and `mem_available_mb`, kept as its `vitals` with
+`vitals_at` to show how loaded it is), reports its machine's ceiling with `PUT /api/machine/ceiling`
 (`roots`, `agents`, `max_permission_mode`, `max_timeout_minutes`,
 `boards`, `executors`, from its own local file: the server only shows it)
 and says what it did with each config: `POST

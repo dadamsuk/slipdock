@@ -108,6 +108,7 @@ Slipdock.LeadTime.for_card/2 a read: its only write fills the job-cost cache (Ru
 Slipdock.LeadTime.for_epic/2 a read: its only write fills the job-cost cache (Runners.JobCost.count/1)
 Slipdock.LeadTime.worked_brief/2 a read: its only write fills the job-cost cache (Runners.JobCost.count/1)
 Slipdock.Ledger.since/2 a read: its only write fills the job-cost cache (Runners.JobCost.count/1)
+Slipdock.Machines.Vitals.record/3 the runner protocol's own: a machine's daemon reporting its own load on its config ask, with its machine key (#4733)
 Slipdock.OAuth.exchange_code/2 the token endpoint spends a code a person approved (OAuth.issue_code/3 asked), for a client with no session
 Slipdock.OAuth.purge_unused_clients/0 the clock forgets OAuth clients that registered over a day ago and hold no token
 Slipdock.OAuth.refresh/1 the token endpoint trades a refresh token for a new one: the refresh token is behind it, not a session

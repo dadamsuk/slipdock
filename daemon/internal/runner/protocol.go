@@ -475,12 +475,17 @@ func (c *Client) stopped() bool {
 }
 
 // FetchConfig reads the machine's runners: at once with wait 0, else the
-// server's long-poll for a version above since. nil is no change.
+// server's long-poll for a version above since. nil is no change. The ask
+// carries the machine's load (machine.Vitals).
 func (c *Client) FetchConfig(ctx context.Context, since int64, wait int) (*Listing, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(wait)*time.Second+PollSlack)
 	defer cancel()
 	h := http.Header{"Accept": {"application/json"}}
-	resp, data, err := c.request(ctx, 0, http.MethodGet, fmt.Sprintf("/api/machine/config?version=%d&wait=%d", since, wait), nil, h)
+	// Each ask also says how loaded the machine is (#4733), for the board to show.
+	q := machine.Vitals()
+	q.Set("version", strconv.FormatInt(since, 10))
+	q.Set("wait", strconv.Itoa(wait))
+	resp, data, err := c.request(ctx, 0, http.MethodGet, "/api/machine/config?"+q.Encode(), nil, h)
 	if err != nil {
 		return nil, err
 	}

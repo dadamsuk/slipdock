@@ -36,6 +36,10 @@ defmodule Slipdock.Machines.Machine do
     # *Update now* from the Machines page (#2572): the daemon reads it in
     # its config and checks for a newer release at once.
     field :update_requested_at, :utc_datetime
+    # How loaded it is (#4733, `Slipdock.Machines.Vitals`): what the daemon
+    # reported with its last config ask, and when. Shown, never acted on.
+    field :vitals, :map
+    field :vitals_at, :utc_datetime
 
     belongs_to :user, Slipdock.Accounts.User
     has_many :runners, Slipdock.Runners.Runner

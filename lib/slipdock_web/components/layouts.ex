@@ -40,7 +40,7 @@ defmodule SlipdockWeb.Layouts do
   attr :nav_active, :atom,
     default: nil,
     doc:
-      "which place in the navigation this page is, marked in the avatar menu: :boards, :work, :favourites, :wiki, :vaults, :search, :ask, :templates, :groups, :tools, :skills, :agent, :account, or an admin page (:overview, :users, :tool_listings, :config)"
+      "which place in the navigation this page is, marked in the avatar menu: :boards, :work, :world, :favourites, :wiki, :vaults, :search, :ask, :templates, :groups, :tools, :skills, :agent, :account, or an admin page (:overview, :users, :tool_listings, :config)"
 
   attr :wordmark, :boolean,
     default: false,
@@ -381,7 +381,12 @@ defmodule SlipdockWeb.Layouts do
   end
 
   defp primary_places do
-    [{:boards, ~p"/", "Boards"}, {:work, ~p"/work", "My work"}, {:wiki, ~p"/wiki", "Wiki"}]
+    [
+      {:boards, ~p"/", "Boards"},
+      {:work, ~p"/work", "My work"},
+      {:world, ~p"/world", "At a glance"},
+      {:wiki, ~p"/wiki", "Wiki"}
+    ]
   end
 
   attr :id, :string, required: true
@@ -687,6 +692,9 @@ defmodule SlipdockWeb.Layouts do
     ~H"""
     <.menu_link navigate={~p"/"} icon="hero-view-columns" on={@active == :boards}>Boards</.menu_link>
     <.menu_link navigate={~p"/work"} icon="hero-user" on={@active == :work}>My work</.menu_link>
+    <.menu_link navigate={~p"/world"} icon="hero-globe-alt" on={@active == :world}>
+      At a glance
+    </.menu_link>
     <.menu_link navigate={~p"/wiki"} icon="hero-book-open" on={@active == :wiki}>Wiki</.menu_link>
     <.menu_link
       :if={@phone}

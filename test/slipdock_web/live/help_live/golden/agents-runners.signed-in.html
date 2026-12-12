@@ -568,7 +568,9 @@ longest, a board it doesn&#39;t serve, or an executor it doesn&#39;t allow.</li>
 <li>
 Read files on this machine. What reaches the server is what the daemon
 sends: each job&#39;s log and the agent&#39;s transcript, which hold whatever
-the agent read or printed while it worked.</li>
+the agent read or printed while it worked, and, with each config ask,
+how loaded the machine is: its load average, CPU count and memory in
+use.</li>
 <li>
 Install an update that isn&#39;t signed with the project&#39;s release key,
 which is built into the daemon. Whoever serves an update, the daemon

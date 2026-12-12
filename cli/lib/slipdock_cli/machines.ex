@@ -354,7 +354,8 @@ defmodule SlipdockCLI.Machines do
       {"Enrolled", "#{m["enrolled_at"]} (by #{m["enrolled_via"]})"},
       {"Last seen", m["last_seen_at"] || "never"},
       {"Revoked", m["revoked_at"]},
-      {"Update asked", m["update_requested_at"]}
+      {"Update asked", m["update_requested_at"]},
+      {"Load", load(m["vitals"], m["vitals_at"])}
     ])
 
     ceiling(m["ceiling"])
@@ -362,6 +363,23 @@ defmodule SlipdockCLI.Machines do
     runners(m["runners"] || [])
     changes(m["changes"] || [])
   end
+
+  @doc false
+  # How loaded the machine is, as its daemon last reported it (#4733).
+  def load(%{"cpus" => cpus} = v, at) do
+    mem =
+      case v do
+        %{"mem_total_mb" => t, "mem_available_mb" => f} when t > 0 ->
+          ", memory #{round((t - f) / t * 100)}% in use"
+
+        _ ->
+          ""
+      end
+
+    "#{v["load1"] || "?"} on #{cpus} CPUs#{mem} (at #{at})"
+  end
+
+  def load(_vitals, _at), do: nil
 
   @doc false
   def boards(m) do

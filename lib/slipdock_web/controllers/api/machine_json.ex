@@ -25,6 +25,8 @@ defmodule SlipdockWeb.API.MachineJSON do
       ceiling_at: m.ceiling_at,
       config_version: m.config_version,
       update_requested_at: m.update_requested_at,
+      vitals: m.vitals,
+      vitals_at: m.vitals_at,
       owner: owner_name(m.user)
     }
   end

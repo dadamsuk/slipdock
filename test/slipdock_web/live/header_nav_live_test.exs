@@ -12,16 +12,16 @@ defmodule SlipdockWeb.HeaderNavLiveTest do
 
   alias Slipdock.{Actor, Automations, Boards}
 
-  @places [boards: "/", work: "/work", wiki: "/wiki"]
+  @places [boards: "/", work: "/work", world: "/world", wiki: "/wiki"]
 
   describe "the primary navigation" do
-    test "shows Boards, My work and Wiki from lg up, in that order", %{conn: conn} do
+    test "shows Boards, My work, At a glance and Wiki from lg up, in that order", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/groups")
 
       assert has_element?(view, "#topbar nav#primary-nav.hidden.lg\\:flex")
       html = view |> element("#primary-nav") |> render()
 
-      assert [{"/", "Boards"}, {"/work", "My work"}, {"/wiki", "Wiki"}] ==
+      assert [{"/", "Boards"}, {"/work", "My work"}, {"/world", "At a glance"}, {"/wiki", "Wiki"}] ==
                Regex.scan(~r/href="([^"]+)"[^>]*>\s*([^<]+?)\s*</, html, capture: :all_but_first)
                |> Enum.map(&List.to_tuple/1)
     end

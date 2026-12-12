@@ -283,6 +283,10 @@ and MCP) and a link to the page that covers it.
   where they are](right-now.md), on one page a click from the board,
   read again every few seconds, with the jobs queued and why each is held.
   `slipdock now <board>`, `GET /api/boards/:board/now` or MCP `get_board now: true`.
+- **At a glance** — [your whole world on one page](right-now.md#at-a-glance)
+  (`/world`): what you have to do across every board in urgency bands, the
+  next 14 days of due dates, each machine's load with the card each of its
+  runners is building, the queue, and a bar per board.
 - **Overseer** — [an eye on outcomes, not the work](the-overseer.md):
   every minute, server checks for work going round (a second rejection, a
   third runner pass), a board waiting only on you with nothing running, cards

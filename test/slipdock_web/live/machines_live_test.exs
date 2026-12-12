@@ -123,6 +123,20 @@ defmodule SlipdockWeb.MachinesLiveTest do
       Machines.authenticate(ctx.key)
       {:ok, view, _html} = page(ctx)
       assert has_element?(view, "#machine-state", "online")
+
+      # With no load reported, no load line; once the daemon sends it (#4733), its reading.
+      refute has_element?(view, "#machine-load")
+
+      Machines.Vitals.record(ctx.machine, %{
+        "load1" => "1.5",
+        "cpus" => "4",
+        "mem_total_mb" => "1000",
+        "mem_available_mb" => "400"
+      })
+
+      {:ok, view, _html} = page(ctx)
+      assert has_element?(view, "#machine-load", "load 1.5 on 4 CPUs")
+      assert has_element?(view, "#machine-load", "memory 60% in use")
     end
 
     test "adds a runner, and changes it", ctx do
