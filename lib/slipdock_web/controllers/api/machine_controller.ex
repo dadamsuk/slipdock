@@ -162,9 +162,13 @@ defmodule SlipdockWeb.API.MachineController do
   its runners' typed configs and the machine's config version, at once when
   the version is above `N` (or no `N` is given), else as soon as it changes,
   or 204 after `S` seconds (at most #{@max_config_wait}) with no change.
+  With `load1`, `load5`, `load15`, `cpus`, `mem_total_mb` and
+  `mem_available_mb` it also records how loaded the machine is (#4733).
   """
   def config(conn, params) do
     with {:ok, machine} <- machine_key(conn) do
+      # The daemon sends how loaded the machine is with each ask (#4733).
+      Slipdock.Machines.Vitals.record(machine, params)
       since = int(params["version"], -1)
       wait = params["wait"] |> int(@default_config_wait) |> max(0) |> min(@max_config_wait)
 

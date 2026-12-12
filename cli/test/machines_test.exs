@@ -67,6 +67,16 @@ defmodule SlipdockCLI.MachinesTest do
     assert out =~ "Fingerprint: SHA256:abc"
     assert out =~ "by device_code"
     refute out =~ "Revoked:"
+    refute out =~ "Load:"
+  end
+
+  test "machine show gives its load once the daemon reports it (#4733)" do
+    vitals = %{"load1" => 2.5, "cpus" => 8, "mem_total_mb" => 1000, "mem_available_mb" => 250}
+    m = Map.merge(@machine, %{"vitals" => vitals, "vitals_at" => "2026-12-12T12:00:00Z"})
+    serve([{200, JSON.encode!(%{"machine" => m})}])
+    out = capture_io(fn -> Machines.run("machine", ["show", "4"], []) end)
+
+    assert out =~ "Load:        2.5 on 8 CPUs, memory 75% in use (at 2026-12-12T12:00:00Z)"
   end
 
   test "machine revoke deletes it and says the key is dead" do

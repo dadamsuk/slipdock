@@ -521,6 +521,12 @@ defmodule SlipdockWeb.MachinesLive.Show do
   attr :role, :any, required: true
 
   defp machine_header(assigns) do
+    # How loaded it is (#4733), while the daemon's reading is fresh.
+    assigns =
+      assign(assigns,
+        vitals: !assigns.revoked && Slipdock.Machines.Vitals.summary(assigns.machine)
+      )
+
     ~H"""
     <.page_header title={@machine.name} class="">
       <:meta>
@@ -532,6 +538,9 @@ defmodule SlipdockWeb.MachinesLive.Show do
         · {@machine.os} {@machine.arch}
         <span :if={@machine.last_seen_at}>
           · seen <.timestamp at={@machine.last_seen_at} />
+        </span>
+        <span :if={@vitals} id="machine-load">
+          · load {@vitals.load || "?"} on {@vitals.cpus} CPUs<span :if={@vitals.mem_pct}>, memory {@vitals.mem_pct}% in use</span>
         </span>
         <span :if={@role == :member} id="machine-owner">
           · {Slipdock.Accounts.User.display_name(@machine.user)}'s machine: you see it as a member of a board it serves

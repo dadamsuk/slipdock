@@ -371,6 +371,37 @@ defmodule SlipdockWeb.API.MachineRunnersControllerTest do
   end
 
   describe "the daemon's side" do
+    test "the config ask records how loaded the machine is, and the owner reads it (#4733)",
+         ctx do
+      ctx.key
+      |> machine_conn()
+      |> get(
+        ~p"/api/machine/config?version=-1&wait=0&load1=2.5&cpus=4&mem_total_mb=8000&mem_available_mb=2000&load5=bad"
+      )
+      |> json_response(200)
+
+      assert %{"machine" => m} =
+               ctx.conn |> get(~p"/api/machines/#{ctx.machine.id}") |> json_response(200)
+
+      assert m["vitals"] == %{
+               "load1" => 2.5,
+               "cpus" => 4,
+               "mem_total_mb" => 8000,
+               "mem_available_mb" => 2000
+             }
+
+      assert m["vitals_at"]
+
+      # An ask with none (an older daemon) leaves them as they were.
+      assert ctx.key
+             |> machine_conn()
+             |> get(~p"/api/machine/config?version=99&wait=0")
+             |> response(204)
+
+      assert %{"machine" => %{"vitals" => %{"load1" => 2.5}}} =
+               ctx.conn |> get(~p"/api/machines/#{ctx.machine.id}") |> json_response(200)
+    end
+
     test "the config long-poll: at once when newer, 204 when nothing changes", ctx do
       runner = add(ctx)
 

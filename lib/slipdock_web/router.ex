@@ -289,6 +289,8 @@ defmodule SlipdockWeb.Router do
       ] do
       live "/", BoardLive.Index, :index
       live "/work", WorkLive.Index, :index
+      # At a glance (#4733): to-dos, runners and machines across every board.
+      live "/world", WorldLive.Index, :index
       # Semantic search across everything the reader can see, and the
       # assistant that uses it as a tool (see `Slipdock.Search`).
       # One page, two modes: Search hands back the cards, Ask hands back an

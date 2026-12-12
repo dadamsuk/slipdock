@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -200,11 +201,13 @@ func TestReportAndTheListing(t *testing.T) {
 		got    map[string]any
 		ctype  string
 		path   string
+		asked  url.Values
 	)
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
 		if r.URL.Path == "/api/machine/config" {
+			asked = r.URL.Query()
 			io.WriteString(w, `{"version":5,"runners":[{"id":3,"name":"b","board_id":2,"pool":"p","config_version":4,"paused":true,"config":{"agent":"claude"}}]}`)
 			return
 		}
@@ -219,6 +222,10 @@ func TestReportAndTheListing(t *testing.T) {
 	l, err := c.FetchConfig(context.Background(), -1, 0)
 	if err != nil || l.Version != 5 || len(l.Runners) != 1 || !l.Runners[0].Paused || l.Runners[0].Config.Agent != "claude" || l.Runners[0].ConfigVersion != 4 {
 		t.Fatalf("listing %+v, %v", l, err)
+	}
+	// The ask says how loaded the machine is (#4733), beside the version and wait.
+	if asked.Get("version") != "-1" || asked.Get("wait") != "0" || asked.Get("cpus") == "" {
+		t.Fatalf("asked with %v", asked)
 	}
 
 	if err := c.Report(context.Background(), 3, 4, "rejected", "too wide"); err != nil {
