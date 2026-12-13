@@ -356,6 +356,7 @@ defmodule SlipdockWeb.API.JSON do
       wiki_tree_icons: b.wiki_tree_icons,
       wiki_sort: b.wiki_sort,
       show_pulse: b.show_pulse,
+      in_glance: b.in_glance,
       close_on_complete: b.close_on_complete,
       editors_may_share: b.editors_may_share,
       waiting_unowned: b.waiting_unowned,
@@ -482,6 +483,7 @@ defmodule SlipdockWeb.API.JSON do
       # Whether the board page shows its pulse strip; `GET .../pulse` has
       # the numbers on any board.
       show_pulse: b.show_pulse,
+      in_glance: b.in_glance,
       close_on_complete: b.close_on_complete,
       editors_may_share: b.editors_may_share,
       waiting_unowned: b.waiting_unowned,

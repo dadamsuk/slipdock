@@ -206,6 +206,7 @@ defmodule SlipdockWeb.MCP.Tools.GetBoard do
        name: board.name,
        description: board.description,
        simple: board.simple,
+       in_glance: board.in_glance,
        parent_card:
          board.parent_card && %{id: board.parent_card.id, title: board.parent_card.title},
        tags: Enum.map(board.tags, & &1.name),

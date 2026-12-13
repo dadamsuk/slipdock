@@ -4762,9 +4762,9 @@ POST   /api/runner/claim
     GET    /api/boards/:board
     PATCH  /api/boards/:board
            set_board: takes name, code, shortcut, description, color, simple, kind, default_view,
-           add_card, add_page, add_document, page_card_features, show_pulse, close_on_complete,
-           editors_may_share, waiting_unowned, vote_budget, vote_max, automation_wip,
-           agentic_building, delivery_metrics, incident_tag, hotfix_window_hours,
+           add_card, add_page, add_document, page_card_features, show_pulse, in_glance,
+           close_on_complete, editors_may_share, waiting_unowned, vote_budget, vote_max,
+           automation_wip, agentic_building, delivery_metrics, incident_tag, hotfix_window_hours,
            not_shipped_minutes, card_ref_pattern, handoff_label, handoff_prompt, inbound_senders,
            sensitive_paths, bar_required, evidence_required, verify_work, verify_pool,
            verify_rejection_limit, verify_audit, ship_via, release_mode, release_age_cap_hours,

@@ -1160,6 +1160,8 @@ defmodule SlipdockCLI.Boards do
         "simple" => o[:simple],
         # The pulse strip over the board's lists in the web app.
         "show_pulse" => o[:show_pulse],
+        # On the At a glance page, with its sub-boards (#4754).
+        "in_glance" => o[:in_glance],
         # Completing an open card closes it to the board (#3473).
         "close_on_complete" => o[:close_on_complete],
         # Editors may share its cards, pages and folders (#3558).
@@ -1234,7 +1236,7 @@ defmodule SlipdockCLI.Boards do
       do:
         fail(
           "nothing to change — pass --name, --code, --shortcut, --desc, --color, " <>
-            "--[no-]add-card / --[no-]add-page / --[no-]add-document, --[no-]sprints, --[no-]simple, --[no-]page-card-features, --[no-]show-pulse, --[no-]close-on-complete, --[no-]editors-may-share, --[no-]waiting-unowned, --[no-]automation-wip, --agentic-building on|off, --[no-]delivery-metrics, --incident-tag, --hotfix-hours, --not-shipped-minutes, --card-ref-pattern, --default-view, --handoff-label, --handoff-prompt(-file), --inbound-senders, --sensitive-paths, --wiki-sort, --[no-]bar-required, --[no-]evidence-required, --[no-]verify-work, --verify-pool, --ship-via, --release-mode, --release-age-cap, --release-command, --profiles on|off, --profile-tier PROFILE=TIER or --route KIND=EMAIL / --no-route KIND"
+            "--[no-]add-card / --[no-]add-page / --[no-]add-document, --[no-]sprints, --[no-]simple, --[no-]page-card-features, --[no-]show-pulse, --[no-]in-glance, --[no-]close-on-complete, --[no-]editors-may-share, --[no-]waiting-unowned, --[no-]automation-wip, --agentic-building on|off, --[no-]delivery-metrics, --incident-tag, --hotfix-hours, --not-shipped-minutes, --card-ref-pattern, --default-view, --handoff-label, --handoff-prompt(-file), --inbound-senders, --sensitive-paths, --wiki-sort, --[no-]bar-required, --[no-]evidence-required, --[no-]verify-work, --verify-pool, --ship-via, --release-mode, --release-age-cap, --release-command, --profiles on|off, --profile-tier PROFILE=TIER or --route KIND=EMAIL / --no-route KIND"
         )
 
     # The wiki's sort has its own route: a writer may set it, not only the owner.

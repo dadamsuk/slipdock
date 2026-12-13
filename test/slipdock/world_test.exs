@@ -173,6 +173,76 @@ defmodule Slipdock.WorldTest do
     end
   end
 
+  describe "boards switched off the page (#4754)" do
+    defp switch_off(board), do: Repo.update!(Ecto.Changeset.change(board, in_glance: false))
+
+    test "a top board switched off leaves its cards, bar, dates and jobs out, and is listed",
+         ctx do
+      demo = board_fixture(%{"name" => "Demo"}, owner: ctx.user)
+      col = hd(demo.columns)
+      card = card_fixture(col, %{"title" => "Demo task", "due_date" => @today})
+
+      done =
+        card_fixture(col, %{"title" => "Demo done"})
+        |> Ecto.Changeset.change(
+          completed: true,
+          completed_at: DateTime.add(@now, -60, :second) |> DateTime.truncate(:second)
+        )
+        |> Repo.update!()
+
+      job = working_job_fixture(card, %{status: "queued", pool: "dev"})
+
+      on = snap(ctx)
+      assert card.id in ids(on.todo)
+      assert job.id in Enum.map(on.queued, & &1.id)
+      assert "Demo" in Enum.map(on.boards, & &1.name)
+      assert on.left_off == []
+      assert Enum.at(on.done_days, -1).count == 1
+      assert done.completed
+
+      switch_off(demo)
+      s = snap(ctx)
+
+      refute card.id in ids(s.todo)
+      assert Enum.map(s.boards, & &1.name) == ["Home"]
+      assert s.counts.today == 0
+      assert Enum.all?(s.due.days, &(&1.count == 0))
+      assert Enum.at(s.done_days, -1).count == 0
+      assert s.queued == []
+      assert s.left_off == [%{id: demo.id, name: "Demo", code: demo.code}]
+    end
+
+    test "a sub-board switched off takes the boards under it, and only those", ctx do
+      {:ok, t} = Boards.Templates.find_template(nil, "Simple")
+      epic = card_fixture(ctx.todo, %{"title" => "Epic"})
+      {:ok, sub} = sub_board(epic, t)
+      sub = Boards.get_board!(sub.id)
+      sub_card = card_fixture(hd(sub.columns), %{"title" => "Experiment", "priority" => "high"})
+      {:ok, deep} = sub_board(sub_card, t)
+      deep = Boards.get_board!(deep.id)
+      deep_card = card_fixture(hd(deep.columns), %{"title" => "Deeper", "priority" => "high"})
+      kept = card_fixture(ctx.todo, %{"title" => "Real work", "priority" => "high"})
+      job = working_job_fixture(deep_card, %{status: "queued", pool: "dev"})
+
+      switch_off(sub)
+      s = snap(ctx)
+
+      assert kept.id in ids(s.todo)
+      refute sub_card.id in ids(s.todo)
+      refute deep_card.id in ids(s.todo)
+      refute job.id in Enum.map(s.queued, & &1.id)
+      # Home's bar counts only its own cards: the epic and the real work.
+      assert [%{name: "Home", todo: 2}] = s.boards
+      # Only the board switched off is listed, not the one under it.
+      assert s.left_off == [%{id: sub.id, name: sub.name, code: sub.code}]
+    end
+
+    test "a board is on the page unless someone switches it off", ctx do
+      assert ctx.board.in_glance
+      assert snap(ctx).left_off == []
+    end
+  end
+
   describe "runners" do
     setup ctx do
       {:ok, key, _} = Machines.create_enrolment_key(ctx.user, [ctx.board.id])

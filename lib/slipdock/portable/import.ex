@@ -501,6 +501,7 @@ defmodule Slipdock.Portable.Import do
             if(Enum.member?(Board.default_views(), doc[:default_view]), do: doc[:default_view]),
           simple: bool(doc[:simple], false),
           show_pulse: bool(doc[:show_pulse], false),
+          in_glance: bool(doc[:in_glance], true),
           close_on_complete: bool(doc[:close_on_complete], false),
           editors_may_share: bool(doc[:editors_may_share], false),
           waiting_unowned: bool(doc[:waiting_unowned], false),

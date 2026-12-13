@@ -37,6 +37,11 @@ defmodule SlipdockWeb.Ops.SetBoard do
       {"page_card_features",
        %{type: "boolean", description: "The card contents under every wiki page."}},
       {"show_pulse", %{type: "boolean", description: "The pulse strip over the lists."}},
+      {"in_glance",
+       %{
+         type: "boolean",
+         description: "The board and its sub-boards show on the At a glance page."
+       }},
       {"close_on_complete",
        %{type: "boolean", description: "Completing an open card closes it to the board."}},
       {"editors_may_share",
@@ -229,6 +234,7 @@ defmodule SlipdockWeb.Ops.SetBoard do
           "page_card_features" => %{param: "page_card_features"},
           "simple" => %{param: "simple"},
           "show_pulse" => %{param: "show_pulse"},
+          "in_glance" => %{param: "in_glance"},
           "close_on_complete" => %{param: "close_on_complete"},
           "editors_may_share" => %{param: "editors_may_share"},
           "waiting_unowned" => %{param: "waiting_unowned"},

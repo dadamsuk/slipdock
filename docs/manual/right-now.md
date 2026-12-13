@@ -62,7 +62,8 @@ MCP: `get_board` with `now: true`.
 **At a glance** (`/world`, in the header beside *My work*, and *At a glance*
 in the command palette) is one page for your whole Slipdock world, across
 every board you can read whole (not one you have muted, nor one you see only
-through a saved view), read again every 15 seconds:
+through a saved view, nor one switched off the page: see below), read again
+every 15 seconds:
 
 - **The numbers across the top**: cards overdue, due today, due within 7
   days, in progress and flagged for a person; runners working out of all of
@@ -89,6 +90,16 @@ through a saved view), read again every 15 seconds:
 - **Boards**: each board's open cards as one bar (in progress, to do, other
   lists), on one scale so a big board reads big, with what was done in the
   last 7 days.
+
+**Leaving a board off.** A demo, test or experimental board can be kept off
+the page for everyone: turn off **Include in At a glance** in the board's
+settings (*Features*), or `slipdock set-board <board> --no-in-glance`,
+`PATCH /api/boards/:board` with `"in_glance": false`, or MCP `update_board`
+`in_glance: false`. It is on for every board until someone turns it off. A
+board switched off takes the boards under it with it: their cards, due
+dates, finished counts, bars and runner jobs all stay off. The foot of the
+page names the boards left off, each linking to its settings to bring it
+back.
 
 It changes nothing. The same numbers are in the API already: a board's
 `now`, `GET /api/work` and `GET /api/machines/:id` (with `vitals`).

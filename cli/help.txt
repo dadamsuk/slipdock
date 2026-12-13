@@ -848,6 +848,7 @@ WRITE
       [--no-add-card] [--no-add-page] [--no-add-document] [--sprints | --no-sprints]
       [--simple | --no-simple] [--page-card-features | --no-page-card-features]
       [--show-pulse | --no-show-pulse] [--close-on-complete | --no-close-on-complete]
+      [--in-glance | --no-in-glance]
       [--editors-may-share | --no-editors-may-share]
       [--waiting-unowned | --no-waiting-unowned]
       [--automation-wip | --no-automation-wip]
@@ -878,6 +879,8 @@ WRITE
                                       --wiki-sort orders the top of the wiki's tree and the
                                       folders that follow it, and needs only write access;
                                       --show-pulse puts the board's pulse over its lists;
+                                      --no-in-glance keeps the board and its sub-boards
+                                      off the At a glance page (on by default);
                                       --close-on-complete makes an open card's Complete
                                       icon close the card and return to the board;
                                       --editors-may-share lets people who can edit the

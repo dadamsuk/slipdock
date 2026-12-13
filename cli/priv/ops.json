@@ -1614,6 +1614,11 @@
         "required": false
       },
       {
+        "name": "in_glance",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "close_on_complete",
         "type": "any",
         "required": false
@@ -1856,6 +1861,9 @@
         },
         "hotfix_hours": {
           "param": "hotfix_window_hours"
+        },
+        "in_glance": {
+          "param": "in_glance"
         },
         "inbound_senders": {
           "param": "inbound_senders"
