@@ -237,6 +237,30 @@ defmodule Slipdock.WorldTest do
       assert s.left_off == [%{id: sub.id, name: sub.name, code: sub.code}]
     end
 
+    test "jobs finished on a sub-board switched off, or one under it, are not counted", ctx do
+      {:ok, t} = Boards.Templates.find_template(nil, "Simple")
+      epic = card_fixture(ctx.todo, %{"title" => "Epic"})
+      {:ok, sub} = sub_board(epic, t)
+      sub = Boards.get_board!(sub.id)
+      sub_card = card_fixture(hd(sub.columns), %{"title" => "Experiment"})
+      {:ok, deep} = sub_board(sub_card, t)
+      deep = Boards.get_board!(deep.id)
+      deep_card = card_fixture(hd(deep.columns), %{"title" => "Deeper"})
+      kept = card_fixture(ctx.todo, %{"title" => "Real work"})
+      finished = DateTime.add(@now, -3600, :second) |> DateTime.truncate(:second)
+
+      for card <- [kept, sub_card, deep_card] do
+        working_job_fixture(card, %{status: "done", finished_at: finished})
+      end
+
+      working_job_fixture(sub_card, %{status: "failed", finished_at: finished})
+
+      assert snap(ctx).jobs_24h == %{"done" => 3, "failed" => 1}
+
+      switch_off(sub)
+      assert snap(ctx).jobs_24h == %{"done" => 1}
+    end
+
     test "a board is on the page unless someone switches it off", ctx do
       assert ctx.board.in_glance
       assert snap(ctx).left_off == []
