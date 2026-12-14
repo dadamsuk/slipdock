@@ -19,28 +19,64 @@ defmodule Slipdock.Accounts.UserNotifier do
   """
   def deliver_magic_link(user, url, code \\ nil) do
     minutes = Slipdock.Accounts.UserToken.magic_validity_minutes()
+    hi = "Hi#{if user.name, do: " " <> user.name, else: ""},"
+    rest = "Either way it works once and expires in #{minutes} minutes."
+    ignore = "If you didn't ask for this, you can ignore this email."
 
     email =
       new()
       |> to({user.name || user.email, user.email})
       |> from(Mailer.from())
       |> subject(subject_for(code))
-      |> text_body("""
-      Hi#{if user.name, do: " " <> user.name, else: ""},
-      #{if code, do: "\nYour sign-in code is #{code}\n", else: ""}
-      Or click this link to sign in to Slipdock:
-
-      #{url}
-
-      Either way it works once and expires in #{minutes} minutes.
-
-      If you didn't ask for this, you can ignore this email.
-      """)
+      |> text_body(magic_text(code, hi, url, rest, ignore))
+      |> html_body(
+        code_html(code && {"Your Slipdock sign-in code is", code}, [
+          hi,
+          {:link,
+           if(code, do: "Or click this link to sign in:", else: "Click this link to sign in:"),
+           url},
+          rest,
+          ignore
+        ])
+      )
 
     # Never log the link or the code: whoever reads the log could sign in as
     # this person. With no mail server, `Slipdock.Accounts` writes them to the
     # sign-in fallback instead, and only while that is switched on.
     with {:ok, _} <- Mailer.deliver_configured(email), do: {:ok, email}
+  end
+
+  # The code is the first line, before the greeting: Gmail's "Copy code" chip
+  # is a heuristic (no header turns it on), and it finds a code that leads the
+  # message with the word "code" beside it, as the subject does (#4775).
+  defp magic_text(nil, hi, url, rest, ignore) do
+    """
+    #{hi}
+
+    Click this link to sign in to Slipdock:
+
+    #{url}
+
+    #{rest}
+
+    #{ignore}
+    """
+  end
+
+  defp magic_text(code, hi, url, rest, ignore) do
+    """
+    Your Slipdock sign-in code is #{code}
+
+    #{hi}
+
+    Type the code above, or click this link to sign in to Slipdock:
+
+    #{url}
+
+    #{rest}
+
+    #{ignore}
+    """
   end
 
   defp subject_for(nil), do: "Your Slipdock sign-in link"
@@ -106,20 +142,30 @@ defmodule Slipdock.Accounts.UserNotifier do
 
   @doc "The code that proves a new admin address can actually receive mail."
   def deliver_admin_email_change(address, code, by) do
+    who = "#{Slipdock.Accounts.User.display_name(by)} (#{by.email})"
+
+    after_code =
+      "Type it under Admin to confirm. Nothing changes until you do: if you were " <>
+        "not expecting this, ignore it and nothing will."
+
     email =
       new()
       |> to(address)
       |> from(Mailer.from())
       |> subject("#{code} confirms you as the Slipdock admin address")
       |> text_body("""
-      #{Slipdock.Accounts.User.display_name(by)} (#{by.email}) wants this address to be
-      the admin address for their Slipdock server.
+      Your Slipdock confirmation code is #{code}
 
-      Your code is #{code}
+      #{who} wants this address to be the admin address for their Slipdock server.
 
-      Type it under Admin to confirm. Nothing changes until you do — if you were
-      not expecting this, ignore it and nothing will.
+      #{after_code}
       """)
+      |> html_body(
+        code_html({"Your Slipdock confirmation code is", code}, [
+          "#{who} wants this address to be the admin address for their Slipdock server.",
+          after_code
+        ])
+      )
 
     # Not the code: the log is not the inbox this is meant to prove.
     Logger.info("Admin address change to #{address} requested by #{by.email}.")
@@ -194,4 +240,35 @@ defmodule Slipdock.Accounts.UserNotifier do
 
     with {:ok, _} <- Mailer.deliver_configured(email), do: {:ok, email}
   end
+
+  # The HTML part of a code email: the code in its own large element at the
+  # top, the way the senders whose codes Gmail offers to copy lay it out, then
+  # the paragraphs. `{:link, text, url}` is a paragraph with a link under it.
+  # Everything is escaped: names and reasons come from people.
+  defp code_html(code, paragraphs) do
+    head =
+      case code do
+        nil ->
+          ""
+
+        {label, value} ->
+          ~s(<p style="margin:0 0 4px">#{esc(label)}</p>) <>
+            ~s(<p style="margin:0 0 24px;font-size:32px;font-weight:bold;letter-spacing:4px">) <>
+            esc(value) <> "</p>"
+      end
+
+    body =
+      Enum.map_join(paragraphs, "", fn
+        {:link, text, url} ->
+          ~s(<p>#{esc(text)}<br><a href="#{esc(url)}">#{esc(url)}</a></p>)
+
+        text ->
+          "<p>#{esc(text)}</p>"
+      end)
+
+    ~s(<!DOCTYPE html><html><body style="font-family:sans-serif;font-size:15px">) <>
+      head <> body <> "</body></html>"
+  end
+
+  defp esc(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 end
