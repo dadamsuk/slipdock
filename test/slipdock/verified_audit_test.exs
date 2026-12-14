@@ -103,6 +103,67 @@ defmodule Slipdock.VerifiedAuditTest do
     end
   end
 
+  describe "the floor at high sensitivity (#4494)" do
+    # The rate a card on the tree is audited at, with the root's
+    # `verify_audit` and `sensitivity` as given.
+    defp rate(ctx, verify_audit, level) do
+      {:ok, _} =
+        Boards.update_board(Repo.get!(Boards.Board, ctx.board.id), %{
+          "verify_audit" => verify_audit,
+          "sensitivity" => level
+        })
+
+      Verified.audit_every(card_fixture(ctx.doing, %{"title" => "Rated"}))
+    end
+
+    test "high audits at least 1 in 5; a tighter verify_audit still wins", ctx do
+      assert rate(ctx, 0, "high") == 5
+      assert rate(ctx, 3, "high") == 3
+      assert rate(ctx, 5, "high") == 5
+      assert rate(ctx, 6, "high") == 5
+      assert rate(ctx, 10, "high") == 5
+      assert rate(ctx, 1, "high") == 1
+    end
+
+    test "low and medium take verify_audit as it is, 0 never", ctx do
+      for level <- ["low", "medium"] do
+        assert rate(ctx, 0, level) == 0
+        assert rate(ctx, 3, level) == 3
+        assert rate(ctx, 10, level) == 10
+      end
+    end
+
+    test "a sub-board of a high tree gets the floor from its root", ctx do
+      rate(ctx, 0, "high")
+      epic = card_fixture(ctx.doing, %{"title" => "Epic"})
+      {:ok, t} = Boards.Templates.find_template(nil, "Simple")
+      {:ok, sub} = sub_board(epic, t)
+      [column | _] = Boards.get_board!(sub.id).columns
+      assert Verified.audit_every(card_fixture(column, %{"title" => "Child"})) == 5
+    end
+
+    test "at high with verify_audit 0, an acceptance in the 1 in 5 sample is audited", ctx do
+      rate(ctx, 0, "high")
+
+      # Build until one card in the sample and one out of it have been seen.
+      seen =
+        Enum.reduce_while(1..60, %{}, fn _, seen ->
+          card = build_and_verify(ctx)
+          sampled = Verified.audit_sampled?(card.id, 5)
+          assert audits(card) != [] == sampled
+          seen = Map.put(seen, sampled, true)
+          if map_size(seen) == 2, do: {:halt, seen}, else: {:cont, seen}
+        end)
+
+      assert seen == %{true => true, false => true}
+    end
+
+    test "at medium with verify_audit 0, nothing is audited", ctx do
+      rate(ctx, 0, "medium")
+      assert audits(build_and_verify(ctx)) == []
+    end
+  end
+
   describe "queueing" do
     test "an agent's acceptance in the sample queues an audit the builder and verifier can't take",
          ctx do

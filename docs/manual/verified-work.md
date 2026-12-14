@@ -272,8 +272,9 @@ submitted it, and **Accept** and **Reject** for anyone who can edit it.
   board merges it.
 - **Audits check the checker.** **Audit 1 in N accepted cards**
   (`slipdock set-board B --verify-audit 10`, `PATCH /api/boards/:board
-  {"verify_audit": 10}`; 0, the default, audits none) picks about one card
-  in N that an agent accepted, by a hash of its id, and queues it to the
+  {"verify_audit": 10}`; 0, the default, audits none; on a tree whose
+  sensitivity is `high`, never less than 1 in 5: 0 or more than 5 audits 1
+  in 5, and 1 to 5 stands) picks about one card in N that an agent accepted, by a hash of its id, and queues it to the
   verify pool again: a `verify` job marked `audit` (`"audit": true` in the
   job's JSON). Neither the runner that built it nor the one that verified
   it takes the audit. On a pull request board the audit is queued once the

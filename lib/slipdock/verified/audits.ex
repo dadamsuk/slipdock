@@ -33,12 +33,13 @@ defmodule Slipdock.Verified.Audits do
 
   @doc """
   How often `card`'s tree audits accepted work: its root board's
-  `verify_audit`, 1 in N (0: never).
+  `verify_audit`, 1 in N (0: never), with the floor a `high` tree adds
+  (#4494, `Slipdock.Sensitivity.audit_every/2`).
   """
   def audit_every(%Card{} = card) do
     board = Util.board(card)
     root = if board.root_id, do: Repo.get(Board, board.root_id) || board, else: board
-    root.verify_audit || 0
+    Slipdock.Sensitivity.audit_every(Slipdock.Sensitivity.of(root), root.verify_audit || 0)
   end
 
   @doc """

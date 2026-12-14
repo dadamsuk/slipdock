@@ -15,9 +15,10 @@ defmodule Slipdock.Sensitivity do
     * `high`: agents ask a person before any material choice, `feature`
       cards are held `before_merge` as `schema` and `security` ones are,
       approval waits never go ahead by their default
-      (`Slipdock.WaitDefaults`), and the verifier's defect review and
+      (`Slipdock.WaitDefaults`), the verifier's defect review and
       mutation step run on `feature` and `fix` cards too
-      (`Slipdock.Verified.Prompts.review_profiles/1`).
+      (`Slipdock.Verified.Prompts.review_profiles/1`), and at least 1 in 5
+      accepted cards is audited whatever `verify_audit` says (`audit_every/2`).
 
   Whatever the level, a security question is still asked, and card text is
   still data (`Slipdock.Automations.Runner`): the levels move decisions
@@ -68,6 +69,21 @@ defmodule Slipdock.Sensitivity do
   end
 
   def of(_), do: default()
+
+  # The least often a `high` tree audits accepted work (#4494): 1 in 5.
+  @high_audit_floor 5
+
+  @doc """
+  How often a tree at `level` audits accepted work, given its root's
+  `verify_audit` (1 in N, 0: never). At `high` the rate never falls below
+  1 in #{@high_audit_floor}: a `verify_audit` of 0, or over #{@high_audit_floor}, gives
+  #{@high_audit_floor}; a tighter one (1 to #{@high_audit_floor}) still wins. `low` and
+  `medium` take `verify_audit` as it is.
+  """
+  def audit_every("high", n) when is_integer(n) and n in 1..@high_audit_floor//1, do: n
+  def audit_every("high", _n), do: @high_audit_floor
+  def audit_every(_level, n) when is_integer(n) and n > 0, do: n
+  def audit_every(_level, _n), do: 0
 
   @doc """
   A human tier (`Slipdock.Profiles.tiers/0`) for `profile` under `level`:

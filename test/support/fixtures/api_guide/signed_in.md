@@ -1255,8 +1255,9 @@ At `low`, decide what you would otherwise wait on (a choice between
 implementation options, two readings) and say on the card what you chose;
 no card is held for a person by its profile. At `high`, open a wait
 before any material choice; `feature` cards are held before they merge,
-and `feature` and `fix` cards get the verifier's defect review and
-mutation step, as `schema` and `security` ones do.
+`feature` and `fix` cards get the verifier's defect review and
+mutation step, as `schema` and `security` ones do, and at least 1 in 5
+accepted cards is audited whatever `verify_audit` says.
 A runner's card job says the level when it isn't medium, and so does the
 guide's board line. A security question is asked at every level.
 
@@ -4312,7 +4313,9 @@ waiting (`circling`): it is still sent for rework. Past the board's
 wait on the board's owner instead (*Rework as rejected* or *Accept as
 is*, listing the parts that failed each time and asking whether the
 approach, not the fix, is wrong): the card is flagged `waiting`, and only a person answers. A
-board's `verify_audit` (1 in N, 0 none) queues about one card in N an
+board's `verify_audit` (1 in N, 0 none), never less than 1 in 5 on a tree
+at `sensitivity: high` (0 or more than 5 audits 1 in 5), queues about one
+card in N an
 agent accepted to the verify pool again as an audit (kind `verify`,
 `audit: true`; never to its builder's or verifier's runner): judge it
 afresh, `should` rules too, and answer `slipdock verify ID agree|disagree
