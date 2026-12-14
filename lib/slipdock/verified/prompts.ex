@@ -529,17 +529,35 @@ defmodule Slipdock.Verified.Prompts do
 
   @defect_profiles ~w(schema security)
 
+  # At `sensitivity: high` (#4495) a feature or a fix gets both reviews
+  # too: a tree that holds customers' data pays for them on every change.
+  @high_review_profiles ~w(feature fix)
+
+  @doc """
+  The profiles whose verifier reviews the diff for defects and mutates the
+  change on a tree at sensitivity `level` (`Slipdock.Sensitivity`):
+  `schema` and `security`, and at `high` `feature` and `fix` too (#4495).
+  """
+  def review_profiles("high"), do: @defect_profiles ++ @high_review_profiles
+  def review_profiles(_level), do: @defect_profiles
+
+  defp review_profile?(card, board),
+    do:
+      Enum.member?(
+        review_profiles(Slipdock.Sensitivity.of(board)),
+        Slipdock.Profiles.profile_of(card)
+      )
+
   @doc """
   Whether a verifier of `card` also reviews its diff for defects (#1953):
   profiles are on for `board` and the card's profile (set, else inferred)
-  is `schema` or `security`.
+  is `schema` or `security`, or `feature` or `fix` on a tree at
+  `sensitivity: high` (#4495).
   """
   def defect_review?(%Card{} = card, %Board{} = board),
-    do:
-      board.profiles == true and
-        Enum.member?(@defect_profiles, Slipdock.Profiles.profile_of(card))
+    do: board.profiles == true and review_profile?(card, board)
 
-  @doc "The profiles whose verifier reviews the diff for defects."
+  @doc "The profiles whose verifier reviews the diff for defects at every level."
   def defect_profiles, do: @defect_profiles
 
   defp defect_steps(card, board) do
@@ -548,7 +566,7 @@ defmodule Slipdock.Verified.Prompts do
       else: []
   end
 
-  @doc "The defect-review step of a `schema` or `security` card's verify prompt (#1953)."
+  @doc "The defect-review step of a verify prompt (#1953): a `schema` or `security` card's, and at `high` a `feature` or `fix` one's."
   def defect_review_step(profile) do
     """
     The defect review. This card's profile is `#{profile}`, so the change gets a pass for defects as well as the checks above. Read the diff for bugs, not style: wrong results, data lost or exposed, a migration that can't run or can't be undone, a missing check on who may do what, a race. On a fix, find the root cause and say whether the change reaches it. Give each finding the file and line it is at, read in the clean tree, never a guess from a name. Tag each one:
@@ -560,21 +578,24 @@ defmodule Slipdock.Verified.Prompts do
   end
 
   # Only where a missed break costs most (#3161): the board's test tiers
-  # (W-1950 §Tests) keep mutation for security and schema changes.
+  # (W-1950 §Tests) keep mutation for security and schema changes, and a
+  # tree at `sensitivity: high` adds features and fixes (#4495).
   @mutation_profiles ~w(schema security)
 
   @doc """
   Whether a verifier of `card` also mutates the change (#2354): profiles are
   on for `board`, the card's profile (set, else inferred) is `schema` or
-  `security`, and the completion changes code (never a `--no-code` one).
-  `fix`, `feature`, `docs` and `spike` cards get no mutation step (#3161).
+  `security` (or `feature` or `fix` on a tree at `sensitivity: high`,
+  #4495), and the completion changes code (never a `--no-code` one).
+  Below `high`, `fix` and `feature` cards get no mutation step (#3161);
+  `docs` and `spike` cards never do.
   """
   def mutation_review?(%Card{} = card, %Board{} = board),
     do:
       board.profiles == true and not Evidence.no_code?(card) and
-        Enum.member?(@mutation_profiles, Slipdock.Profiles.profile_of(card))
+        review_profile?(card, board)
 
-  @doc "The profiles whose verifier mutates the change."
+  @doc "The profiles whose verifier mutates the change at every level."
   def mutation_profiles, do: @mutation_profiles
 
   defp mutation_steps(card, board, opts) do

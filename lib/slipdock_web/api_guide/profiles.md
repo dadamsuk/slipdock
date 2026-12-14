@@ -61,11 +61,12 @@ on a verifying board queues no verify job: the server accepts it
 evidence's suite as the suite part, so give CI's result as `suite`)
 and its tier decides the merge; a failing suite sends it back. The
 bar is still required. A verify job on a `schema` or `security` card
+(and, on a tree at `sensitivity: high`, a `feature` or `fix` card)
 adds a defect review: findings as `defect:important|nit|pre-existing=<file>:<line>[:why]`
 checks (`verify_checks.defect_review`); an Important one is a
 rejection, a Nit or a Pre-existing one is reported only. A verify
-job on a `fix`, `feature`, `schema` or `security` card adds a
-mutation review: 3 to 5 changed lines broken on purpose, and every
+job on a `schema` or `security` card (and a `fix` or `feature` one at
+`sensitivity: high`) adds a mutation review: 3 to 5 changed lines broken on purpose, and every
 guard or branch the diff adds (a new condition, clause, pattern match
 or early return) once each, named with its line, the card's
 tests run against each, given as

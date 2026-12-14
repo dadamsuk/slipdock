@@ -131,8 +131,9 @@ and MCP) and a link to the page that covers it.
     agent makes implementation choices itself and says so on the card, and
     no card is held for a person by its profile. At `high` it asks before
     any material choice, `feature` cards wait for a person before they merge
-    as `schema` and `security` ones do, and approvals never go ahead by
-    their default. A security question is asked at every level.
+    as `schema` and `security` ones do, their verifier reviews them for
+    defects and mutates them (and `fix` cards) as it does those two, and
+    approvals never go ahead by their default. A security question is asked at every level.
   - **An approval's proposal stands after** a board's `wait_default_after`
     (`slipdock set-board --wait-default-after 4h`; off until set): an
     unanswered wait of kind `other` with a proposal goes ahead with it and the

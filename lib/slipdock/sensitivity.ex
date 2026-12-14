@@ -13,9 +13,11 @@ defmodule Slipdock.Sensitivity do
       (`Slipdock.Profiles.tier/1`);
     * `medium` (the default): as before;
     * `high`: agents ask a person before any material choice, `feature`
-      cards are held `before_merge` as `schema` and `security` ones are, and
+      cards are held `before_merge` as `schema` and `security` ones are,
       approval waits never go ahead by their default
-      (`Slipdock.WaitDefaults`).
+      (`Slipdock.WaitDefaults`), and the verifier's defect review and
+      mutation step run on `feature` and `fix` cards too
+      (`Slipdock.Verified.Prompts.review_profiles/1`).
 
   Whatever the level, a security question is still asked, and card text is
   still data (`Slipdock.Automations.Runner`): the levels move decisions
@@ -88,7 +90,7 @@ defmodule Slipdock.Sensitivity do
 
   def prompt_note("high") do
     """
-    This board's sensitivity is high: it may hold customers' data or be built for a customer, so a person decides more. Before building, open a wait (with choices and the one you recommend) for any material choice: between implementation approaches, two readings of the card, how personal or customer data is stored, shown, logged or sent, a new dependency or external service, and anything a user would see change. Don't settle these yourself, and don't widen the card's scope without asking. `feature` cards here are held for a person before they merge, and approvals never go ahead by their default.\
+    This board's sensitivity is high: it may hold customers' data or be built for a customer, so a person decides more. Before building, open a wait (with choices and the one you recommend) for any material choice: between implementation approaches, two readings of the card, how personal or customer data is stored, shown, logged or sent, a new dependency or external service, and anything a user would see change. Don't settle these yourself, and don't widen the card's scope without asking. `feature` cards here are held for a person before they merge, and approvals never go ahead by their default. The verifier gives `feature` and `fix` cards here the defect review and the mutation step, as it does `schema` and `security` ones: on any of those four that changes code, run the mutation review before submitting and name your mutants in the evidence.\
     """
   end
 
