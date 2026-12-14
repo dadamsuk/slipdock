@@ -98,7 +98,9 @@ The board tree's **sensitivity** (Agentic Building → *Sensitivity*, on the
 root) overrides the tiers: at `low` every tier is `none`, so nothing is held;
 at `high` `feature` is held `before_merge` too; at `medium` (the default) the
 tiers are as set. At `high` a `feature` or `fix` card also gets the defect
-review and the mutation step below, as `schema` and `security` ones do.
+review and the mutation step below, as `schema` and `security` ones do, and
+the tree audits at least 1 in 5 accepted cards, whatever *Audit 1 in N
+accepted cards* says (0 or more than 5 becomes 5; 1 to 5 stands).
 
 **Held for a person.** An agent accepting a `before_merge` card leaves it
 in progress as *Accepted, held for a person* (`verify_state: held`), its

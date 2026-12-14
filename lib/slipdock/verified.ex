@@ -523,7 +523,8 @@ defmodule Slipdock.Verified do
 
   @doc """
   How often `card`'s tree audits accepted work: its root board's
-  `verify_audit`, 1 in N (0: never).
+  `verify_audit`, 1 in N (0: never), never less than 1 in 5 on a `high`
+  tree (#4494).
   """
   defdelegate audit_every(card), to: Audits
 

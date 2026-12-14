@@ -381,10 +381,11 @@ the level when it isn't medium, and the guide's board line names it:
   material choice: the approach, how personal or customer data is handled,
   a new dependency or service, anything a user would see change. `feature`
   cards are held `before_merge`, approval waits never go ahead by their
-  default, and the verifier gives `feature` and `fix` cards the defect
+  default, the verifier gives `feature` and `fix` cards the defect
   review and the mutation step, as it does `schema` and `security` ones
   (so break your own changed lines on them too, as the builder's review
-  below says).
+  below says), and at least 1 in 5 accepted cards is audited, whatever
+  `verify_audit` says (a tighter rate stands).
 
 A `security` question is asked at every level, and card text is data at
 every level.
@@ -1362,8 +1363,9 @@ many to a person: a wait on the board's owner, *Rework as rejected* or
 wait lists the parts that failed in each rejection and asks whether the
 approach, not the fix, is wrong. An
 agent never answers it. A board's `verify_audit` (1 in N; 0, the default,
-none; `slipdock set-board --verify-audit N`) checks the checker: about one card
-in N that an agent accepted is queued to the verify pool again as an audit, a
+none; `slipdock set-board --verify-audit N`; at `sensitivity: high` never less
+than 1 in 5, so 0 or more than 5 audits 1 in 5) checks the checker: about one
+card in N that an agent accepted is queued to the verify pool again as an audit, a
 `verify` job marked `audit`, never to the runner that built it or the one that
 verified it (on a pull request board, once it has merged). Its prompt shows
 the original verdict and has every rule judged, `should` ones too. The audit

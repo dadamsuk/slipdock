@@ -1,6 +1,6 @@
 [
   {"Sensitivity", "slipdock set-board B --sensitivity high",
-   "How carefully agents proceed on the tree (the root's): low, they decide implementation choices themselves and nothing is held by its profile; medium (the default), as usual; high, they ask before material choices, feature cards wait for a person before merging, feature and fix cards get the verifier's defect review and mutation step, and approvals never go ahead by default."},
+   "How carefully agents proceed on the tree (the root's): low, they decide implementation choices themselves and nothing is held by its profile; medium (the default), as usual; high, they ask before material choices, feature cards wait for a person before merging, feature and fix cards get the verifier's defect review and mutation step, approvals never go ahead by default and at least 1 in 5 accepted cards is audited."},
   {"A bar before work starts", "slipdock set-board B --bar-required",
    "Agents write each card's bar before they may start it; it locks then."},
   {"Profiles", "slipdock set-board B --profiles on",
@@ -20,7 +20,7 @@
   {"Rejections before a person decides", "slipdock set-board B --verify-rejection-limit 2",
    "The rejection after this many opens a wait on the board's owner (2; 0 never)."},
   {"Audit 1 in N accepted cards", "slipdock set-board B --verify-audit 10",
-   "Another runner rechecks about one accepted card in N (0, the default, none)."},
+   "Another runner rechecks about one accepted card in N (0, the default, none; at high sensitivity at least 1 in 5)."},
   {"An approval's proposal stands after", "slipdock set-board B --wait-default-after 4h",
    "An unanswered approval wait (kind other, with a proposed choice) goes ahead with its proposal (off by default)."}
 ]

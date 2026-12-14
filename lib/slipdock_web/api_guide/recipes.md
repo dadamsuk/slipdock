@@ -236,8 +236,9 @@ At `low`, decide what you would otherwise wait on (a choice between
 implementation options, two readings) and say on the card what you chose;
 no card is held for a person by its profile. At `high`, open a wait
 before any material choice; `feature` cards are held before they merge,
-and `feature` and `fix` cards get the verifier's defect review and
-mutation step, as `schema` and `security` ones do.
+`feature` and `fix` cards get the verifier's defect review and
+mutation step, as `schema` and `security` ones do, and at least 1 in 5
+accepted cards is audited whatever `verify_audit` says.
 A runner's card job says the level when it isn't medium, and so does the
 guide's board line. A security question is asked at every level.
 
