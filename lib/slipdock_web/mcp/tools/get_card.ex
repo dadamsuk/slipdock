@@ -34,6 +34,13 @@ defmodule SlipdockWeb.MCP.Tools.GetCard do
         waits: %{
           type: "boolean",
           description: "Also return every question it has asked, with the answers (newest first)."
+        },
+        include: %{
+          type: "array",
+          items: %{type: "string", enum: ["shipping"]},
+          description:
+            "Parts a runner job's own read leaves out: \"shipping\" for its instructions, " <>
+              "which the job's prompt already carries."
         }
       },
       required: ["card"],
@@ -87,6 +94,7 @@ defmodule SlipdockWeb.MCP.Tools.GetCard do
      |> V.put_outcome(card, zone)
      |> V.put_lead_time(card)
      |> V.put_shipping(card)
+     |> trim_shipping(card, job_id, context.user, args["include"])
      |> V.put_findings(card)
      |> V.put_copied_from(card, context.user)
      |> V.put_authors(card)
@@ -97,6 +105,20 @@ defmodule SlipdockWeb.MCP.Tools.GetCard do
      |> put_waits(card, args["waits"] == true)
      |> ReadMark.put_as_at_claim(as_at)}
   end
+
+  # Under a runner job for this card, the job's prompt already carries the
+  # shipping instructions, word for word (#3177): leave them out of the read
+  # unless `include` asks for them. Any other read keeps them.
+  defp trim_shipping(%{shipping: shipping} = map, card, job_id, user, include) do
+    with false <- is_list(include) and Enum.member?(include, "shipping"),
+         %{card_id: card_id} when card_id == card.id <- ReadMark.reading_job(job_id, user) do
+      Map.put(map, :shipping, Map.delete(shipping, :instructions))
+    else
+      _ -> map
+    end
+  end
+
+  defp trim_shipping(map, _card, _job_id, _user, _include), do: map
 
   # Only when asked: most reads want the brief, not the history (#1131).
   defp put_timeline(map, card, true),

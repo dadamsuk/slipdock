@@ -56,7 +56,8 @@ defmodule SlipdockWeb.MCP.Tools.GetGuide do
 
   @impl true
   def call(args, %{user: user, token: token, base_url: base_url} = context) do
-    opts = [base_url: base_url, user: user, token: token]
+    # A runner job's read (#3177): the short guide puts its board first.
+    opts = [base_url: base_url, user: user, token: token, job_id: Slipdock.Actor.current().job_id]
 
     with {:ok, key} <- Args.optional(args, "section"),
          {:ok, skills} <- skills(args, context),

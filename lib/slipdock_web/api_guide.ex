@@ -42,6 +42,9 @@ defmodule SlipdockWeb.APIGuide do
     * `:base_url` — the API's base URL, as the reader reached it
     * `:user` — the signed-in `%Slipdock.Accounts.User{}`, if a token was passed;
       with one, the guide ends with the reader's own boards and lists
+    * `:job_id` — the runner job a read names (`x-slipdock-job`): the short
+      guide then gives that job's board in full and the others a line each
+    * `:focus_board` — that board's id, given directly
   """
   def markdown(opts \\ []) do
     base = Keyword.get(opts, :base_url, "")
@@ -70,7 +73,12 @@ defmodule SlipdockWeb.APIGuide do
       vocabulary_section(),
       endpoints_section(),
       this_server(user),
-      boards_section(user, Keyword.get(opts, :token), Keyword.get(opts, :board_limit))
+      boards_section(
+        user,
+        Keyword.get(opts, :token),
+        Keyword.get(opts, :board_limit),
+        Keyword.get(opts, :focus_board)
+      )
     ]
     |> Enum.join("\n")
   end
@@ -340,6 +348,8 @@ defmodule SlipdockWeb.APIGuide do
   for the asking with `section/2`.
   """
   def short(opts \\ []) do
+    opts = Keyword.put_new_lazy(opts, :focus_board, fn -> job_board(opts) end)
+
     all = opts |> Keyword.put_new(:board_limit, @short_boards) |> sections()
     by_key = Map.new(all, fn {key, _, text} -> {key, text} end)
     {_, _, intro} = hd(all)
@@ -361,6 +371,21 @@ defmodule SlipdockWeb.APIGuide do
 
       #{others}
       """
+  end
+
+  # Under a runner job (#3177), the board its card is on: the short guide
+  # gives that board in full and the others a line each. `:job_id` is the
+  # one a read names (`x-slipdock-job`), and counts only when it is a job
+  # the reader's runner holds.
+  defp job_board(opts) do
+    with %Slipdock.Accounts.User{} = user <- opts[:user],
+         %{card_id: card_id} when is_integer(card_id) <-
+           Slipdock.Runners.ReadMark.reading_job(opts[:job_id], user),
+         %Card{} = card <- Boards.Cards.get_card(card_id) do
+      card.board_id |> Boards.get_board!() |> Boards.Board.root_id()
+    else
+      _ -> nil
+    end
   end
 
   @doc """
@@ -593,11 +618,11 @@ defmodule SlipdockWeb.APIGuide do
     |> Enum.map(&("       " <> &1))
   end
 
-  defp boards_section(nil, _token, _limit) do
+  defp boards_section(nil, _token, _limit, _focus) do
     md(:boards_anonymous, %{})
   end
 
-  defp boards_section(user, token, limit) do
+  defp boards_section(user, token, limit, focus) do
     boards =
       user
       |> Access.list_boards(activity: true, token: token)
@@ -609,8 +634,7 @@ defmodule SlipdockWeb.APIGuide do
       if boards == [] do
         "You cannot see any boards yet. `POST /api/boards {\"name\": \"…\", \"code\": \"…\", \"template\": \"Slipdock\"}` makes one (leave `code` out and one is made from the name)."
       else
-        {shown, rest} = if limit, do: Enum.split(boards, limit), else: {boards, []}
-        Enum.map_join(shown, "\n", &board_line(&1, user)) <> more_boards(rest)
+        boards_body(boards, user, limit, focus)
       end
 
     md(:boards, %{
@@ -618,6 +642,32 @@ defmodule SlipdockWeb.APIGuide do
       housekeeping: housekeeping_note(limit),
       archived: archived_note(archived, limit && @short_archived)
     })
+  end
+
+  # A runner job's short guide (#3177): its own board in full, the rest a
+  # line each, since a runner works one board. Else the first `limit` boards
+  # in full and the next few by name.
+  defp boards_body(boards, user, limit, focus) do
+    case limit && focus && Enum.split_with(boards, &(&1.id == focus)) do
+      {[mine], others} ->
+        {named, more} = Enum.split(others, @short_board_names)
+
+        lines =
+          Enum.map(named, fn board ->
+            "- ##{board.id} #{board.name} (`#{board.code}`): `get_board` for its lists"
+          end)
+
+        more =
+          if more == [],
+            do: [],
+            else: ["- and #{length(more)} more: `list_boards` names them"]
+
+        Enum.join([board_line(mine, user) | lines ++ more], "\n")
+
+      _ ->
+        {shown, rest} = if limit, do: Enum.split(boards, limit), else: {boards, []}
+        Enum.map_join(shown, "\n", &board_line(&1, user)) <> more_boards(rest)
+    end
   end
 
   # The Housekeeping list (#2777), in the whole guide only: the short one is
