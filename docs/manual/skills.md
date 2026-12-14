@@ -60,7 +60,11 @@ CI, which a chat can't.
   `defaults:` page and asks, never imposes. Run unattended, it answers from
   the board what the board answers and marks each such answer *(assumed)*;
   it opens one wait, as a numbered round, only for decisions that are
-  yours, and never answers those itself. A question only building can
+  yours, and never answers those itself. The board's sensitivity scales
+  its questions: at `low` it asks you only product, ux, security and
+  release questions and writes the answers it took for the rest into the
+  brief as decisions taken; at `high` it asks every material choice. A
+  question only building can
   answer (and whose late "no" would cost more than finding out now) becomes
   a `spike` subcard, once you confirm it: planning stops there, and resumes
   at Spec from the spikes' answer pages when the server's "Spikes answered"

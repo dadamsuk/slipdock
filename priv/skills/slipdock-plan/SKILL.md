@@ -159,6 +159,15 @@ answer wouldn't change the plan: you can say back what is built, for whom,
 what done looks like and what is out of scope. Produce a brief: the
 problem, who it is for, done-when, out of scope, open questions.
 
+**The board's sensitivity scales the grill.** Read it from the board's
+line in `slipdock guide` or from the job's prompt; neither saying
+`sensitivity` means `medium`. At `low`, fewer questions: ask only what
+changes the cost or what a person sees, so product, ux, security and
+release questions stay the person's; take your recommended answer for the
+rest and write each in the brief as a *decision taken*. At `medium`, as
+above. At `high`, more: grill every material choice, the ones you would
+settle yourself included.
+
 ### Spike
 
 For each open question in the brief, answer three: only building answers
