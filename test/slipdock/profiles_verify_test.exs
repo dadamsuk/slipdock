@@ -371,6 +371,125 @@ defmodule Slipdock.ProfilesVerifyTest do
     end
   end
 
+  # Sensitivity 4 (#4495): at `high` a feature or a fix gets the defect
+  # review and the mutation step too; `low` and `medium` keep them to
+  # schema and security, and the other profiles never change.
+  describe "the reviews by sensitivity" do
+    defp at(ctx, level) do
+      {:ok, _} =
+        Boards.update_board(Repo.get!(Boards.Board, ctx.board.id), %{"sensitivity" => level})
+
+      Repo.get!(Boards.Board, ctx.board.id)
+    end
+
+    defp reviewed?(prompt) do
+      defect =
+        prompt =~ "The defect review. This card's profile is" and
+          prompt =~ "`defect:important|nit|pre-existing=<file>:<line>`"
+
+      mutation =
+        prompt =~ "The mutation step: would the tests catch a break?" and
+          prompt =~
+            "`mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`"
+
+      {defect, mutation}
+    end
+
+    test "at high, a feature or fix card's verify prompt has both steps and their parts", ctx do
+      board = at(ctx, "high")
+
+      for profile <- ~w(feature fix) do
+        card = ctx |> card(profile) |> submit(ctx)
+        [job] = jobs(card, "verify")
+        assert reviewed?(job.prompt) == {true, true}, profile
+        assert job.prompt =~ "The defect review. This card's profile is `#{profile}`"
+        assert job.prompt =~ "--check defect:important=lib/foo.ex:42"
+        assert job.prompt =~ "--check mutant:killed=lib/foo.ex:42"
+        assert Verified.defect_review?(card, board), profile
+        assert Verified.mutation_review?(card, board), profile
+        assert reviewed?(Verified.audit_prompt(card, board)) == {true, true}, profile
+      end
+    end
+
+    test "at low and medium, only schema and security get them", ctx do
+      for level <- ~w(low medium) do
+        board = at(ctx, level)
+
+        for profile <- ~w(schema security) do
+          card = card(ctx, profile)
+
+          assert reviewed?(Verified.verify_prompt(card, board)) == {true, true},
+                 "#{level} #{profile}"
+        end
+
+        for profile <- ~w(feature fix) do
+          card = card(ctx, profile)
+
+          assert reviewed?(Verified.verify_prompt(card, board)) == {false, false},
+                 "#{level} #{profile}"
+
+          refute Verified.defect_review?(card, board), "#{level} #{profile}"
+          refute Verified.mutation_review?(card, board), "#{level} #{profile}"
+        end
+      end
+    end
+
+    test "spike and docs get neither at any level; schema and security keep both", ctx do
+      for level <- ~w(low medium high) do
+        board = at(ctx, level)
+
+        for profile <- ~w(spike docs) do
+          card = card(ctx, profile)
+          refute Verified.defect_review?(card, board), "#{level} #{profile}"
+          refute Verified.mutation_review?(card, board), "#{level} #{profile}"
+
+          assert reviewed?(Verified.verify_prompt(card, board)) == {false, false},
+                 "#{level} #{profile}"
+        end
+
+        for profile <- ~w(schema security) do
+          assert Verified.mutation_review?(card(ctx, profile), board), "#{level} #{profile}"
+        end
+      end
+    end
+
+    test "at high, a no-code feature still gets no mutation step", ctx do
+      board = at(ctx, "high")
+      no_code = %{card(ctx, "feature") | evidence_no_code: "a handbook reconcile"}
+      assert Verified.defect_review?(no_code, board)
+      refute Verified.mutation_review?(no_code, board)
+      assert reviewed?(Verified.verify_prompt(no_code, board)) == {true, false}
+    end
+
+    test "at high with profiles off, nothing is added", ctx do
+      at(ctx, "high")
+      board = set(ctx, %{"profiles" => false})
+      card = card(ctx, "feature")
+      refute Verified.defect_review?(card, board)
+      refute Verified.mutation_review?(card, board)
+      assert reviewed?(Verified.verify_prompt(card, board)) == {false, false}
+    end
+
+    test "a sub-board's card goes by the root's level", ctx do
+      at(ctx, "high")
+      {:ok, t} = Boards.Templates.find_template(nil, "Simple")
+      [_backlog, todo, _doing, _done] = Repo.preload(ctx.board, :columns).columns
+      {:ok, sub} = sub_board(card_fixture(todo, %{"title" => "Epic"}), t)
+      sub = Boards.get_board!(sub.id)
+      {:ok, sub} = Boards.update_board(sub, %{"profiles" => true})
+      card = card_fixture(hd(sub.columns), %{"title" => "Task"})
+      {:ok, card} = Boards.Cards.update_card(card, %{"profile" => "fix"})
+      assert Verified.mutation_review?(card, sub)
+      assert Verified.defect_review?(card, sub)
+    end
+
+    test "the profiles each level reviews" do
+      assert Verified.Prompts.review_profiles("high") == ~w(schema security feature fix)
+      assert Verified.Prompts.review_profiles("medium") == ~w(schema security)
+      assert Verified.Prompts.review_profiles("low") == ~w(schema security)
+    end
+  end
+
   describe "the defect review" do
     test "a schema or security card's verify prompt carries it", ctx do
       for profile <- ~w(schema security) do

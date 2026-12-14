@@ -97,7 +97,8 @@ is `none`.
 The board tree's **sensitivity** (Agentic Building → *Sensitivity*, on the
 root) overrides the tiers: at `low` every tier is `none`, so nothing is held;
 at `high` `feature` is held `before_merge` too; at `medium` (the default) the
-tiers are as set.
+tiers are as set. At `high` a `feature` or `fix` card also gets the defect
+review and the mutation step below, as `schema` and `security` ones do.
 
 **Held for a person.** An agent accepting a `before_merge` card leaves it
 in progress as *Accepted, held for a person* (`verify_state: held`), its
@@ -171,8 +172,8 @@ instead (`the suite: N failed`). On the ledger the line reads *not
 verified (docs)* (`not_verified` in the REST and MCP ledger), and
 `slipdock card` shows `○ not verified`.
 
-**`schema` and `security` get a defect review.** A verify job (or an
-audit) on such a card has an extra step: read the diff for bugs, not
+**`schema` and `security` get a defect review**, and at `sensitivity:
+high` `feature` and `fix` too. A verify job (or an audit) on such a card has an extra step: read the diff for bugs, not
 style; on a fix, find the root cause; give each finding the file and line
 it is at, never a guess from a name; and tag it Important, Nit or
 Pre-existing. The verifier gives each finding as a check,
@@ -185,7 +186,8 @@ card` list each finding.
 
 **`schema` and `security` get a mutation step.** Testing is tiered by
 risk (#3161): a break missed there costs most, so only those two pay for
-it; `fix` and `feature` cards are held by their tests and the suite. A
+it; `fix` and `feature` cards are held by their tests and the suite,
+except on a tree at `sensitivity: high`, where they get it too. A
 verify job (or an audit) on such a card, with profiles on, checks that
 the card's tests would catch a break: in its clean worktree the verifier
 picks 3 to 5 of the most consequential lines the diff added or changed
@@ -199,7 +201,7 @@ rejection naming the mutation and the test to write, or
 `mutant:pre-existing=…` for a survivor in lines the diff didn't change,
 reported only and kept as a finding. Nothing worth mutating is
 `mutants=n/a:<why>`. They are kept in `verify_checks` as `mutants`, and
-`slipdock quality` counts them as a part. A `fix` or `feature` card, a `docs` card (no verify job),
+`slipdock quality` counts them as a part. A `fix` or `feature` card below `high`, a `docs` card (no verify job),
 a `spike` and a `--no-code` completion get no mutation step. On a board
 that ships by pull request the verifier runs these tests itself: CI ran
 the suite, not the mutations. Builders run the same step on their own

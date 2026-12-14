@@ -662,7 +662,9 @@ With one on, the pass changes like this:
   bar covers the ask, each part of the bar is met, no `must` rule for the
   diff is broken, and the `Handbook:` line is honest. Then, on a `schema` or `security` card that changes code, **the
   mutation review before submitting** (no other card has one: tests are
-  tiered by risk, W-1950 §Tests). **Commit the
+  tiered by risk, W-1950 §Tests), and at `sensitivity: high` (the job's
+  prompt or the guide's board line says so) on a `feature` or `fix` card
+  that changes code too, since the verifier mutates those there. **Commit the
   card's work first** (a WIP commit you amend later will do): restoring
   with `git checkout -- <file>` puts the file back as it was at HEAD, so on
   uncommitted work it discards every edit the card made to that file, not
@@ -672,7 +674,8 @@ With one on, the pass changes like this:
   checkout -- <file>`, now back to the commit), and add a test until each
   break fails one; a survivor you leave gets its reason in the
   evidence. It is the verifier's own mutation step (on a `schema` or
-  `security` card with profiles on), and a mutant it finds
+  `security` card with profiles on, and a `feature` or `fix` one at
+  `sensitivity: high`), and a mutant it finds
   surviving costs a rejection and a second build. **Name the mutants in
   the evidence**, one line each, as the verifier writes them:
   `mutant:killed=lib/foo.ex:42:flip > to >=` (or
@@ -789,8 +792,11 @@ next pass:
   prompt or the guide's board line says `sensitivity: low`, a choice
   between implementation options or two readings is yours: take the one
   you would recommend, say so in a comment, and carry on. At `high`, open
-  the wait for any material choice, a reading you have settled included.
-  A `security` question is asked at every level.
+  the wait for any material choice, a reading you have settled included,
+  and run the mutation review before submitting on a `feature` or `fix`
+  card as on a `schema` or `security` one (its verifier reviews it for
+  defects and mutates it there). A `security` question is asked at every
+  level.
 - **Bigger than a card.** Break it up where it stands: `slipdock check` for steps
   inside one sitting's work, subcards under it for anything larger (`slipdock
   subboard <id> --template T`, then `slipdock add N ...`). Then work the first one

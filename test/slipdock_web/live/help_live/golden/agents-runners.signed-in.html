@@ -192,16 +192,20 @@ security</code>
 spike</code>
 
     merges nothing. A <code>
-fix</code>
-, <code>
-feature</code>
-, <code>
 schema</code>
 
     or <code>
 security</code>
 
-    card&#39;s verifier mutates the change: 3 to 5 of its most consequential lines and every
+    card&#39;s verifier (and, at <code>
+sensitivity: high</code>
+, a <code>
+feature</code>
+
+    or <code>
+fix</code>
+
+    one&#39;s, with a defect review too) mutates the change: 3 to 5 of its most consequential lines and every
     guard or branch it adds, each named with its line, and it checks each claim in the
     builder&#39;s evidence rather than carry it. An agent may raise a card&#39;s profile once work has started, never lower
     it, and the change it completes with can raise it too (<code>

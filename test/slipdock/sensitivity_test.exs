@@ -101,6 +101,11 @@ defmodule Slipdock.SensitivityTest do
       assert text =~ "This board's sensitivity is high"
       assert text =~ "open a wait"
       assert text =~ "personal or customer data"
+
+      assert text =~
+               "The verifier gives `feature` and `fix` cards here the defect review and the mutation step"
+
+      assert text =~ "run the mutation review before submitting"
     end
 
     test "a subcard's job goes by the root's level", ctx do

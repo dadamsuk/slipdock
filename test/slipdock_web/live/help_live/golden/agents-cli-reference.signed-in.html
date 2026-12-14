@@ -4293,10 +4293,12 @@ decide a card waiting for verification: accept completes it (on a pull request b
                                 rejection, kept as a finding.
                                 defect:important|nit|pre-existing=lib/x.ex:42[:why]
                                 is a defect review&#39;s finding (a schema or security
-                                card): only important fails.
+                                card; feature or fix too at sensitivity high):
+                                only important fails.
                                 mutant:killed|survived|pre-existing=lib/x.ex:42:&lt;mutation&gt;[:note]
                                 is a changed line the mutation review broke (a
-                                schema or security card): survived fails,
+                                schema or security card; feature or fix too at
+                                sensitivity high): survived fails,
                                 pre-existing (unchanged lines) is kept as a finding;
                                 mutants=n/a:&lt;why&gt; when nothing is worth mutating
 --checks-file F                 the same, one per line (or a JSON map of parts)</pre>
@@ -4896,8 +4898,9 @@ low: they decide implementation choices
 themselves and no card is held by its
 profile; medium (default) as before; high:
 they ask before material choices, feature
-cards are held before merging, and approvals
-never go ahead by their default
+cards are held before merging, feature and fix
+cards get the defect and mutation reviews, and
+approvals never go ahead by their default
 --ship-via pull-request: agents open a pull request,
 never push the default branch, and accepting the
 card has a runner merge it (needs --verify-work)

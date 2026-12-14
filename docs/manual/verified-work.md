@@ -393,8 +393,8 @@ builder's claimed prompt gives it the same enumeration, and tells it to
 list each place its paths can't reach on the deferral card's bar. A card
 outside the scope, or a handbook with no `SPEC-10`, gets neither. An audit
 judges it the same way. On a card that gets the
-[mutation step](profiles.md) (a `fix`, `feature`, `schema` or `security`
-card, with profiles on) the verifier breaks 3 to 5 of the most
+[mutation step](profiles.md) (a `schema` or `security` card, and a `fix`
+or `feature` one at `sensitivity: high`, with profiles on) the verifier breaks 3 to 5 of the most
 consequential lines the diff added or changed and, on top of those, every
 guard or branch the diff adds (a new condition, clause, pattern match or
 early return), once each and named with its line; a survivor on any of

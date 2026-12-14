@@ -95,12 +95,15 @@ are asked to verify or audit a card. A pass that builds reads `SKILL.md`'s
   `rule:UX-4=pre-existing:<file>:<line>`, never `broken` and never a
   rejection; it is kept as a `rule` finding on the card, and an
   acceptance may carry it. On a `schema` or `security` card (profiles
-  on) the prompt adds a defect review: read the diff for bugs, not
+  on; at `sensitivity: high` a `feature` or `fix` card too) the prompt
+  adds a defect review: read the diff for bugs, not
   style, and give each finding with its file and line,
   `defect:important|nit|pre-existing=<file>:<line>[:why]`; an important
   one is a rejection, a nit or a pre-existing one is reported only.
-  On a `schema` or `security` card (profiles on; never `fix`, `feature`,
-  `docs`, `spike` or a `--no-code` completion: tests are tiered by risk) the prompt adds a
+  On a `schema` or `security` card (profiles on; at `sensitivity: high`
+  a `feature` or `fix` card too; never `docs`, `spike` or a `--no-code`
+  completion, nor a `feature` or `fix` below `high`: tests are tiered by
+  risk) the prompt adds a
   **mutation step**: in the clean worktree, pick 3 to 5 of the most
   consequential lines the diff added or changed, and on top of those every
   guard or branch the diff adds (a new condition, clause, pattern match or

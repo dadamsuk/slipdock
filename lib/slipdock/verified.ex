@@ -638,25 +638,27 @@ defmodule Slipdock.Verified do
   @doc """
   Whether a verifier of `card` also reviews its diff for defects (#1953):
   profiles are on for `board` and the card's profile (set, else inferred)
-  is `schema` or `security`.
+  is `schema` or `security`, or `feature` or `fix` on a tree at
+  `sensitivity: high` (#4495).
   """
   defdelegate defect_review?(card, board), to: Prompts
 
-  @doc "The profiles whose verifier reviews the diff for defects."
+  @doc "The profiles whose verifier reviews the diff for defects at every level."
   defdelegate defect_profiles(), to: Prompts
 
-  @doc "The defect-review step of a `schema` or `security` card's verify prompt (#1953)."
+  @doc "The defect-review step of a verify prompt (#1953): a `schema` or `security` card's, and at `high` a `feature` or `fix` one's."
   defdelegate defect_review_step(profile), to: Prompts
 
   @doc """
   Whether a verifier of `card` also mutates the change (#2354): profiles are
   on for `board`, the card's profile (set, else inferred) is `schema` or
-  `security`, and the completion changes code (never a `--no-code` one).
-  `fix`, `feature`, `docs` and `spike` cards get no mutation step (#3161).
+  `security` (or `feature` or `fix` on a tree at `sensitivity: high`,
+  #4495), and the completion changes code (never a `--no-code` one).
+  Below `high`, `fix` and `feature` cards get no mutation step (#3161).
   """
   defdelegate mutation_review?(card, board), to: Prompts
 
-  @doc "The profiles whose verifier mutates the change."
+  @doc "The profiles whose verifier mutates the change at every level."
   defdelegate mutation_profiles(), to: Prompts
 
   @doc """
