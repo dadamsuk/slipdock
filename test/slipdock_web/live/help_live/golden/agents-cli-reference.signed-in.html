@@ -4883,7 +4883,8 @@ opens a wait on the board&#39;s owner to rework the
 card or accept it as is (default 2; 0 never);
 --verify-audit N: about 1 in N cards an agent
 accepted is audited by another runner in the
-verify pool (0, the default, none);
+verify pool (0, the default, none; at
+--sensitivity high never less than 1 in 5);
 --findings-propose-at N: a finding seen N times
 gets a handbook rule drafted as a Tidy-up
 proposal for a person (default 3; 0 never)
@@ -4899,8 +4900,10 @@ themselves and no card is held by its
 profile; medium (default) as before; high:
 they ask before material choices, feature
 cards are held before merging, feature and fix
-cards get the defect and mutation reviews, and
-approvals never go ahead by their default
+cards get the defect and mutation reviews,
+approvals never go ahead by their default, and
+at least 1 in 5 accepted cards is audited
+whatever --verify-audit says
 --ship-via pull-request: agents open a pull request,
 never push the default branch, and accepting the
 card has a runner merge it (needs --verify-work)
