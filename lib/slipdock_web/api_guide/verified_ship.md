@@ -32,7 +32,9 @@ the suite yourself). A verifier doesn't run the suite again either: it
 reads the change and checks that the pull request's head is the
 submitted commit and its checks passed. A rejected card's next attempt pushes the same branch,
 so the same pull request updates. A claimed job's prompt and the
-card's `shipping` (in `get_card`) say all this for the card in hand.
+card's `shipping` (in `get_card`) say all this for the card in hand
+(read under its own job, `shipping` leaves the instructions to the
+prompt; `include: ["shipping"]` asks for them).
 **A card tagged `security`** gets a neutral pull request (`shipping`
 has `neutral: true`): the title `Maintenance (#<id>)` rather than the
 card's, `--body "Card #<id>."` rather than `--fill`, and commits, title

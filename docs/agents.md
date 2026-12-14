@@ -657,6 +657,8 @@ whole guide is more than a client shows in one tool result. The short guide
 describes the first ten of the reader's boards in full, names the next
 twenty and counts the rest, and names five archived boards at most, so it
 stays the same size however many boards someone has; `all` lists every one.
+Read under a runner job (`x-slipdock-job`), it describes the job's board in
+full and gives every other one a line, since a runner works one board.
 
 `update_card` also colours a card's cover (`color`) and each edge of its
 front (`border_top`, `border_right`, `border_bottom`, `border_left`: a
@@ -1392,7 +1394,9 @@ nothing to merge. A card that changes no code (a sweep, a handbook
 reconcile, a read-and-file card) has no pull request either, and never a
 token one: it completes with `slipdock done --no-code "<why>"`
 (`complete_card` `no_code`), and accepting it merges nothing. The claimed job's prompt and the card itself
-(`get_card`'s `shipping`) say so, so a runner needs no setup for it, and
+(`get_card`'s `shipping`) say so, so a runner needs no setup for it (a
+read under the card's own job leaves out `shipping.instructions`, which its
+prompt already carries; `include: ["shipping"]` asks for them), and
 a machine's runners have a built-in `merge` kind that merges the accepted
 commit's pull request in their own repository (`no_merge: true` in the
 machine's own file turns it off):

@@ -16,7 +16,9 @@ defmodule SlipdockWeb.API.GuideController do
     opts = [
       base_url: base_url(conn),
       user: conn.assigns[:current_user],
-      token: conn.assigns[:api_token]
+      token: conn.assigns[:api_token],
+      # A runner job's read (#3177): the short guide puts its board first.
+      job_id: Slipdock.Actor.from_conn(conn).job_id
     ]
 
     case params["section"] do
