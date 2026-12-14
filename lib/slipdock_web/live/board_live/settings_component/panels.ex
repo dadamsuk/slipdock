@@ -175,6 +175,17 @@ defmodule SlipdockWeb.BoardLive.SettingsComponent.Panels do
           were done this week, and how long work usually takes to get done.
         </.switch_field>
       </div>
+      <%!-- On the At a glance page (#4754). On by default. --%>
+      <div class="space-y-1">
+        <.switch_field
+          field={@form[:in_glance]}
+          id="board-in-glance"
+          label="Include in At a glance"
+        >
+          Its cards, due dates and runner jobs show on the At a glance page, with the
+          boards under it. Turn it off for a demo, test or experimental board.
+        </.switch_field>
+      </div>
       <%!-- Completing an open card closes it (#3473). Off by default. --%>
       <div class="space-y-1">
         <.switch_field

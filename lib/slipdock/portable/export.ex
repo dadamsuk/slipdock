@@ -237,6 +237,7 @@ defmodule Slipdock.Portable.Export do
       default_view: board.default_view,
       simple: board.simple,
       show_pulse: board.show_pulse,
+      in_glance: board.in_glance,
       close_on_complete: board.close_on_complete,
       editors_may_share: board.editors_may_share,
       waiting_unowned: board.waiting_unowned,

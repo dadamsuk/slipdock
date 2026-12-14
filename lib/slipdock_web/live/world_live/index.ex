@@ -16,7 +16,9 @@ defmodule SlipdockWeb.WorldLive.Index do
       and the card each is building, in which directory; then the runners no
       machine of yours runs, and the queue;
     * **Boards**: each board's open cards as a bar of to do, in progress and
-      the rest, with what was done in the last week.
+      the rest, with what was done in the last week; then the boards
+      switched off the page (*Include in At a glance*, #4754), each linking
+      to its settings.
 
   It reads only boards the person can read whole and changes nothing.
   """
@@ -641,6 +643,20 @@ defmodule SlipdockWeb.WorldLive.Index do
                 </span>
               </div>
             </div>
+            <%!-- Boards switched off this page in their settings (#4754). --%>
+            <p :if={@w.left_off != []} id="world-left-off" class="text-xs text-base-content/60">
+              Left off this page ({length(@w.left_off)}): <span :for={
+                {b, i} <- Enum.with_index(@w.left_off)
+              }>
+                <.link
+                  navigate={~p"/boards/#{b.id}/settings?tab=features"}
+                  id={"world-left-off-#{b.id}"}
+                  class="link link-hover"
+                >{b.name}</.link>{if i < length(@w.left_off) - 1, do: ","}
+              </span>. Turn
+              <em>Include in At a glance</em>
+              on in a board's settings to bring it back.
+            </p>
           </section>
         </.page>
       </div>

@@ -286,7 +286,8 @@ and MCP) and a link to the page that covers it.
 - **At a glance** — [your whole world on one page](right-now.md#at-a-glance)
   (`/world`): what you have to do across every board in urgency bands, the
   next 14 days of due dates, each machine's load with the card each of its
-  runners is building, the queue, and a bar per board.
+  runners is building, the queue, and a bar per board. A board's *Include
+  in At a glance* setting (`in_glance`) keeps a demo or test board off it.
 - **Overseer** — [an eye on outcomes, not the work](the-overseer.md):
   every minute, server checks for work going round (a second rejection, a
   third runner pass), a board waiting only on you with nothing running, cards

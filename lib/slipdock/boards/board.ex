@@ -57,6 +57,11 @@ defmodule Slipdock.Boards.Board do
     # on; the numbers reach the API, MCP and the CLI either way.
     field :show_pulse, :boolean, default: false
 
+    # Whether the board, and the boards under it, show on the At a glance
+    # page (#4754, `Slipdock.World`). On unless someone turns it off, for a
+    # demo, test or experimental board nobody needs to see there.
+    field :in_glance, :boolean, default: true
+
     # Whether marking an open card complete from its Complete icon closes
     # the card and returns to the board (#3473). Off unless the owner turns
     # it on; marking it incomplete again never closes it.
@@ -711,6 +716,7 @@ defmodule Slipdock.Boards.Board do
       :page_card_features,
       :simple,
       :show_pulse,
+      :in_glance,
       :close_on_complete,
       :editors_may_share,
       :waiting_unowned,

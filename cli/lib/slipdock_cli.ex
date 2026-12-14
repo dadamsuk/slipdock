@@ -70,6 +70,7 @@ defmodule SlipdockCLI do
     page_card_features: :boolean,
     wiki_sort: :string,
     show_pulse: :boolean,
+    in_glance: :boolean,
     close_on_complete: :boolean,
     editors_may_share: :boolean,
     waiting_unowned: :boolean,

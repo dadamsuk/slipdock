@@ -23,7 +23,8 @@ defmodule Slipdock.World do
       `%{date, count}` of open cards due that day, with `overdue` beside
       them;
     * `boards` — each root board `user` can read and hasn't muted, not
-      archived and not a wiki, with its sub-boards: `%{id, name, code,
+      archived, not a wiki and not switched off the page (`left_off`), with
+      its sub-boards: `%{id, name, code,
       todo, doing, other, done_7d}`, open cards in to-do, doing and any
       other list, and cards completed in the last 7 days; busiest first;
     * `done_days` — cards completed on those boards on each of the last 14
@@ -38,7 +39,12 @@ defmodule Slipdock.World do
     * `queued` — the jobs queued on `user`'s boards, oldest first, each
       with `held` (why it isn't handed out, nil when only a runner is
       missing);
-    * `jobs_24h` — jobs that finished in the last day, by status.
+    * `jobs_24h` — jobs that finished in the last day, by status;
+    * `left_off` — the boards someone switched off the page (#4754, the
+      board setting *Include in At a glance*, `in_glance`), `%{id, name,
+      code}` by name. A board switched off takes the boards under it with
+      it: their cards, bars, due dates and jobs are left out of all the
+      above.
 
   A job is `%{id, kind, status, card_id, card, board_id, board, step,
   since}`.
@@ -62,19 +68,28 @@ defmodule Slipdock.World do
   @doc "What `user`'s world looks like now; see the moduledoc. `:now` fixes the clock."
   def snapshot(%User{} = user, opts \\ []) do
     now = Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)
-    roots = roots(user)
+    {roots, off_roots} = user |> roots() |> Enum.split_with(& &1.in_glance)
     root_ids = Enum.map(roots, & &1.id)
+    {trees, off_subs} = trees(root_ids)
 
     user
-    |> work(roots, now)
-    |> Map.merge(runners(user, root_ids, now))
+    |> work(roots, trees, now)
+    |> Map.merge(runners(user, root_ids, Map.keys(off_subs), now))
+    |> Map.put(:left_off, left_off(off_roots, off_subs))
+  end
+
+  # The boards switched off the page (#4754), by name: `%{id, name, code}`.
+  defp left_off(off_roots, off_subs) do
+    off_roots
+    |> Enum.map(&%{id: &1.id, name: &1.name, code: &1.code})
+    |> Enum.concat(off_subs |> Map.values() |> Enum.reject(&is_nil/1))
+    |> Enum.sort_by(&{String.downcase(&1.name || ""), &1.id})
   end
 
   # What there is to do on `roots`' trees.
-  defp work(user, roots, now) do
+  defp work(user, roots, trees, now) do
     tz = Timezones.of(user)
     today = now |> DateTime.shift_zone!(tz) |> DateTime.to_date()
-    trees = roots |> Enum.map(& &1.id) |> trees()
     board_ids = Map.keys(trees)
     cards = open_cards(board_ids, now)
     assigned = assigned_ids(user, Enum.map(cards, & &1.id))
@@ -98,9 +113,10 @@ defmodule Slipdock.World do
   end
 
   # What the runners are doing on `root_ids`' trees, and on `user`'s machines.
-  defp runners(user, root_ids, now) do
+  # `off_ids`: the sub-boards left off the page, whose jobs stay off too.
+  defp runners(user, root_ids, off_ids, now) do
     {machines, machine_runner_ids} = machines(user, now)
-    jobs = open_jobs(root_ids)
+    jobs = open_jobs(root_ids, off_ids)
 
     by_runner =
       jobs
@@ -114,7 +130,7 @@ defmodule Slipdock.World do
       machines: Enum.map(machines, &put_jobs(&1, by_runner)),
       elsewhere: elsewhere(root_ids, machine_runner_ids, by_runner),
       queued: Enum.map(queued, &Map.put(job(&1), :held, held[&1.id])),
-      jobs_24h: jobs_24h(root_ids, now)
+      jobs_24h: jobs_24h(root_ids, off_ids, now)
     }
   end
 
@@ -135,16 +151,51 @@ defmodule Slipdock.World do
     end)
   end
 
-  # Every live board of those trees, by id, each with its root's id.
-  defp trees([]), do: %{}
+  # Every live board of those trees, by id, each with its root's id; and,
+  # apart, the sub-boards left off the page (#4754): each one switched off
+  # (`in_glance` false) with every board under it, by id, as `%{id, name,
+  # code}` when it is the one switched off and `nil` when it is under one.
+  defp trees([]), do: {%{}, %{}}
 
   defp trees(root_ids) do
-    from(b in Board,
-      where: (b.id in ^root_ids or b.root_id in ^root_ids) and is_nil(b.archived_at),
-      select: {b.id, %{root_id: coalesce(b.root_id, b.id), name: b.name}}
-    )
-    |> Repo.all()
-    |> Map.new()
+    boards =
+      from(b in Board,
+        left_join: pc in Card,
+        on: pc.id == b.parent_card_id,
+        where: (b.id in ^root_ids or b.root_id in ^root_ids) and is_nil(b.archived_at),
+        select: %{
+          id: b.id,
+          root_id: coalesce(b.root_id, b.id),
+          name: b.name,
+          code: b.code,
+          parent_id: pc.board_id,
+          in_glance: b.in_glance
+        }
+      )
+      |> Repo.all()
+
+    off = left_off_ids(boards)
+    {on, off_boards} = Enum.split_with(boards, &(not MapSet.member?(off, &1.id)))
+
+    {Map.new(on, &{&1.id, %{root_id: &1.root_id, name: &1.name}}),
+     Map.new(off_boards, fn b ->
+       {b.id, if(b.in_glance, do: nil, else: %{id: b.id, name: b.name, code: b.code})}
+     end)}
+  end
+
+  # The ids of the boards switched off and of every board under one.
+  defp left_off_ids(boards) do
+    children = Enum.group_by(boards, & &1.parent_id, & &1.id)
+    seeds = for b <- boards, not b.in_glance, do: b.id
+    under(seeds, children, MapSet.new())
+  end
+
+  defp under([], _children, acc), do: acc
+
+  defp under([id | rest], children, acc) do
+    if MapSet.member?(acc, id),
+      do: under(rest, children, acc),
+      else: under(Map.get(children, id, []) ++ rest, children, MapSet.put(acc, id))
   end
 
   ## To do -------------------------------------------------------------------
@@ -396,11 +447,12 @@ defmodule Slipdock.World do
     |> Enum.filter(&(&1.online or &1.jobs != []))
   end
 
-  defp open_jobs([]), do: []
+  defp open_jobs([], _off_ids), do: []
 
-  defp open_jobs(root_ids) do
+  defp open_jobs(root_ids, off_ids) do
     from(j in Job,
       where: j.root_board_id in ^root_ids and j.status in ^Job.open_statuses(),
+      where: is_nil(j.board_id) or j.board_id not in ^off_ids,
       order_by: [asc: j.id],
       preload: [:card, :board]
     )
@@ -422,15 +474,16 @@ defmodule Slipdock.World do
     }
   end
 
-  defp jobs_24h([], _now), do: %{}
+  defp jobs_24h([], _off_ids, _now), do: %{}
 
-  defp jobs_24h(root_ids, now) do
+  defp jobs_24h(root_ids, off_ids, now) do
     since = DateTime.add(now, -86_400)
 
     from(j in Job,
       where:
         j.root_board_id in ^root_ids and j.status in ^Job.finished_statuses() and
           j.finished_at >= ^since,
+      where: is_nil(j.board_id) or j.board_id not in ^off_ids,
       group_by: j.status,
       select: {j.status, count(j.id)}
     )
