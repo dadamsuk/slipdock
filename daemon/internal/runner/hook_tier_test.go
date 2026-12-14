@@ -141,7 +141,7 @@ func TestABelowOwnerJobWhoseHookCantHaveAContainerIsNotRun(t *testing.T) {
 		{"no image set", func(r *rig) { r.w.Runner.Config.Image = "" },
 			"and the runner's image:"},
 		{"no runtime", func(r *rig) { r.w.Local.Container.Runtime = filepath.Join(t.TempDir(), "no-docker") },
-			"the after hook's container:"},
+			"the hooks' container:"},
 		{"the container can't be made", func(r *rig) {
 			r.w.newExecutor = func(name string, s executor.Settings) (executor.Executor, error) {
 				if name == executor.Container {
@@ -149,7 +149,7 @@ func TestABelowOwnerJobWhoseHookCantHaveAContainerIsNotRun(t *testing.T) {
 				}
 				return executor.New(name, s)
 			}
-		}, "the after hook's container: no container today, so the job was not run"},
+		}, "the hooks' container: no container today, so the job was not run"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, calls := hookRig(t)
@@ -401,5 +401,134 @@ func TestAJobInAContainerMakesNoSecondForItsHook(t *testing.T) {
 	ex, err := w.hookExecutor()
 	if err != nil || ex != w.Executor || len(fake.settings) != 1 {
 		t.Fatalf("hookExecutor = %v, %v; made %d", ex, err, len(fake.settings))
+	}
+}
+
+// The before hook is held like the after hook (#3560): on a reworked card
+// it runs the branch a previous job's agent wrote (its `mix deps.get`, its
+// `npm install`), so below owner tier it runs in a container too, or the
+// job is refused before anything runs.
+
+// beforeRig is hookRig with a before hook, "setup", and with or without
+// the after hook.
+func beforeRig(t *testing.T, after bool) (*rig, string) {
+	t.Helper()
+	r, calls := hookRig(t)
+	r.w.Local.Hooks["setup"] = self("hook", "setup")
+	r.w.Runner.Config.BeforeHook = "setup"
+	if !after {
+		r.w.Runner.Config.AfterHook = ""
+	}
+	return r, calls
+}
+
+func TestABelowOwnerJobsBeforeHookRunsInAContainer(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		tier  string
+		after bool
+		hooks string
+		runs  int
+		said  string
+	}{
+		{"member before alone", "member", false, "setup exit= status= job=510\n", 1,
+			"the before hook runs in a container (image " + hookImage + ")"},
+		{"anyone before alone", "anyone", false, "setup exit= status= job=510\n", 1,
+			"the before hook runs in a container"},
+		{"member both hooks", "member", true, "setup exit= status= job=510\nreport exit=0 status=done job=510\n", 2,
+			"the before and after hooks run in a container (image " + hookImage + ")"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, calls := beforeRig(t, tc.after)
+			f := r.runJob(fakeJob{id: 510, kind: "claude", card: 7, tier: tc.tier, prompt: "Build it"})
+			if f.exit != 0 || f.status != "" {
+				t.Fatalf("finish = %+v", f)
+			}
+			if got := r.hooksRan(); got != tc.hooks {
+				t.Fatalf("hooks ran:\n%s\nwant:\n%s", got, tc.hooks)
+			}
+			if !strings.Contains(f.body, "hook setup ran") || !strings.Contains(f.body, "hello from the agent") {
+				t.Fatalf("the job's log:\n%s", f.body)
+			}
+			got := runs(calls)
+			if len(got) != tc.runs {
+				t.Fatalf("want %d hook run(s) in a container (the agent as the runner says), got:\n%s", tc.runs, strings.Join(got, "\n"))
+			}
+			// The before hook's run comes first, and it's the image's, on the job's directory.
+			for _, want := range []string{" " + hookImage + " ", "--mount=type=bind,source=" + realPath(t, r.dir) + ",destination=" + realPath(t, r.dir),
+				"--cap-drop=ALL"} {
+				if !strings.Contains(got[0], want) {
+					t.Errorf("no %q in %s", want, got[0])
+				}
+			}
+			if strings.Contains(got[0], "SLIPDOCK_EXIT") {
+				t.Errorf("the first container run is the after hook's, not the before hook's: %s", got[0])
+			}
+			if !strings.Contains(r.logged.String(), tc.said) {
+				t.Errorf("the daemon's log doesn't say %q:\n%s", tc.said, r.logged.String())
+			}
+		})
+	}
+}
+
+func TestAnOwnerJobsBeforeHookRunsAsTheRunnerSays(t *testing.T) {
+	r, calls := beforeRig(t, false)
+	r.w.Offered = []string{executor.Me}
+	f := r.runJob(fakeJob{id: 511, kind: "claude", card: 7, tier: "owner", prompt: "x"})
+	if f.exit != 0 || f.status != "" || r.hooksRan() != "setup exit= status= job=511\n" {
+		t.Fatalf("finish = %+v, hooks %q", f, r.hooksRan())
+	}
+	if got := runs(calls); len(got) != 0 {
+		t.Fatalf("an owner job's before hook ran in a container: %v", got)
+	}
+}
+
+func TestABelowOwnerJobWhoseBeforeHookCantHaveAContainerIsNotRun(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  func(r *rig)
+		want string
+	}{
+		{"no container offered", func(r *rig) { r.w.Offered = []string{executor.Me} },
+			"a job of trust tier member runs the runner's before hook in a container, and this machine's ceiling offers no container"},
+		{"no image allowed", func(r *rig) { r.w.Images = nil },
+			"runs the runner's before hook in a container, and the runner's image:"},
+		{"the container can't be made", func(r *rig) {
+			r.w.newExecutor = func(name string, s executor.Settings) (executor.Executor, error) {
+				if name == executor.Container {
+					return nil, errors.New("no container today")
+				}
+				return executor.New(name, s)
+			}
+		}, "the hooks' container: no container today, so the job was not run"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, calls := beforeRig(t, false)
+			tc.set(r)
+			f := r.runJob(fakeJob{id: 512, kind: "claude", card: 7, tier: "member", prompt: "x"})
+			if f.exit != 127 || f.status != "failed" || !strings.Contains(f.body, tc.want) {
+				t.Fatalf("finish = %+v\nwant %q", f, tc.want)
+			}
+			if r.agentSaw() != "" || r.hooksRan() != "" || len(runs(calls)) != 0 {
+				t.Fatalf("something ran: agent %q, hooks %q, runtime %v", r.agentSaw(), r.hooksRan(), runs(calls))
+			}
+		})
+	}
+}
+
+// A before hook alone holds the job, but not a container job's, nor an
+// owner's.
+func TestABeforeHookAloneHoldsTheJob(t *testing.T) {
+	w := &Worker{Logf: func(string, ...any) {}, Offered: []string{executor.Me, executor.Container}, Images: []string{"ghcr.io/me/*"},
+		Runner: Runner{Config: Config{BeforeHook: "setup", Image: hookImage}}}
+	if got, err := w.forTier(&Job{Tier: "member"}); err != nil || !got.hookContainer {
+		t.Fatalf("member: %+v, %v", got, err)
+	}
+	if got, err := w.forTier(&Job{Tier: "owner"}); err != nil || got != w {
+		t.Fatalf("owner: %+v, %v", got, err)
+	}
+	w.Runner.Config.Executor = executor.Container
+	if got, err := w.forTier(&Job{Tier: "anyone"}); err != nil || got.hookContainer {
+		t.Fatalf("container: %+v, %v", got, err)
 	}
 }

@@ -91,8 +91,9 @@ type Worker struct {
 	allowHosts []string
 	egress     *executor.Egress
 	// hookContainer: the job is below owner tier and its executor isn't
-	// the container, so its after hook runs in a container of its own
-	// (#3518), hookEx, which prepare makes.
+	// the container, so its hooks run in a container of their own (the
+	// after hook since #3518, the before hook since #3560), hookEx, which
+	// prepare makes.
 	hookContainer bool
 	hookEx        executor.Executor
 	// ReleaseKey is the project's release key, which the server's CLI is
@@ -644,17 +645,19 @@ func (w *Worker) forTier(job *Job) (*Worker, error) {
 	return tw.hookLimits(job)
 }
 
-// hookLimits holds the after hook of a job below owner tier to a
-// container (#3518): the hook runs what the agent wrote, and the agent's
-// text isn't the owner's. A job whose executor is the container already
-// runs its hooks there. With no container offered, or no allowed image
-// for one, the job is refused before anything runs. An owner-tier job's
-// hooks run as the runner says.
+// hookLimits holds the hooks of a job below owner tier to a container:
+// the after hook runs what the agent wrote (#3518), and the before hook
+// runs the branch as a previous job's agent left it, on a reworked card
+// (#3560); neither agent's text is the owner's. A job whose executor is
+// the container already runs its hooks there. With no container offered,
+// or no allowed image for one, the job is refused before anything runs.
+// An owner-tier job's hooks run as the runner says.
 func (w *Worker) hookLimits(job *Job) (*Worker, error) {
 	c := w.Runner.Config
-	if job.Tier == "owner" || c.AfterHook == "" || c.Executor == executor.Container {
+	if job.Tier == "owner" || (c.AfterHook == "" && c.BeforeHook == "") || c.Executor == executor.Container {
 		return w, nil
 	}
+	hooks := hookNames(c)
 	tier := job.Tier
 	if tier == "" {
 		tier = "anyone"
@@ -677,12 +680,29 @@ func (w *Worker) hookLimits(job *Job) (*Worker, error) {
 		}
 	}
 	if why != "" {
-		return nil, fmt.Errorf("a job of trust tier %s runs the runner's after hook in a container, and %s, so the job was not run", tier, why)
+		return nil, fmt.Errorf("a job of trust tier %s runs the runner's %s in a container, and %s, so the job was not run", tier, hooks, why)
 	}
-	w.say("job #%d: trust tier %s: the after hook runs in a container (image %s)", job.ID, tier, c.Image)
+	verb := "runs"
+	if c.AfterHook != "" && c.BeforeHook != "" {
+		verb = "run"
+	}
+	w.say("job #%d: trust tier %s: the %s %s in a container (image %s)", job.ID, tier, hooks, verb, c.Image)
 	jw := *w
 	jw.hookContainer, jw.hookEx = true, nil
 	return &jw, nil
+}
+
+// hookNames names the runner's hooks, for the log: "after hook",
+// "before hook", or "before and after hooks".
+func hookNames(c Config) string {
+	switch {
+	case c.BeforeHook != "" && c.AfterHook != "":
+		return "before and after hooks"
+	case c.BeforeHook != "":
+		return "before hook"
+	default:
+		return "after hook"
+	}
 }
 
 // tierLimits is the worker under the ceiling's limits for the job's tier.
@@ -758,7 +778,7 @@ func (w *Worker) prepare(j *jobRun) ([]string, *machine.Command, error) {
 	}
 	hookEx, err := w.hookExecutor()
 	if err != nil {
-		return nil, nil, fmt.Errorf("the after hook's container: %v, so the job was not run", err)
+		return nil, nil, fmt.Errorf("the hooks' container: %v, so the job was not run", err)
 	}
 	agent, ok := w.Local.Agent(c.Agent)
 	if !ok {
@@ -780,11 +800,7 @@ func (w *Worker) prepare(j *jobRun) ([]string, *machine.Command, error) {
 		if !ok {
 			return nil, nil, fmt.Errorf("the %s hook %q is not defined in this machine's %s, so the job was not run", h.which, h.name, machine.LocalFile)
 		}
-		ex := w.Executor
-		if h.which == "after" {
-			ex = hookEx
-		}
-		resolved, err := ex.Resolve(hook.Path)
+		resolved, err := hookEx.Resolve(hook.Path)
 		if err != nil {
 			return nil, nil, fmt.Errorf("the %s hook %q: %s is not on the PATH, so the job was not run", h.which, h.name, hook.Path)
 		}
@@ -1139,7 +1155,16 @@ func (w *Worker) runAgent(ctx context.Context, j *jobRun) {
 	}
 
 	if before != nil {
-		if rc := w.hook(ctx, j, *before, j.env); rc != 0 {
+		// In the hooks' container below owner tier (#3560), which prepare
+		// made: never in the job's own executor instead.
+		hookEx, err := w.hookExecutor()
+		rc := 127
+		if err == nil {
+			rc = w.hookIn(ctx, hookEx, j, *before, j.env)
+		} else {
+			j.note("slipdock-runner: the before hook was not run: its container: " + err.Error())
+		}
+		if rc != 0 {
 			w.say("job #%d: the before hook failed (exit %d), so the job was not run", job.ID, rc)
 			j.note(fmt.Sprintf("slipdock-runner: the before hook failed (exit %d), so the job was not run", rc))
 			w.afterHook(ctx, j, rc, "failed")
@@ -1482,7 +1507,7 @@ func (w *Worker) hookIn(ctx context.Context, ex executor.Executor, j *jobRun, h 
 	}
 }
 
-// hookExecutor is the executor the job's after hook runs in: the job's
+// hookExecutor is the executor the job's hooks run in: the job's
 // own, or, held to a container (hookLimits), a container made from the
 // runner's image and network, behind the job's proxy when it has one, and
 // ready to run.

@@ -1669,8 +1669,8 @@ of each tier may run as (its executor, permission mode and network, which
 `allowlist` holds to the model API, the server, the repository's origin
 and the tier's `allow_hosts`, through a proxy the daemon runs for the
 job), and a job whose tier they don't name is refused on the machine.
-A `member` or `anyone` job's after hook runs in a container from the
-runner's image, whatever the tiers say, or the job is refused where the
+A `member` or `anyone` job's before and after hooks run in a container
+from the runner's image, whatever the tiers say, or the job is refused where the
 machine can't run one; an `owner` job's runs as the runner says.
 A `container` job under an allowlist has fake credentials in its home (a
 `~/.aws/credentials`, a GitHub token in `~/.config/gh/hosts.yml`); one
