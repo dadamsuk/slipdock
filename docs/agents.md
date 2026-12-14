@@ -806,6 +806,10 @@ Run unattended, it answers from the board what the board answers (the card,
 the handbook, a Decision) and marks each such answer *(assumed)*. It opens
 one wait, as a numbered round, only for decisions that are the person's, and
 never answers those itself.
+The board's sensitivity scales its grill: at `low` it asks only product,
+ux, security and release questions and writes the answers it took for the
+rest into the brief as decisions taken; at `high` it asks every material
+choice, the ones it would settle itself included.
 
 ## The handbook's rules
 

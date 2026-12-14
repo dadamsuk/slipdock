@@ -113,7 +113,7 @@ defmodule SlipdockWeb.PlanSkillDocsTest do
 
   test "its stage texts are the seed's stages, each short, and the file stays small" do
     text = skill()
-    assert byte_size(text) < 12_000
+    assert byte_size(text) < 12_500
 
     stages =
       for [_, name] <- Regex.scan(~r/^### (\w+)$/m, section(text, "## Stage texts")), do: name
@@ -122,9 +122,45 @@ defmodule SlipdockWeb.PlanSkillDocsTest do
     assert stages == ["Grill", "Spike", "Decide", "Principles", "Spec", "Cards"]
     assert Enum.all?(stages, &(&1 in seed))
 
+    # The Grill carries the sensitivity paragraph (#4496) as well, so it gets more room.
     for stage <- stages do
       body = section(text, "### " <> stage)
-      assert String.length(flat(body)) < 800, "#{stage}: #{String.length(flat(body))}"
+      cap = if stage == "Grill", do: 1_400, else: 800
+      assert String.length(flat(body)) < cap, "#{stage}: #{String.length(flat(body))}"
+    end
+  end
+
+  describe "the Grill scales with the board's sensitivity (#4496)" do
+    defp sensitivity do
+      stage = skill() |> section("### Grill") |> flat()
+      [_, para] = String.split(stage, "**The board's sensitivity scales the grill.** ", parts: 2)
+      para
+    end
+
+    test "it says where the level is read from, and that none is medium" do
+      para = sensitivity()
+      assert_states(para, "the board's line in `slipdock guide` or from the job's prompt")
+      assert_states(para, "neither saying `sensitivity` means `medium`")
+    end
+
+    test "low asks fewer, keeps the person's kinds, and writes the rest down as decisions" do
+      para = sensitivity()
+
+      assert_states(
+        para,
+        "At `low`, fewer questions: ask only what changes the cost or what a person sees"
+      )
+
+      assert_states(para, "product, ux, security and release questions stay the person's")
+      assert para =~ "release questions stay the person's;"
+      assert_states(para, "write each in the brief as a *decision taken*")
+    end
+
+    test "medium is unchanged and high grills every material choice" do
+      para = sensitivity()
+      assert_states(para, "At `medium`, as above.")
+      assert_states(para, "At `high`, more: grill every material choice")
+      assert_states(para, "the ones you would settle yourself included")
     end
   end
 
