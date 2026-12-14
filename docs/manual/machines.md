@@ -262,26 +262,32 @@ With `tiers` set, a job whose tier has no entry is refused before
 anything runs, and one from a server that doesn't say its tier counts as
 `anyone`. A tier's `container` executor runs the runner's own `image`,
 which must be on `container_images`. A ceiling without `tiers` runs every
-job as its runner says, but for its after hook (below).
+job as its runner says, but for its hooks (below).
 
-**Where the after hook runs** (#3518). The after hook runs what the
-agent wrote (a test suite, a build), so it is held by the job's tier,
-with or without `tiers` in the ceiling:
+**Where the hooks run** (#3518, #3560). The after hook runs what the
+agent wrote (a test suite, a build). The before hook runs the
+repository as it is when the job starts, and on a reworked card that is
+the branch `card-<id>` as a previous job's agent left it, so its
+`mix deps.get` or `npm install` runs that agent's code. Both are held by
+the job's tier, with or without `tiers` in the ceiling:
 
-- an `owner` job's after hook runs as the runner says, as before;
-- a `member` or `anyone` job's runs in a container of its own, from the
+- an `owner` job's hooks run as the runner says, as before;
+- a `member` or `anyone` job's run in a container of their own, from the
   runner's `image` (on `container_images`), with the job's network: under
   an allowlist, behind the job's proxy (Linux only). The agent still runs
-  under the job's executor; a `container` job's hook runs in its own
+  under the job's executor; a `container` job's hooks run in its own
   container, as ever;
 - where that can't be (the ceiling offers no `container`, the runner has
   no allowed `image`, or the runtime isn't there), a `member` or `anyone`
-  job of a runner with an after hook is refused before anything runs, and
-  its log says why.
+  job of a runner with a before or after hook is refused before anything
+  runs, and its log says why.
 
-The hook's program is then the image's or the repository's, as under
+A hook's program is then the image's or the repository's, as under
 `container` (below); its exit code and output are reported as before.
-On a machine that can't run a container, keep after hooks to runners
+A before hook that sets up the machine itself, outside the repository,
+can't do that from the container: give that setup to the machine (or to
+a runner only the owner's cards reach) rather than to a hook.
+On a machine that can't run a container, keep hooks to runners
 that only the owner's cards reach, or pin the owners' keys so a card's
 tier is checked on the machine (*Cards signed by their owner*, below).
 
@@ -766,8 +772,9 @@ optional, and with no file at all `claude` and `codex` are found on your
   `$SLIPDOCK_PROMPT`, never on its command line.
 - `hooks`: what a runner's before, after and probe hooks run, by name. A
   before hook that fails stops the job; the after hook runs however the job
-  ended (in a container for a job below `owner` tier: *Trust tiers*,
-  above), with `$SLIPDOCK_EXIT` and `$SLIPDOCK_STATUS` (`done`, `failed`,
+  ended. Both run in a container for a job below `owner` tier (*Trust
+  tiers*, above). The after hook gets `$SLIPDOCK_EXIT` and
+  `$SLIPDOCK_STATUS` (`done`, `failed`,
   `cancelled`, `timeout`, or `requeued` when the agent couldn't run at all
   and the job went back to the queue: see
   [Runners](runners.md)). The probe hook runs at the end of a probe
