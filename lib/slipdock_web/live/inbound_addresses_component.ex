@@ -165,8 +165,7 @@ defmodule SlipdockWeb.InboundAddressesComponent do
             The subject becomes the title, the body the description or the page, and attachments come too.
             On the page address, <code>[Folder] Title</code>
             files the page in a folder (it goes in <code>Inbox</code>
-            otherwise), and <code>+ Title</code>
-            adds a dated section to that page.
+            otherwise), and <code>+ Title</code> adds a dated section to that page.
           </p>
           <p
             :if={@board.inbound_senders not in [nil, []]}

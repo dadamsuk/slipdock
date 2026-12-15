@@ -586,8 +586,7 @@ defmodule SlipdockWeb.BoardLive.AutomationsComponent do
             </button>
             <span class="text-xs text-base-content/50">
               Placeholders like <code class="font-mono">{"{{card.title}}"}</code>
-              and <code class="font-mono">{"{{card.url}}"}</code>
-              work in emails and alerts.
+              and <code class="font-mono">{"{{card.url}}"}</code> work in emails and alerts.
             </span>
           </div>
         </.form>

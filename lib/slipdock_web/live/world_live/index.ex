@@ -654,8 +654,7 @@ defmodule SlipdockWeb.WorldLive.Index do
                   class="link link-hover"
                 >{b.name}</.link>{if i < length(@w.left_off) - 1, do: ","}
               </span>. Turn
-              <em>Include in At a glance</em>
-              on in a board's settings to bring it back.
+              <em>Include in At a glance</em> on in a board's settings to bring it back.
             </p>
           </section>
         </.page>

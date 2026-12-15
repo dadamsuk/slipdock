@@ -94,8 +94,7 @@
   <p id="help-scripts-retired">
     The shell and PowerShell runners the daemon replaced were retired: this server no
     longer serves them. One still running keeps working with its token until it is moved:
-    <strong>Move to a machine</strong>
-    on it in the Runners panel gives the steps.
+    <strong>Move to a machine</strong> on it in the Runners panel gives the steps.
   </p>
   <p id="help-machines">
     A machine running the runner daemon enrols once: <code>slipdock-runner init</code>
@@ -152,8 +151,7 @@
     <strong>Probe</strong>
     a runner from that page, or with <code>slipdock machine probe</code>, to check it is ready to work without a shell on
     the machine. The runner checks its directory is a git repository with an origin, its
-    agent answers <code>--version</code>, <code>gh</code>
-    is signed in, the slipdock skills
+    agent answers <code>--version</code>, <code>gh</code> is signed in, the slipdock skills
     and CLI are this server's, and its executor runs a command, then runs its probe hook
     if it has one. The page shows the probe green with when it passed, or red with its
     log. A probe is a job with no card, sent only to that runner.
@@ -180,8 +178,7 @@
     rather than <em>skills drifted</em>
     until the next tag is deployed, with no alert. The runner reports the current CLI at its next claim, and its probe goes
     green. <code>no_cli_update</code>
-    (and <code>no_skills_update</code>) in <code>local.json</code>
-    turns it off.
+    (and <code>no_skills_update</code>) in <code>local.json</code> turns it off.
   </p>
   <p id="help-machine-release">
     On a board with batched releases the daemon also fires the release, as it merges: a
@@ -200,8 +197,7 @@
   <p id="help-machine-setup">
     <strong>Set up this machine with Claude</strong>, on the machine's page and at the end of
     <code>slipdock-runner init</code>
-    (or <code>slipdock-runner setup</code>
-    later), starts
+    (or <code>slipdock-runner setup</code> later), starts
     Claude Code on the machine, as the account its jobs run as, with a prompt that reads each
     board's machine-setup page (the handbook's Testing &amp; tooling, Local setup). It checks
     what the machine has, installs what's missing, proves it by cloning the repository and
@@ -214,8 +210,7 @@
   <p>
     A machine with the runner daemon takes data from this server, never a command. This
     is the trust contract: the same text is on each machine's page, and on the machine
-    <code>slipdock-runner show</code>
-    prints it after that machine's own limits.
+    <code>slipdock-runner show</code> prints it after that machine's own limits.
   </p>
   <.trust_contract />
 </.part>
@@ -263,8 +258,7 @@
       pool: kind <code>memory</code>, its prompt the capture page's code. One is queued
       per new or changed capture, and none while the last is still waiting; take it like
       any job (progress, its log and cancel work the same), and your machine's own config
-      says what a <code>memory</code>
-      job runs.
+      says what a <code>memory</code> job runs.
     </li>
     <li>
       A pool's jobs are the board owner's. Somebody else takes them, from a session or their
