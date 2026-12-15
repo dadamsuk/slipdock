@@ -598,6 +598,8 @@ func (c *container) runArgs(rt string, p Proc) ([]string, []string, error) {
 		"--cap-drop=ALL", "--security-opt=no-new-privileges"}
 	if c.s.NetworkOff || c.s.Egress != nil {
 		argv = append(argv, "--network=none")
+	} else if c.s.Network != "" {
+		argv = append(argv, "--network="+c.s.Network)
 	}
 	if c.s.UID >= 0 && c.s.GOOS != "windows" {
 		argv = append(argv, fmt.Sprintf("--user=%d:%d", c.s.UID, c.s.GID))

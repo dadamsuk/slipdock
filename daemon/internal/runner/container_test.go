@@ -102,6 +102,14 @@ func TestAContainerWorkersExecutorIsTheRunnersAndTheMachines(t *testing.T) {
 	if r.w.executorSettings().NetworkOff {
 		t.Fatal("network on is on")
 	}
+	if n := r.w.executorSettings().Network; n != "" {
+		t.Fatalf("no local setting, yet network %q", n)
+	}
+	// The local file names a network for this runner, by its name.
+	r.w.Local.Runners = map[string]machine.RunnerSettings{r.w.Runner.Name: {ContainerNetwork: "container:dind-run-1"}, "other": {ContainerNetwork: "x"}}
+	if n := r.w.executorSettings().Network; n != "container:dind-run-1" {
+		t.Fatalf("network %q", n)
+	}
 	// The local file's CLI wins.
 	r.w.Local.CLI = filepath.Join(bin, "my-slipdock")
 	if s := r.w.executorSettings(); s.CLI != r.w.Local.CLI {

@@ -171,6 +171,28 @@ func TestAContainerCanHaveItsNetworkOffAndRunUnderPodman(t *testing.T) {
 	}
 }
 
+func TestAContainerJoinsTheNetworkTheLocalFileNamesUnlessItsNetworkIsOff(t *testing.T) {
+	r := newContainerRig(t)
+	r.s.Network = "container:dind-run-1"
+	cmd, err := r.new(t).Command(Proc{Dir: r.repo}, "sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts, _ := split(t, cmd.Args, "ghcr.io/me/agent:1")
+	if !has(opts, "--network=container:dind-run-1") || has(opts, "--network=none") {
+		t.Errorf("joins the sidecar's network: %q", opts)
+	}
+	r.s.NetworkOff = true
+	cmd, err = r.new(t).Command(Proc{Dir: r.repo}, "sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts, _ = split(t, cmd.Args, "ghcr.io/me/agent:1")
+	if !has(opts, "--network=none") || has(opts, "--network=container:dind-run-1") {
+		t.Errorf("a runner with its network off keeps it off: %q", opts)
+	}
+}
+
 func TestAContainerJobInAWorktreeMountsItAndItsRepository(t *testing.T) {
 	r := newContainerRig(t)
 	lane := filepath.Join(r.repo+"-lanes", "card-7")

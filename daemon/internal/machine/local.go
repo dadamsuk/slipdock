@@ -112,6 +112,13 @@ type RunnerSettings struct {
 	// database. SLIPDOCK_* and the executor's own (HOME, PATH) are
 	// refused.
 	Env map[string]string `json:"env,omitempty"`
+	// ContainerNetwork is the network its container jobs join in place of
+	// the runtime's default: a network's name, or container:<name> to share
+	// another container's network, such as a Docker-in-Docker sidecar the
+	// job's builds and tests use as their daemon. The machine's owner sets
+	// it, never the board. host is refused, and a runner whose network is
+	// off or allowlist keeps that.
+	ContainerNetwork string `json:"container_network,omitempty"`
 }
 
 // ContainerSettings are the machine's own for the container executor.
@@ -251,6 +258,11 @@ func (l Local) runnerProblems() []string {
 			}
 			if strings.ContainsRune(env[name], 0) {
 				problems = append(problems, fmt.Sprintf("runners.%s.env: %s has a NUL in its value", runner, name))
+			}
+		}
+		if n := l.Runners[runner].ContainerNetwork; n != "" {
+			if err := executor.ValidContainerNetwork(n); err != nil {
+				problems = append(problems, fmt.Sprintf("runners.%s.container_network: %v", runner, err))
 			}
 		}
 	}

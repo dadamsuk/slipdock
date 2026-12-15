@@ -70,7 +70,7 @@ func fixture(t *testing.T, w *world, alive bool) {
 	}
 	writeFile(t, filepath.Join(d, machine.LocalFile), `{"hooks":{"setup":{"path":`+jsonString(hookPath(w))+`,"args":["--fast"]}},
 		"user":{"name":"slipdock","home":`+jsonString(accountHome(w))+`},
-		"runners":{"idle-one":{"env":{"MIX_TEST_PARTITION":"_idle","A_FLAG":"1"}},"gone":{"env":{"MIX_TEST_PARTITION":"_gone"}}}}`)
+		"runners":{"idle-one":{"env":{"MIX_TEST_PARTITION":"_idle","A_FLAG":"1"},"container_network":"container:idle-dind"},"gone":{"env":{"MIX_TEST_PARTITION":"_gone"}}}}`)
 	writeFile(t, filepath.Join(d, "config-cache.json"), `{"version":12,"runners":[`+
 		fixtureRunner(21, 3, "idle-one", filepath.Join(root, "app"), "acceptEdits", "me", false, `,"before_hook":"setup"`)+`,`+
 		fixtureRunner(22, 1, "busy-one", filepath.Join(root, "api"), "default", "user", false, `,"after_hook":"notify"`)+`,`+
@@ -440,6 +440,7 @@ func TestConfigEffectiveResolvesNames(t *testing.T) {
 		"agent claude:         /usr/bin/claude",
 		"before_hook setup:    " + hookPath(w) + " --fast",
 		"env:                  A_FLAG=1 MIX_TEST_PARTITION=_idle",
+		"container network: container:idle-dind",
 		"runs as:              me: builder, as it is",
 		"root:                 " + filepath.Join(root, "app") + " is inside " + root,
 		// busy-one runs as the dedicated account, whose PATH the daemon can't see.
