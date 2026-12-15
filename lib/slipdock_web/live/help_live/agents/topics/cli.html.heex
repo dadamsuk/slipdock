@@ -42,16 +42,14 @@
   />
   <p>
     That is <code>/cli/install.sh</code>, the CLI; <code>/install.sh</code>
-    without <code>/cli/</code>
-    installs the skills.
+    without <code>/cli/</code> installs the skills.
   </p>
   <p>On Windows, in PowerShell. This installs Erlang through winget if it isn't already there:</p>
   <.snippet id="help-cli-windows" text={"irm #{@base_url}/cli/install.ps1 | iex\nslipdock auth"} />
   <p>
     A server built from source serves no signature, and with none (or no <code>ssh-keygen</code>
     to check it) both install nothing and say why. To install its CLI on the checksum alone, add <code>| sh -s -- --allow-unsigned</code>, or on Windows set
-    <code>$env:SLIPDOCK_ALLOW_UNSIGNED = '1'</code>
-    first.
+    <code>$env:SLIPDOCK_ALLOW_UNSIGNED = '1'</code> first.
   </p>
   <p>From a checkout, build it from the repository (Elixir 1.17 or later):</p>
   <.snippet
@@ -73,8 +71,7 @@
       <code>slipdock sync</code>
       mirrors your wiki to a local folder and keeps the two in step, so you can edit pages
       in Obsidian or any other editor; <code>slipdock sync from-server</code>
-      and <code>slipdock sync to-server</code>
-      run a pass one way only.
+      and <code>slipdock sync to-server</code> run a pass one way only.
     </li>
     <li>
       <code>slipdock attach</code>
@@ -85,8 +82,7 @@
       <code>slipdock skills install</code>
       and <code>slipdock skills check</code>
       keep the skills up to date, and <code>slipdock tools install</code>
-      and <code>slipdock tools check</code>
-      do the same for a Tool's skills.
+      and <code>slipdock tools check</code> do the same for a Tool's skills.
     </li>
     <li>
       <code>slipdock tools publish</code> packs a folder and publishes it as a Tool.
@@ -106,8 +102,7 @@
       <code>slipdock guide</code>
       prints the short agent guide, which ends with the names of its other sections;
       <code>slipdock guide wiki</code>
-      prints one of them, and <code>slipdock guide all</code>
-      the whole guide, which is long.
+      prints one of them, and <code>slipdock guide all</code> the whole guide, which is long.
     </li>
     <li>
       <code>slipdock work</code>
@@ -128,13 +123,11 @@
       the kind of question, which the board routes to its person; <code>slipdock waits</code>
       lists the ones asked before); <code>slipdock pulse</code>
       gives a board's flow numbers; <code>slipdock pause</code>
-      and <code>slipdock resume</code>
-      hold and release its runner work.
+      and <code>slipdock resume</code> hold and release its runner work.
     </li>
     <li>
       The <.link patch={~p"/help/agents/skills"} class="link">skills</.link>
-      use the CLI where it's installed and fall back to <code>curl</code>
-      where it isn't.
+      use the CLI where it's installed and fall back to <code>curl</code> where it isn't.
     </li>
   </ul>
 </.part>

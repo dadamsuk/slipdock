@@ -631,8 +631,7 @@ defmodule SlipdockWeb.ToolLive.Show do
               in its <code>tool.json</code>
               than {@latest.version}. To start from this one, download the package above,
               change it, and upload it here. Versions never change once published; the CLI's
-              <code>slipdock tools publish &lt;folder&gt;</code>
-              does the same.
+              <code>slipdock tools publish &lt;folder&gt;</code> does the same.
             </p>
             <Publish.form
               id="tool-publish-form"
