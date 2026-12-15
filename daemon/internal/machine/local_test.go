@@ -170,6 +170,24 @@ func TestTheLocalFileSetsARunnersEnvironment(t *testing.T) {
 	}
 }
 
+func TestTheLocalFileGivesARunnerItsContainerNetwork(t *testing.T) {
+	d := t.TempDir()
+	body := `{"runners":{"build":{"container_network":"container:dind-run-1"}}}`
+	if err := os.WriteFile(filepath.Join(d, LocalFile), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l, err := LoadLocal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := l.Runners["build"].ContainerNetwork; got != "container:dind-run-1" {
+		t.Errorf("build's network = %q", got)
+	}
+	if got := l.Runners["other"].ContainerNetwork; got != "" {
+		t.Errorf("a runner the file doesn't name gets %q", got)
+	}
+}
+
 func TestTheLocalFileRefusesARunnersVariableItCantSet(t *testing.T) {
 	for body, want := range map[string]string{
 		`{"runners":{"b":{"env":{"SLIPDOCK_JOB_ID":"1"}}}}`: "runners.b.env: SLIPDOCK_JOB_ID: the SLIPDOCK_* variables are the daemon's to set",
@@ -183,6 +201,8 @@ func TestTheLocalFileRefusesARunnersVariableItCantSet(t *testing.T) {
 		`{"runners":{"b":{"env":{"OK":1}}}}`:                "cannot unmarshal",
 		`{"runners":{"b":{"environment":{"OK":"x"}}}}`:      "unknown field",
 		`{"runners":{"b":{"env":{"OK":"x","1BAD":"y"}}}}`:   `"1BAD" is not a variable's name`,
+		`{"runners":{"b":{"container_network":"host"}}}`:    "runners.b.container_network: \"host\": a job never joins the machine's own network",
+		`{"runners":{"b":{"container_network":"ns:/x"}}}`:   "is not a network",
 	} {
 		d := t.TempDir()
 		if err := os.WriteFile(filepath.Join(d, LocalFile), []byte(body), 0o644); err != nil {

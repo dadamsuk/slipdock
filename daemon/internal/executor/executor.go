@@ -156,6 +156,11 @@ type Settings struct {
 	Image      string
 	Images     []string
 	NetworkOff bool
+	// Network, when not empty, is the network the container joins in place
+	// of the runtime's default (the local file's runners.<name>.
+	// container_network): a name, or container:<name>. NetworkOff and an
+	// egress allowlist win over it.
+	Network string
 	// Runtime is docker, podman or a path (default: docker, else podman);
 	// Pull is never (the default), missing or always.
 	Runtime string

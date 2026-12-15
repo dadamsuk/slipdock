@@ -250,6 +250,7 @@ func (w *Worker) settingsFor(name string) executor.Settings {
 func (w *Worker) containerSettings(s *executor.Settings) {
 	c := w.Runner.Config
 	s.Image, s.Images, s.NetworkOff, s.Agent = c.Image, w.Images, c.Network == "off", c.Agent
+	s.Network = w.Local.Runners[w.Runner.Name].ContainerNetwork
 	if ct := w.Local.Container; ct != nil {
 		s.Runtime, s.Pull, s.Login, s.PassEnv = ct.Runtime, ct.Pull, ct.Login, ct.Env
 	}

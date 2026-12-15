@@ -760,7 +760,8 @@ optional, and with no file at all `claude` and `codex` are found on your
   "models": {"schema": "opus"},
   "runners": {
     "build1": {"env": {"MIX_TEST_PARTITION": "_build1"}},
-    "verify": {"env": {"MIX_TEST_PARTITION": "_verify"}}
+    "verify": {"env": {"MIX_TEST_PARTITION": "_verify"}},
+    "builder": {"container_network": "container:builder-dind"}
   }
 }
 ```
@@ -795,6 +796,15 @@ optional, and with no file at all `claude` and `codex` are found on your
   the daemon after a change; `config --effective` shows each runner's
   `env` as the file has it now. It is a plain file anyone on the machine
   can read: not the place for a secret.
+  `container_network`, under the container executor, is the network that
+  runner's jobs join in place of the runtime's default: a network's name,
+  or `container:<name>` to share another container's network. With a
+  Docker-in-Docker container running beside the runner (started by you,
+  not the daemon), `container:<its name>` plus `"env": {"DOCKER_HOST":
+  "tcp://127.0.0.1:2375"}` gives its jobs a Docker daemon of their own,
+  whose published ports they reach on `localhost`, without the machine's
+  own Docker socket, which is never mounted. `host` is refused, and a
+  runner whose network is `off` or `allowlist` keeps that.
 - `user`: the dedicated account (`name`, `home`, and the `path` its jobs
   get), which `init` writes. `confined_writable`: what a confined job may
   write besides its directory, in place of the agent's session state.

@@ -256,6 +256,9 @@ func printEffective(out io.Writer, r runner.Runner, ceil machine.Ceiling, hasCei
 	if vars := local.RunnerEnv(r.Name); len(vars) > 0 {
 		rows = append(rows, [2]string{"env", strings.Join(vars, " ")})
 	}
+	if n := local.Runners[r.Name].ContainerNetwork; n != "" {
+		rows = append(rows, [2]string{"container network", n})
+	}
 	account := "this account"
 	if env.Account != nil {
 		account = env.Account()
