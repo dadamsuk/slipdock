@@ -247,8 +247,7 @@ defmodule SlipdockWeb.NowLive.Index do
                     <.link
                       navigate={~p"/boards/#{c.parent.board_id}/cards/#{c.parent.id}"}
                       class="link"
-                    >#{c.parent.id} {c.parent.title}</.link>
-                    ·
+                    >#{c.parent.id} {c.parent.title}</.link> ·
                   </span>
                   {c.board} › {c.list}
                   <span :if={c.age}>· {Pulse.duration(c.age)} there</span>

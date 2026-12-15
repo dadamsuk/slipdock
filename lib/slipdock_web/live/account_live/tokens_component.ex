@@ -76,8 +76,7 @@ defmodule SlipdockWeb.AccountLive.TokensComponent do
       <section class="rounded-2xl bg-base-100 p-6 shadow-sm ring-1 ring-base-content/10">
         <p class="text-sm text-base-content/60">
           For the <code>slipdock</code>
-          CLI and scripts. Run <code>slipdock auth &lt;token&gt;</code>
-          after creating one.
+          CLI and scripts. Run <code>slipdock auth &lt;token&gt;</code> after creating one.
         </p>
         <.secret_once
           :if={@new_token}

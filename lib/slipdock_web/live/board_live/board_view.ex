@@ -576,8 +576,7 @@ defmodule SlipdockWeb.BoardLive.BoardView do
         <.dora_parts :if={@dora.last_deploy} dora={@dora} />
         <span :if={!@dora.last_deploy}>
           Delivery metrics are on: no deploys recorded yet. Wrap your deploy step in CI with
-          <code>slipdock deploy run</code>
-          (board settings → Delivery metrics shows how).
+          <code>slipdock deploy run</code> (board settings → Delivery metrics shows how).
         </span>
       </p>
       <%!-- What the runners are doing (#2103): on a board with Agentic

@@ -250,8 +250,7 @@ defmodule SlipdockWeb.VaultLive.Index do
         anywhere, then the key, to open your wiki, as you would a board; clear it to take a
         fresh one from the name. The hotkey opens it from any page with
         <kbd class="kbd kbd-xs">Ctrl</kbd>
-        + <kbd class="kbd kbd-xs">Shift</kbd>
-        + the digit.
+        + <kbd class="kbd kbd-xs">Shift</kbd> + the digit.
       </p>
     </form>
     """

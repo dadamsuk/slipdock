@@ -70,8 +70,7 @@ defmodule SlipdockWeb.HelpLive.Flow do
       <p class="mt-1 text-sm text-base-content/70">
         Who acts at each stage.
         <.icon name="hero-hand-raised" class="size-4 align-text-bottom text-warning" />
-        <strong class="text-base-content">Ringed</strong>
-        stages are where a person has to act.
+        <strong class="text-base-content">Ringed</strong> stages are where a person has to act.
       </p>
       <.legend />
       <ol class="mt-4 space-y-0">
