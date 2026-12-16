@@ -47,7 +47,16 @@ it is worked out when you open it, and follows the board as it changes.
   or disagreed, and **cold reads graded C or D**: each verdict in the window
   by the grade its verifier gave its cold read (what the diff alone reads as,
   graded A to D against the bar), A, B, C, D or none, with the window
-  before. It only reports. Then the **rules most broken**, each with its page.
+  before. With profiles on (the board's settings), two more, each beside the
+  window before: **merged with no person's look**, the share of the cards
+  merged in the window (as the ledger counts them) that an agent's acceptance
+  merged, under a human tier of `none` or `ledger`, against those merged after
+  a person's look (held, then a person approved the merge; accepted by a
+  person; or merged by hand), and **person decisions per day**: waits
+  answered, held cards decided and verdicts a person gave. **Merged by
+  profile** splits the merged cards the same way for each profile. With
+  profiles off they don't show. It only reports: no target, alert or
+  forecast. Then the **rules most broken**, each with its page.
 - **Delivery (DORA)** — with delivery metrics on: the four DORA numbers, each
   with its band on a Low to Elite scale and the elite target, deploys per day,
   and idea to production in its parts (commit to deploy, start to done, card

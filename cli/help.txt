@@ -180,6 +180,10 @@ READ
                                       rejections by part (the ask, bar, rules, suite, Handbook
                                       line) and by rule id, disputed Handbook lines, audits
                                       and the verdicts' cold-read grades (A-D, none) beside
+                                      the window before's; with profiles on, the cards merged
+                                      with no person's look and after one, overall and per
+                                      profile, and the person's decisions per day (waits
+                                      answered, held cards decided, verdicts), each beside
                                       the window before's
     --rules           every rule broken in the window, with its page (the top 5 without it)
   swimlanes <board> [view opts]       cards as a grid, grouped on two axes

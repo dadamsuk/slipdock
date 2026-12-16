@@ -584,14 +584,40 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
   defp grade_mix(m),
     do: "#{m[:A]} A · #{m[:B]} B · #{m[:C]} C · #{m[:D]} D · #{m[:none]} none"
 
+  @doc """
+  How much merged with no person's look (#4955), in words: the split, then
+  the window before's share.
+  """
+  def look_detail(%{merged: m, previous: %{merged: p}}) do
+    now = if m.merged == 0, do: "none merged", else: "#{m.no_look} of #{m.merged} merged"
+
+    "#{now} · before: #{if p.merged == 0, do: "none merged", else: Slipdock.Quality.pct(p.no_look_share)}"
+  end
+
+  @doc "The person's decisions (#4955) by kind, then the window before's rate."
+  def decisions_detail(%{decisions: d, previous: %{decisions: p}}),
+    do:
+      "#{d.waits_answered} #{plural(d.waits_answered, "wait")} answered · " <>
+        "#{d.held_decided} held decided · #{d.verdicts} #{plural(d.verdicts, "verdict")} · " <>
+        "before: #{p.per_day} a day"
+
+  defp profile_before(rows, profile) do
+    case Enum.find(rows, &(&1.profile == profile)) do
+      nil -> "none merged"
+      p -> "#{p.no_look} of #{p.merged} with no look"
+    end
+  end
+
   attr :quality, :map, required: true, doc: "from Slipdock.Quality.for_board/2"
 
   @doc """
   How well agent work goes over the page's window (#1796): first-time-right,
   rework, job outcomes per 100 jobs and health incidents; then rejections in
   parts, disputed Handbook lines and audits (#1798), and the verifiers'
-  cold-read grades with the window before (#4953); then rework by handbook
-  area and the rules most broken.
+  cold-read grades with the window before (#4953); with profiles on, how
+  much merged with no person's look and the person's decisions per day,
+  with the window before (#4955); then rework by handbook area and the
+  rules most broken.
   """
   def quality_section(assigns) do
     q = assigns.quality
@@ -605,6 +631,7 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
         r: q.rejections,
         a: q.audits,
         cr: q.cold_read,
+        rv: q[:review],
         rules: Enum.take(q.rejections.by_rule, 10)
       )
 
@@ -683,6 +710,47 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
           value={to_string(@cr[:C] + @cr[:D])}
           detail={cold_read_detail(@cr)}
         />
+        <.tile
+          :if={@rv}
+          id="quality-no-look"
+          label="Merged with no person's look"
+          value={Slipdock.Quality.pct(@rv.merged.no_look_share)}
+          detail={look_detail(@rv)}
+        />
+        <.tile
+          :if={@rv}
+          id="quality-decisions"
+          label="Person decisions per day"
+          value={to_string(@rv.decisions.per_day)}
+          detail={decisions_detail(@rv)}
+        />
+      </div>
+      <div :if={@rv && @rv.by_profile != []} class="mt-4 overflow-x-auto">
+        <h3 class="mb-2 text-sm font-semibold">Merged by profile</h3>
+        <table id="quality-profiles" class="w-full min-w-[28rem] text-sm">
+          <thead class="text-left text-2xs uppercase tracking-wide text-base-content/60">
+            <tr>
+              <th class="py-1 pr-2 font-medium">Profile</th>
+              <th class="py-1 pr-2 font-medium">Merged</th>
+              <th class="py-1 pr-2 font-medium">No person's look</th>
+              <th class="py-1 pr-2 font-medium">After a person's look</th>
+              <th class="py-1 font-medium">Window before</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-base-content/5">
+            <tr :for={p <- @rv.by_profile} id={"quality-profile-#{p.profile}"}>
+              <td class="py-1.5 pr-2">{p.profile}</td>
+              <td class="py-1.5 pr-2 tabular-nums">{p.merged}</td>
+              <td class="py-1.5 pr-2 tabular-nums">
+                {p.no_look} ({Slipdock.Quality.pct(p.no_look_share)})
+              </td>
+              <td class="py-1.5 pr-2 tabular-nums">{p.after_look}</td>
+              <td class="py-1.5 tabular-nums text-base-content/70">
+                {profile_before(@rv.previous.by_profile, p.profile)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <div :if={@q.areas != []} class="mt-4 overflow-x-auto">
         <h3 class="mb-2 text-sm font-semibold">Rework by area</h3>
