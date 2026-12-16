@@ -3940,9 +3940,12 @@ overseer</span>
 </code>
 </dt>
 <dd class="mt-1 break-words text-sm text-base-content/70">
-the overseer: an eye on outcomes. Shows whether it is on, its next pass, the last digest and the open conditions (looping, waiting while idle, slow, idle capacity, no way forward), each with why and what to do. --on turns it on; passes come every --min-minutes (10) while cards are active, up to --max-minutes (120) when nothing is in flight, on a runner whose config has job_overseer.</dd>
+the overseer: an eye on outcomes. Shows whether it is on, its next pass, the last digest and the open conditions (looping, waiting while idle, slow, idle capacity, no way forward, merge conflicts, not shipped), each with why and what to do. --on turns it on; passes come every</dd>
 <dd class="mt-2 min-w-0">
 <pre class="overflow-x-auto rounded-xl bg-base-200 px-3 py-2 font-mono text-xs leading-relaxed">
+--min-minutes (10) while cards are active, up to
+--max-minutes (120) when nothing is in flight, on a
+runner whose config has job_overseer.
 --digest-at: when the morning digest of Housekeeping&#39;s
 work is written (07:00, your time zone)</pre>
 </dd>
