@@ -396,6 +396,19 @@ defmodule Slipdock.Verified.Merging do
 
   def rebase_fixes?(_), do: false
 
+  @doc """
+  Whether a merge job ended in a conflict (#4949): it failed, and its
+  reason (the runner's `merge:` line, gh's own words) says the branch
+  conflicts or its merge commit can't be cleanly created. A head that moved,
+  a branch behind its base or a failing check is not a conflict, though a
+  rebase may fix it too (`rebase_fixes?/1`). The overseer's
+  `merge_conflicts` counts these.
+  """
+  def conflict?(%{status: "failed"} = job),
+    do: Regex.match?(~r/conflict|cannot be cleanly created/i, merge_reason(job))
+
+  def conflict?(_job), do: false
+
   # The runner's own words: its last `merge:` line, else the output's last line.
   defp merge_reason(job) do
     lines = (job.output || job.log_tail || "") |> String.split(["\r\n", "\n", "\r"], trim: true)

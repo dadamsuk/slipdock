@@ -1140,8 +1140,9 @@ and MCP `get_board` `now: true`; see
 going round (a second rejection, a third runner pass), a board waiting only
 on a person with nothing running, cards slower than the board's P85 for
 their profile and jobs whose step hasn't changed in 30 minutes, idle runners
-beside a full ready list, and epics whose
-open subcards are all blocked. One more, `not_shipped` (a merged card no
+beside a full ready list, epics whose
+open subcards are all blocked, and merges conflicting too often
+(`merge_conflicts`: over 5% of at least 20 merge jobs in 14 days). One more, `not_shipped` (a merged card no
 succeeded deploy names after the board's `not_shipped_minutes`, counted from
 its release on a board with batched releases), runs on any
 board with delivery metrics on, whether or not the overseer is. Each fires once, as an alert and an email

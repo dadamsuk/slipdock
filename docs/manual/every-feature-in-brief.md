@@ -296,7 +296,8 @@ and MCP) and a link to the page that covers it.
   third runner pass), a board waiting only on you with nothing running, cards
   past their board's P85 and jobs stuck on one step, idle runners beside a
   full ready list, epics with every subcard
-  blocked, and merged cards that never shipped (`not_shipped`, the one check
+  blocked, merges conflicting too often (`merge_conflicts`: over 5% of at
+  least 20 in 14 days), and merged cards that never shipped (`not_shipped`, the one check
   that runs with the overseer off too, on a board with delivery metrics on).
   - Each fires once — an alert and an email with why and what to do —
     heads *Waiting on you*, and clears itself.
