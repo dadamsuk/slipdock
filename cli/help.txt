@@ -795,7 +795,10 @@ WRITE
                                       schema or security card; feature or fix too at
                                       sensitivity high): survived fails,
                                       pre-existing (unchanged lines) is kept as a finding;
-                                      mutants=n/a:<why> when nothing is worth mutating
+                                      mutants=n/a:<why> when nothing is worth mutating.
+                                      cold_read=<A|B|C|D>:<two sentences> is the cold
+                                      read: what the diff alone reads as, graded against
+                                      the bar. It only reports: no grade fails
       --checks-file F                 the same, one per line (or a JSON map of parts)
   accept <id> [--reason TEXT]  |  reject <id> --reason TEXT
                                       the same as verify <id> accept / reject

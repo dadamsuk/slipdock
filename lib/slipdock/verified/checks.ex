@@ -87,6 +87,16 @@ defmodule Slipdock.Verified.Checks do
   the rule is broken in code the change didn't touch. It isn't a failing
   part: it never makes a rejection, an acceptance may carry it, and the
   server records it as a `rule` finding on the card instead.
+
+  A cold read (#4952) comes first in a verify job that judges a change:
+  from the diff alone, before the bar, the verifier writes two sentences on
+  what the change does, then grades how well they match the bar, A to D.
+
+      cold_read=B:Adds a cold-read step to the verify prompt. For reviewers.
+
+  stored as `"cold_read" => %{"grade" => "B", "reading" => …}`. It only
+  reports: no grade is ever a failing part, and a verdict without it is
+  decided as before.
   """
 
   @results %{
@@ -102,6 +112,11 @@ defmodule Slipdock.Verified.Checks do
   @defect_severities ~w(important nit pre-existing)
 
   @mutant_results ~w(killed survived pre-existing carried)
+
+  @cold_read_grades ~w(A B C D)
+
+  @doc "A cold read's grades (#4952), best first. None of them fails."
+  def cold_read_grades, do: @cold_read_grades
 
   @doc "A mutant's results (#2354): only `survived` fails."
   def mutant_results, do: @mutant_results
@@ -176,6 +191,7 @@ defmodule Slipdock.Verified.Checks do
       "handbook" -> "handbook_line"
       "rules" -> "rule"
       "mutation" -> "mutant"
+      "cold-read" -> "cold_read"
       p -> p
     end
   end
@@ -277,6 +293,8 @@ defmodule Slipdock.Verified.Checks do
 
   defp build("mutant", key, result, nil), do: build_mutant(key, result)
 
+  defp build("cold_read", nil, grade, reading), do: build_cold_read(grade, reading)
+
   defp build("mutants", nil, "n/a", why) when is_binary(why), do: {:ok, {:mutants_na, why}}
 
   defp build("mutants", _key, _result, _note),
@@ -294,7 +312,19 @@ defmodule Slipdock.Verified.Checks do
     do:
       {:error,
        "unknown check `#{part}`: use ask, bar:<n>, suite, rule:<id>, handbook_line, evidence, " <>
-         "defect:<severity>, mutant:<result> or mutants=n/a"}
+         "defect:<severity>, mutant:<result>, mutants=n/a or cold_read"}
+
+  # A cold read (#4952): a grade A to D and the two sentences it grades.
+  defp build_cold_read(grade, reading) do
+    grade = grade |> to_string() |> String.trim() |> String.upcase()
+    reading = if is_binary(reading), do: reading |> String.trim() |> blank_nil()
+
+    if Enum.member?(@cold_read_grades, grade) and is_binary(reading),
+      do: {:ok, {:cold_read, %{"grade" => grade, "reading" => reading}}},
+      else:
+        {:error,
+         "check `cold_read` should read `cold_read=<A|B|C|D>:<two sentences on what the change does>`"}
+  end
 
   # A mutant (#2354): `<file>:<line>:<mutation>[:note]`, the place kept as
   # written; `carried` needs only the place.
@@ -397,6 +427,11 @@ defmodule Slipdock.Verified.Checks do
       %{"n/a" => why} when is_binary(why) and why != "" -> {:ok, [{:mutants_na, why}]}
       _ -> {:error, "check `mutants` is a list of mutants, or `{\"n/a\": why}`"}
     end
+  end
+
+  defp from_map("cold_read", %{} = v) do
+    v = Map.new(v, fn {k, x} -> {to_string(k), x} end)
+    one(build_cold_read(v["grade"], v["reading"]))
   end
 
   defp from_map("mutants", items) when is_list(items) do
@@ -582,6 +617,8 @@ defmodule Slipdock.Verified.Checks do
   end
 
   defp put_part(acc, {:mutants_na, why}), do: Map.put(acc, "mutants", %{"n/a" => why})
+
+  defp put_part(acc, {:cold_read, cold_read}), do: Map.put(acc, "cold_read", cold_read)
 
   # A second `broken` line for a rule (#2046): the rule keeps every place
   # it was found broken, the first one's included.
@@ -795,7 +832,8 @@ defmodule Slipdock.Verified.Checks do
     notes = checks["notes"] || %{}
     carried = checks["carried"] || %{}
 
-    one_line("the ask", checks["ask"], carried_note(notes["ask"], carried["ask"])) ++
+    cold_read_line(checks["cold_read"]) ++
+      one_line("the ask", checks["ask"], carried_note(notes["ask"], carried["ask"])) ++
       for(
         b <- checks["bar"] || [],
         do: {"bar #{b["item"]}", b["result"], carried_note(b["note"], b["carried_from"])}
@@ -832,6 +870,7 @@ defmodule Slipdock.Verified.Checks do
     |> Map.delete("notes")
     |> Map.new(fn
       {"mutants", %{"n/a" => _}} -> {"mutants", %{"n/a" => nil}}
+      {"cold_read", %{} = cold_read} -> {"cold_read", Map.take(cold_read, ["grade"])}
       {key, list} when is_list(list) -> {key, Enum.map(list, &drop_words/1)}
       other -> other
     end)
@@ -861,6 +900,18 @@ defmodule Slipdock.Verified.Checks do
   end
 
   defp mutant_lines(_), do: []
+
+  # A cold read (#4952) reads as `grade B`, which no check counts as failing.
+  defp cold_read_line(%{"grade" => grade} = cold_read),
+    do: [{"cold read", "grade #{grade}", cold_read["reading"]}]
+
+  defp cold_read_line(_), do: []
+
+  @doc "The cold read's grade in `checks` (#4952): `\"A\"` to `\"D\"`, or nil for none."
+  def cold_read_grade(%{"cold_read" => %{"grade" => grade}}) when grade in @cold_read_grades,
+    do: grade
+
+  def cold_read_grade(_), do: nil
 
   defp not_verified_line(profile) when is_binary(profile),
     do: [{"verification", "not verified", "profile #{profile}: no verify job runs for it"}]

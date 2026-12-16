@@ -464,6 +464,29 @@ defmodule SlipdockCLI.VerifiedWorkTest do
     assert out =~ "✗ Handbook line disputed"
   end
 
+  test "card shows the cold read's grade and reading first, marked as neither pass nor fail (#4952)" do
+    checks = %{
+      "cold_read" => %{"grade" => "D", "reading" => "Renames a helper. For maintainers."},
+      "bar" => [%{"item" => "1", "result" => "ok"}]
+    }
+
+    out =
+      capture_io(fn ->
+        Render.card(
+          card(%{
+            "verify_state" => "accepted",
+            "verify_by" => %{"kind" => "agent", "agent" => "checker"},
+            "verify_checks" => checks
+          })
+        )
+      end)
+
+    assert out =~ "○ cold read grade D: Renames a helper. For maintainers."
+    refute out =~ "✗ cold read"
+    [cold, bar] = Enum.map(["cold read", "bar 1"], &(:binary.match(out, &1) |> elem(0)))
+    assert cold < bar
+  end
+
   test "card shows a part carried from an earlier verdict, and the commit it passed at" do
     checks = %{
       "ask" => "ok",

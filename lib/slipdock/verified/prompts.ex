@@ -122,18 +122,21 @@ defmodule Slipdock.Verified.Prompts do
     decide = length(judging) + 3
     ask_check = if diff, do: "", else: " --check ask=ok"
     ask_part = if diff, do: "", else: "`ask=ok|misses`, "
+    cold = cold_read?(card, board)
+    cold_check = if cold, do: " --check cold_read=B:\"<your two sentences>\"", else: ""
+    cold_part = if cold, do: "`cold_read=<A|B|C|D>:<your two sentences>`, ", else: ""
 
     """
     #{verify_heading(card, board, url, diff)}
 
     Another agent did the work and submitted it. You are the second agent: don't change the code or the card beyond your decision. #{inputs_sentence(diff)}
     #{judge_data()}
-    #{resubmission_block(card, previous, cuts, diff)}#{audit_misses_block(card, misses, cuts)}
+    #{if cold, do: "\n" <> cold_read_step(card, board), else: ""}#{resubmission_block(card, previous, cuts, diff)}#{audit_misses_block(card, misses, cuts)}
     #{card_block(card, board, judging, diff)}
     #{decide}. Decide once, and report the decision as a step first (`deciding: accept` or `deciding: reject`):
-       - `slipdock verify #{card.id} accept#{at} --reason "what you checked, each check in turn"#{ask_check} --check bar:1=ok …`
-       - `slipdock verify #{card.id} reject#{at} --reason "<the check it fails>: what falls short, specifically" --check bar:2=fail:"why" …`
-    Give the verdict in parts, one `--check` each (MCP `verify_card` `checks`): #{ask_part}`bar:<n>=ok|fail`, `suite=<passed>:<failed>`#{if handbook, do: ", `rule:<id>=ok|broken|n/a|pre-existing:<file>:<line>`, `handbook_line=ok|disputed`", else: ""}, `evidence=ok|disputed`#{if defect_review?(card, board), do: ", `defect:important|nit|pre-existing=<file>:<line>`", else: ""}#{if mutation_review?(card, board), do: ", `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`", else: ""}, each with `:<why>` after it if it needs one. A rejection names at least one failing part; an acceptance can't carry one, but for a missed `should` rule or paperwork.
+       - `slipdock verify #{card.id} accept#{at} --reason "what you checked, each check in turn"#{cold_check}#{ask_check} --check bar:1=ok …`
+       - `slipdock verify #{card.id} reject#{at} --reason "<the check it fails>: what falls short, specifically"#{cold_check} --check bar:2=fail:"why" …`
+    Give the verdict in parts, one `--check` each (MCP `verify_card` `checks`): #{cold_part}#{ask_part}`bar:<n>=ok|fail`, `suite=<passed>:<failed>`#{if handbook, do: ", `rule:<id>=ok|broken|n/a|pre-existing:<file>:<line>`, `handbook_line=ok|disputed`", else: ""}, `evidence=ok|disputed`#{if defect_review?(card, board), do: ", `defect:important|nit|pre-existing=<file>:<line>`", else: ""}#{if mutation_review?(card, board), do: ", `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`", else: ""}, each with `:<why>` after it if it needs one. A rejection names at least one failing part; an acceptance can't carry one, but for a missed `should` rule or paperwork.
     #{paperwork_sentence(handbook != nil)}
     A rejection cites what it fails: #{cite_list(handbook, diff)}. It goes back to whoever takes the card next, so say exactly what to fix.
 
@@ -143,6 +146,39 @@ defmodule Slipdock.Verified.Prompts do
 
   # A verify job judged on the diff and the bar (#3522) names the card by
   # its id alone: its title and its board's name are text like any other.
+  @doc """
+  Whether a verify job of `card` starts with the cold read (#4952): it
+  judges a change (`diff_only?/2`: never a spike, a `--no-code` completion
+  or an epic with no pull request of its own; a `docs` card gets no verify
+  job at all). An audit never repeats it.
+  """
+  def cold_read?(%Card{} = card, %Board{} = board), do: diff_only?(card, board)
+
+  @doc """
+  The cold read (#4952), the verify prompt's first step: what the change
+  does, read from the diff alone before the bar, then graded against the
+  bar A to D. It only reports: no grade is a failing part.
+  """
+  def cold_read_step(%Card{} = card, %Board{} = board) do
+    range =
+      case card.evidence_commit do
+        nil -> "the change's diff from the default branch"
+        sha -> "`git diff $(git merge-base #{diff_base(card, board)} #{sha}) #{sha}`"
+      end
+
+    """
+    Before anything below: the cold read. It comes first, before you read the bar or the change's fields below.
+       a. Read the change's diff and nothing else: #{range}.
+       b. Write two sentences: what the change does, and for whom. Report them as a step: `slipdock job-progress --step "cold read: <the two sentences>"`.
+       c. Only then read the bar below, and grade how well your two sentences match it:
+          - A: they say what the bar asks.
+          - B: they say most of it, with a part only inferable.
+          - C: a reader would miss a main part.
+          - D: they describe something else.
+       d. Give it with your verdict as `--check cold_read=<A|B|C|D>:"<the two sentences>"`. Keep the sentences as you wrote them in b; don't rewrite them to fit the bar. The grade only reports: it is never a failing part, so never reject, or accept, on it. Then judge the change as below.
+    """
+  end
+
   defp verify_heading(card, _board, url, true),
     do: "Verify card ##{card.id} before it counts as done: #{url}"
 
@@ -742,13 +778,7 @@ defmodule Slipdock.Verified.Prompts do
     code = handbook.board.code || to_string(handbook.board.id)
     sha = card.evidence_commit || "<commit>"
 
-    # The machine reads the pull request's base with its own gh before a
-    # verify job starts (#3522), since the job has no gh login of its own.
-    base =
-      if Board.ships_by_pr?(board) and not Util.blank?(card.evidence_pr),
-        do:
-          "${SLIPDOCK_BASE:-origin/$(gh pr view #{card.evidence_pr} --json baseRefName -q .baseRefName)}",
-        else: "origin/<default branch>"
+    base = diff_base(card, board)
 
     [
       """
@@ -763,6 +793,15 @@ defmodule Slipdock.Verified.Prompts do
         The Handbook line. #{handbook_line_where(opts)} and hold it against the diff with the docs gate: user-visible behaviour updates the Specification; structure or boundaries, Architecture or the Data model; a choice between alternatives, a new page in `Handbook/Decisions`; something reusable, Shared modules or Components; a UI pattern, UX & UI; how to test, build or deploy, Testing & tooling or Operations. No line, a line saying `no change` on a diff that needed one, or a line naming pages the work didn't edit (`slipdock page history <page>`), is a gap: give it as `--check handbook_line=disputed:<what is missing>`. It is paperwork, noted as a finding and never a rejection on its own. Step: `judging the Handbook line`\
         """
       ]
+  end
+
+  # The machine reads the pull request's base with its own gh before a
+  # verify job starts (#3522), since the job has no gh login of its own.
+  defp diff_base(card, board) do
+    if Board.ships_by_pr?(board) and not Util.blank?(card.evidence_pr),
+      do:
+        "${SLIPDOCK_BASE:-origin/$(gh pr view #{card.evidence_pr} --json baseRefName -q .baseRefName)}",
+      else: "origin/<default branch>"
   end
 
   defp handbook_line_where(opts) do

@@ -11,6 +11,15 @@ are asked to verify or audit a card. A pass that builds reads `SKILL.md`'s
   from the fields the prompt gives. The repository is your own clone,
   already at the commit; a pull request's head, base and checks are in
   `$SLIPDOCK_PR_STATE` and `$SLIPDOCK_BASE` (gh isn't signed in here).
+- **The cold read comes first** in such a job (#4952): read the change's
+  diff and nothing else, write two sentences on what it does and for
+  whom (report them as the step `cold read: …`), and only then read the
+  bar and grade how well the sentences match it: A (they say what the bar
+  asks), B (most of it, a part only inferable), C (a reader would miss a
+  main part), D (they describe something else). Give it as `--check
+  cold_read=<A|B|C|D>:"<the two sentences>"`, the sentences as first
+  written. It only reports: never reject or accept on the grade. An audit,
+  a spike and a `--no-code` card have none.
 - **A verify job** (a job of kind `verify`, or a card you are asked to
   verify) is checking, not doing. Claim nothing, move nothing and change no
   code. Never verify a card you built. Read the bar and the evidence: the

@@ -69,6 +69,8 @@ defmodule SlipdockWeb.Ops.VerifyCard do
               "changed line the mutation review broke (survived fails: name the missing test; " <>
               "pre-existing is a survivor in unchanged lines, kept as a finding), or " <>
               "mutants=n/a:<why> when nothing in the diff is worth mutating; " <>
+              "cold_read=A|B|C|D:<two sentences> for the cold read (what the diff alone " <>
+              "reads as, graded against the bar; it only reports, never fails); " <>
               "on a resubmission, =carried for a part passed before."
         }
       ],

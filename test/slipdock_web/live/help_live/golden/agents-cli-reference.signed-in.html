@@ -4300,7 +4300,10 @@ decide a card waiting for verification: accept completes it (on a pull request b
                                 schema or security card; feature or fix too at
                                 sensitivity high): survived fails,
                                 pre-existing (unchanged lines) is kept as a finding;
-                                mutants=n/a:&lt;why&gt; when nothing is worth mutating
+                                mutants=n/a:&lt;why&gt; when nothing is worth mutating.
+                                cold_read=&lt;A|B|C|D&gt;:&lt;two sentences&gt; is the cold
+                                read: what the diff alone reads as, graded against
+                                the bar. It only reports: no grade fails
 --checks-file F                 the same, one per line (or a JSON map of parts)</pre>
 </dd>
 </div>
