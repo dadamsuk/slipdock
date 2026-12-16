@@ -14,7 +14,8 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   and whether the board shows on the At a glance page (`in_glance`, #4754),
   and the tree's review limit (`review_limit`, #4947,
   `Slipdock.Runners.Backpressure`), and its rejection trip
-  (`rejection_trip` of the last `rejection_window` verdicts, #4948).
+  (`rejection_trip` of the last `rejection_window` verdicts, #4948), and
+  whether a tracker's errors come back as cards (`error_signals`, #4941).
   Only the board's owner may.
   """
   @behaviour SlipdockWeb.MCP.Tool
@@ -28,7 +29,7 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
              evidence_required verify_work verify_pool profiles profile_tiers ship_via job_log_hours
              failure_log_hours findings_propose_at wait_default_after release_mode release_age_cap_hours
              release_command editors_may_share waiting_unowned sensitivity in_glance review_limit
-             rejection_trip rejection_window)
+             rejection_trip rejection_window error_signals)
 
   # The params it shares with `PATCH /api/boards/:board` (`Ops.SetBoard`).
   # Its own: overseer and waiting_list. The board's other settings are
@@ -47,9 +48,9 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   @impl true
   def description,
     do:
-      "Changes a board you own: name, description, color, simple, default_view, handoff_label, agentic_building, " <>
-        "verify switches, profiles, tiers, sensitivity, " <>
-        "log hours, findings, wait_routes, overseer, sharing, review_limit, rejection_trip. " <>
+      "Edits a board you own: name, description, color, simple, default_view, handoff_label, agentic_building, " <>
+        "verify, profiles, tiers, sensitivity, " <>
+        "logs, findings, wait_routes, overseer, sharing, review_limit, rejection_trip, error_signals. " <>
         "Only changes."
 
   @impl true

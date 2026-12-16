@@ -101,12 +101,13 @@ that are on, each a jump to its section, then the sections:
 - **Findings**: when a finding is promoted to a proposed rule.
 - **Runners**: WIP limits holding automated work, the review limit (*Hold
   new automated work while this many wait on a person*), the rejection trip
-  (*Pause runners when N of the last M verdicts are rejections*), and how
-  long runner job logs stay.
+  (*Pause runners when N of the last M verdicts are rejections*),
+  [error signals](incidents.md#error-signals) (production errors come back
+  as cards), and how long runner job logs stay.
 
 One **Save** at the foot of the page covers them all. Anyone else who can
 read the board sees the page read-only. On a sub-board the settings kept
-for the whole tree (the human tier, the review limit, the rejection trip and the job logs) are shown read-only,
+for the whole tree (the human tier, the review limit, the rejection trip, error signals and the job logs) are shown read-only,
 with a link to the root board's page where they are set.
 
 Turning the switch off hides the menu item and the page. It changes no

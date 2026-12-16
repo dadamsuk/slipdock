@@ -1664,6 +1664,11 @@
         "required": false
       },
       {
+        "name": "error_signals",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "agentic_building",
         "type": "any",
         "required": false
@@ -1853,6 +1858,10 @@
         },
         "editors_may_share": {
           "param": "editors_may_share"
+        },
+        "error_signals": {
+          "param": "error_signals",
+          "read": "parsed"
         },
         "evidence_required": {
           "param": "evidence_required"

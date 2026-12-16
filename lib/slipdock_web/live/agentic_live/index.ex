@@ -215,7 +215,8 @@ defmodule SlipdockWeb.AgenticLive.Index do
        b.findings_propose_at > 0 && "at #{b.findings_propose_at}"},
       {"wip", "runners", "WIP holds automation", b.automation_wip, nil},
       review_rule(Slipdock.Runners.Backpressure.review_limit(b)),
-      trip_rule(Slipdock.Runners.Backpressure.rejection_trip(b))
+      trip_rule(Slipdock.Runners.Backpressure.rejection_trip(b)),
+      {"signals", "runners", "Error signals", Slipdock.Signals.enabled?(b), nil}
     ]
   end
 
@@ -1044,6 +1045,28 @@ defmodule SlipdockWeb.AgenticLive.Index do
             alert goes up and you get an email; only a person resumes it, and resuming starts
             the count afresh. 0 is off.
           </p>
+        <% end %>
+      </div>
+      <div id="board-error-signals" class="space-y-1">
+        <%= if @root do %>
+          <span class="field-label">Error signals</span>
+          <p id="board-error-signals-read" class="text-sm text-base-content/70">
+            {if @root.error_signals,
+              do: "On: production errors come back as cards.",
+              else: "Off: the error signals endpoint isn't there."}
+          </p>
+          <.set_on_root root={@root} what="Error signals" />
+        <% else %>
+          <.switch
+            field={@form[:error_signals]}
+            id="board-error-signals-input"
+            label="Error signals: production errors come back as cards"
+          >
+            An error tracker posts each error group to <code>POST /api/signals</code>
+            with the board's deploy token. A new one becomes a card in Housekeeping (Backlog
+            without one) naming the deploy it followed and that deploy's cards; a repeat counts
+            on the same card; at most 5 new cards an hour. Off, the endpoint isn't there.
+          </.switch>
         <% end %>
       </div>
       <div id="board-job-logs" class="space-y-1">

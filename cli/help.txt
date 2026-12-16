@@ -864,7 +864,7 @@ WRITE
       [--editors-may-share | --no-editors-may-share]
       [--waiting-unowned | --no-waiting-unowned]
       [--automation-wip | --no-automation-wip] [--review-limit N]
-      [--rejection-trip N] [--rejection-window M]
+      [--rejection-trip N] [--rejection-window M] [--error-signals on|off]
       [--agentic-building on|off]
       [--job-log-hours N] [--failure-log-hours N]
       [--delivery-metrics | --no-delivery-metrics] [--incident-tag T] [--hotfix-hours N]
@@ -916,6 +916,11 @@ WRITE
                                       person last resumed are rejections, alerting and
                                       emailing the owner; only a person resumes (0 off,
                                       the default; set on the top board);
+                                      --error-signals on lets an error tracker post to
+                                      POST /api/signals with the deploy token, filing
+                                      each new production error as a card in
+                                      Housekeeping (off, the default, answers 404; set
+                                      on the top board);
                                       --agentic-building on puts an Agentic Building item
                                       on the board menu in the web app, opening the page
                                       that holds the agent settings; off hides it and

@@ -104,6 +104,8 @@ defmodule SlipdockCLI do
     # Pause the runners at N of the last M verdicts rejected (#4948).
     rejection_trip: :integer,
     rejection_window: :integer,
+    # Production errors come back as cards (#4941): on|off.
+    error_signals: :string,
     bar_required: :boolean,
     bar: :string,
     paths: :string,
