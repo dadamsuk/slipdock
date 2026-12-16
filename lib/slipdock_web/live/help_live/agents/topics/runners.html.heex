@@ -292,7 +292,12 @@
       with a reason: nothing is taken and no list sends a card until you resume it. Agents
       can pause (<code>manage_automation</code>, <code>slipdock pause</code>) but only a
       person can resume, and an agent that sees <code>paused</code>
-      takes nothing and stops.
+      takes nothing and stops. With
+      <strong>Pause runners when N of the last M verdicts are rejections</strong>
+      set on the root's Agentic Building page, the server pulls it itself: N rejections among
+      the tree's last M verify verdicts since the last resume pause the pool that built the
+      card (<em>paused by threshold: 6 of the last 10 verdicts were rejections</em>), with an
+      alert and an email to the owner; resuming starts the count afresh.
       Held jobs say why: paused, WIP full (with <strong>WIP limits hold automated work</strong>
       on, on the board's Agentic Building page), review queue full (with
       <strong>Hold new automated work while this many wait on a person</strong>

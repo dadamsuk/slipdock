@@ -667,6 +667,14 @@ with the tail of the log — and a Cancel button.
   build jobs for cards not in progress wait, saying *Review queue full: 12
   waiting on a person (limit 10)*. Verify, merge and audit jobs and work in
   progress go on, and it clears by itself as the count drops.
+- **A rejection trip.** *Pause runners when N of the last M verdicts are
+  rejections* (`rejection_trip` of the last `rejection_window`, the root's,
+  0 off, the window 10; `slipdock set-board --rejection-trip N
+  --rejection-window M`): when N of the tree's last M verify verdicts since
+  the last resume are rejections, the pool that built the card is paused,
+  *paused by threshold: 6 of the last 10 verdicts were rejections*, with the
+  banner, an alert and an email to the owner. Only a person resumes it, and
+  resuming starts the count afresh.
 - **Each card says what is happening to it.** A tile shows one state line
   when a job or a wait is on it ("Building · runner-2 · 7m", "Waiting on
   Dana · 41m", "Held · paused by David: bad deploy", "Failed · … · Next: …"),

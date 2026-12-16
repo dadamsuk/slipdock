@@ -119,6 +119,43 @@ defmodule SlipdockCLI.SetBoardTest do
              )
   end
 
+  test "--rejection-trip N --rejection-window M send the tree's rejection trip (#4948)" do
+    {opts, ["set-board", "docs"], []} =
+      OptionParser.parse(
+        ["set-board", "docs", "--rejection-trip", "3", "--rejection-window", "5"],
+        strict: SlipdockCLI.switches()
+      )
+
+    assert {opts[:rejection_trip], opts[:rejection_window]} == {3, 5}
+
+    serve([{200, @updated}, {200, @updated}])
+
+    capture_io(fn ->
+      Boards.run("set-board", ["docs"], rejection_trip: 3, rejection_window: 5)
+    end)
+
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"rejection_trip" => 3, "rejection_window" => 5}
+
+    capture_io(fn -> Boards.run("set-board", ["docs"], rejection_trip: 0) end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"rejection_trip" => 0}
+  end
+
+  test "--rejection-window M alone is a change to send" do
+    serve([{200, @updated}])
+    capture_io(fn -> Boards.run("set-board", ["docs"], rejection_window: 20) end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"rejection_window" => 20}
+  end
+
+  test "--rejection-trip that isn't a number is refused before anything is sent" do
+    assert {_opts, _args, [{"--rejection-trip", "lots"}]} =
+             OptionParser.parse(["set-board", "docs", "--rejection-trip", "lots"],
+               strict: SlipdockCLI.switches()
+             )
+  end
+
   test "--waiting-unowned and --no-waiting-unowned send the board's setting (#4373)" do
     {opts, ["set-board", "docs"], []} =
       OptionParser.parse(["set-board", "docs", "--waiting-unowned"],

@@ -1377,6 +1377,16 @@ slipdock set-board B --review-limit 10</code>
 </div>
 <div class="py-2">
 <dt class="font-medium text-base-content">
+Pause runners when N of the last M verdicts are rejections</dt>
+<dd class="mt-0.5">
+N rejections among the tree&#39;s last M verdicts since the last resume pause the pool that built the card, with an alert and an email; only a person resumes (0, the default, off; the root&#39;s).</dd>
+<dd class="mt-1">
+<code class="break-words">
+slipdock set-board B --rejection-trip 6 --rejection-window 10</code>
+</dd>
+</div>
+<div class="py-2">
+<dt class="font-medium text-base-content">
 Evidence on completion</dt>
 <dd class="mt-0.5">
 An agent completing a card says what it checked.</dd>

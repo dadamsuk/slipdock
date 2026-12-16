@@ -1563,10 +1563,12 @@ defmodule Slipdock.Runners do
   def takes_merge?(%Runner{kinds: kinds}) when is_list(kinds), do: Enum.member?(kinds, "merge")
   def takes_merge?(_runner), do: false
 
-  # The kinds a WIP limit never holds back: verify and merge jobs finish
-  # work, and an overseer pass (#2068) does none.
-  # A release (#2835) is work on no card.
-  defp wip_exempt_kinds,
+  @doc """
+  The kinds a WIP limit never holds back: verify and merge jobs finish
+  work, and an overseer pass (#2068) does none. A release (#2835) is work
+  on no card. Every other kind builds.
+  """
+  def wip_exempt_kinds,
     do: [
       Slipdock.Releases.kind(),
       Slipdock.Overseer.kind() | Slipdock.Verified.finishing_kinds()

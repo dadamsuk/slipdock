@@ -13,7 +13,8 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   lists cards in progress with nobody on them (`waiting_unowned`, #4373),
   and whether the board shows on the At a glance page (`in_glance`, #4754),
   and the tree's review limit (`review_limit`, #4947,
-  `Slipdock.Runners.Backpressure`).
+  `Slipdock.Runners.Backpressure`), and its rejection trip
+  (`rejection_trip` of the last `rejection_window` verdicts, #4948).
   Only the board's owner may.
   """
   @behaviour SlipdockWeb.MCP.Tool
@@ -26,7 +27,8 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   @fields ~w(name description color simple default_view agentic_building handoff_label bar_required
              evidence_required verify_work verify_pool profiles profile_tiers ship_via job_log_hours
              failure_log_hours findings_propose_at wait_default_after release_mode release_age_cap_hours
-             release_command editors_may_share waiting_unowned sensitivity in_glance review_limit)
+             release_command editors_may_share waiting_unowned sensitivity in_glance review_limit
+             rejection_trip rejection_window)
 
   # The params it shares with `PATCH /api/boards/:board` (`Ops.SetBoard`).
   # Its own: overseer and waiting_list. The board's other settings are
@@ -47,7 +49,7 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
     do:
       "Changes a board you own: name, description, color, simple, default_view, handoff_label, agentic_building, " <>
         "verify switches, profiles, tiers, sensitivity, " <>
-        "log hours, findings, wait_routes, overseer, editors_may_share, review_limit. " <>
+        "log hours, findings, wait_routes, overseer, sharing, review_limit, rejection_trip. " <>
         "Only changes."
 
   @impl true

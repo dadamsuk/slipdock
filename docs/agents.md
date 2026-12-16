@@ -944,7 +944,13 @@ waits, held cards, `review` flags a person clears): list sends and build
 jobs for cards not in progress; verify, merge and audit jobs and work in
 progress go on, and it clears by itself. A held job names one reason:
 paused, WIP full, `Review queue full: 12 waiting on a person (limit 10)`,
-a card in progress, or no runner online. While a job runs, its runner sends the agent's
+a card in progress, or no runner online. With a **rejection trip** on the
+root (`slipdock set-board --rejection-trip N --rejection-window M`, MCP
+`update_board` `rejection_trip`/`rejection_window`; 0 off), N rejections
+among the tree's last M verify verdicts since the last resume pause the
+pool that built the card, `paused by threshold: 6 of the last 10 verdicts
+were rejections`, with an alert and an email to the owner; as with any
+pause, take nothing and stop, and leave the resume to a person. While a job runs, its runner sends the agent's
 transcript about once a minute, so the job has a **live log** on the server
 (`GET /api/jobs/:id/transcript`, JSON Lines, tokens taken out), watched on the
 card and the Runners panel, with `slipdock job <id> --follow`, or the MCP tool

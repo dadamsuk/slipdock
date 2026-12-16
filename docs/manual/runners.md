@@ -273,6 +273,21 @@ needs letting off: once the count drops below the limit, held work goes
 by itself. The health monitor doesn't call a feed or a runner held this
 way idle.
 
+**A rejection trip: a run of bad verdicts pauses the runners.** Set
+**Pause runners when N of the last M verdicts are rejections** on the root
+board's [Agentic Building](the-header-and-the-avatar-menu.md#agentic-building)
+page (`slipdock set-board <board> --rejection-trip 6 --rejection-window 10`;
+a trip of 0, the default, is off, and the window is 10 unless set). After
+each rejection it counts the tree's verify verdicts, newest first, the last
+M of them since a person last resumed a pause on the tree, so resuming
+starts the count afresh. At N rejections it pauses the pool that built the
+rejected card (the whole tree, when no runner built it), as if someone
+pulled the brake: *paused by threshold: 6 of the last 10 verdicts were
+rejections*. Every board in the tree shows the banner, an urgent alert goes
+up on the root board and its owner gets an email. As with every pause, only
+a person resumes it: read what the verifiers rejected first. A pool already
+paused stays as it was.
+
 **Held work says why.** A queued job that isn't being handed out says one
 reason, the same in the card's jobs, `slipdock jobs`, an empty claim and the
 card's state line: *paused by David: bad deploy*, *WIP full: In Progress

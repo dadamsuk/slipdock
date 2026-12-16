@@ -1240,11 +1240,29 @@ defmodule Slipdock.Portable.Import do
 
   # The review limit (#4947): a root board's; anything not a limit it takes
   # is off.
-  defp backpressure_settings(doc, nil), do: %{review_limit: review_limit(doc[:review_limit])}
+  defp backpressure_settings(doc, nil) do
+    {trip, window} = rejection_trip(doc[:rejection_trip], doc[:rejection_window])
+
+    %{
+      review_limit: review_limit(doc[:review_limit]),
+      rejection_trip: trip,
+      rejection_window: window
+    }
+  end
+
   defp backpressure_settings(_doc, _root_id), do: %{}
 
   defp review_limit(n) when is_integer(n) and n >= 0 and n <= 1000, do: n
   defp review_limit(_), do: 0
+
+  # The rejection trip (#4948): a trip within a window it fits, else off
+  # over the default window.
+  defp rejection_trip(trip, window)
+       when is_integer(trip) and is_integer(window) and trip >= 0 and window >= 1 and
+              window <= 100 and trip <= window,
+       do: {trip, window}
+
+  defp rejection_trip(_trip, _window), do: {0, 10}
 
   # How carefully agents proceed (#3552): a root board's; anything not a
   # level is the default.
