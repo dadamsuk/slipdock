@@ -135,7 +135,7 @@ defmodule SlipdockWeb.BoardLive.OverseerComponent do
           label="Watch this board"
         >
           Checks every minute for work going round, waiting on you while nothing runs,
-          slow cards and jobs, idle runners, and epics with no way forward.
+          slow cards and jobs, idle runners, epics with no way forward, and merge conflicts.
         </.switch_field>
         <div class="flex flex-wrap gap-3">
           <.input field={@form[:pool]} label="Runner pool" class="input field field-mono w-32" />

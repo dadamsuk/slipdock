@@ -54,7 +54,7 @@ defmodule SlipdockWeb.MCP.Tools.GetBoard do
           description:
             "The overseer instead of the lists (#2068): on or off, its pacing bounds, next " <>
               "pass, last digest, and its open conditions (looping, waiting while idle, slow, " <>
-              "idle capacity, no way forward), each with why and what to do."
+              "idle capacity, no way forward, merge conflicts, not shipped), each with why and what to do."
         },
         now: %{
           type: "boolean",

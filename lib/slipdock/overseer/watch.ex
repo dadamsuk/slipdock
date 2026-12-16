@@ -33,7 +33,8 @@ defmodule Slipdock.Overseer.Watch do
     Slipdock.Overseer.Checks.Slow,
     Slipdock.Overseer.Checks.IdleCapacity,
     Slipdock.Overseer.Checks.NoWayForward,
-    Slipdock.Overseer.Checks.NotShipped
+    Slipdock.Overseer.Checks.NotShipped,
+    Slipdock.Overseer.Checks.MergeConflicts
   ]
 
   # The checks that run on a board whose overseer is off (#2819): a board
