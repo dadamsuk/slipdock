@@ -289,7 +289,7 @@ and MCP) and a link to the page that covers it.
 - **At a glance** — [your whole world on one page](right-now.md#at-a-glance)
   (`/world`): what you have to do across every board in urgency bands, the
   next 14 days of due dates, each machine's load with the card each of its
-  runners is building, the queue, and a bar per board. A board's *Include
+  runners is building (and that job's live log, folded until clicked), the queue, and a bar per board. A board's *Include
   in At a glance* setting (`in_glance`) keeps a demo or test board off it.
 - **Overseer** — [an eye on outcomes, not the work](the-overseer.md):
   every minute, server checks for work going round (a second rejection, a
@@ -692,8 +692,8 @@ with the tail of the log — and a Cancel button.
   `slipdock timeline <id>`.
 - **Watch a job as it runs, keep its log only if it matters.** The runner
   sends the agent's transcript to the server about once a minute, so a
-  running job's **live log** shows under the job on the card and under the
-  runner on the Automations panel, one line per message or tool call, each
+  running job's **live log** shows under the job on the card, under the
+  runner on the Automations panel and on At a glance, one line per message or tool call, each
   opening to the whole of it, updating as it goes (`slipdock job <id>
   --follow`, MCP `job_log`). The runner takes secrets out of the log and its
   tail before either leaves the machine.

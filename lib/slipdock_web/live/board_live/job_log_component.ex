@@ -21,7 +21,7 @@ defmodule SlipdockWeb.BoardLive.JobLogComponent do
   @shown 300
 
   @doc "The places a job's log is shown, each with its own component id."
-  def places, do: ~w(card runner)
+  def places, do: ~w(card runner world)
 
   @doc "The component id for `job_id`'s log shown in `place`."
   def id(place, job_id), do: "job-log-#{place}-#{job_id}"
@@ -62,12 +62,15 @@ defmodule SlipdockWeb.BoardLive.JobLogComponent do
     socket =
       socket
       |> assign(id: assigns.id, user: assigns[:user], can_write: assigns[:can_write] == true)
-      |> then(&if(is_nil(&1.assigns.open), do: assign(&1, open: Job.open?(job)), else: &1))
+      |> then(&if(is_nil(&1.assigns.open), do: assign(&1, open: opens?(job, assigns)), else: &1))
       |> then(&if(moved?, do: assign(&1, job: job), else: &1))
       |> subscribe()
 
     {:ok, if(moved?, do: socket |> read_more() |> assign_fate(), else: socket)}
   end
+
+  # Open at first: a running job's, unless the place asks for it folded.
+  defp opens?(job, assigns), do: Job.open?(job) and assigns[:folded] != true
 
   # What becomes of the log (#1872): the page it was kept as, or when it goes.
   defp assign_fate(%{assigns: %{job: %Job{} = job}} = socket) do
