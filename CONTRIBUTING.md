@@ -115,6 +115,17 @@ run rather than skip.
   behind: `mix pre_push --prune` drops those and runs no checks.
 - **For a commit already merged**, give credo a base:
   `mix pre_push --from-git-ref <ref>`.
+- **It records that it passed.** When every check passes it posts a commit
+  status on `HEAD` with `gh api`: context `pre_push`, state `success`,
+  described as `passed on <tree>`, the tree the checks ran on (uncommitted
+  changes included). GitHub takes a status only on a commit it has, so when
+  `HEAD` isn't pushed yet it leaves a watcher in the background that posts
+  the status once you push it, for up to 30 minutes, and says so. Without
+  `gh`, or with it not signed in, it says in one line that it recorded
+  nothing, and still passes. A pull request's CI reads the head's statuses
+  in its first job (`.github/scripts/pre-push-status.sh`) and adds a warning
+  when there is no `pre_push` status, or when it names another tree than the
+  head's. The warning never fails the run.
 - **Skipping the first dependency compile.** Copy the test build in, then
   mend the dependencies' relative links, which the copy leaves one level
   short (this `find` works with both GNU and macOS's BSD `find`):
