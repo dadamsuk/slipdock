@@ -285,6 +285,9 @@ defmodule Slipdock.Automations.Scheduler do
       # Batched releases (#2835, see `Slipdock.Releases`): the age cap, and
       # running releases nothing has been heard of.
       {"Releases", fn -> Slipdock.Releases.tick() end},
+      # The error signals' dropped alert, once a quiet hour has passed
+      # (#4940, see `Slipdock.Signals`).
+      {"Error signals", fn -> Slipdock.Signals.tick() end},
       # Snoozed cards whose time has come (see `Slipdock.Snooze`).
       {"Waking snoozed cards", &Slipdock.Snooze.tick/0},
       # Uploaded files still to be read for text (see `Slipdock.OCR`).

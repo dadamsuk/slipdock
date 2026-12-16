@@ -47,6 +47,7 @@ Slipdock.Automations.log_callback/1 the log of a webhook a rule called
 Slipdock.Automations.raise_alert/1 a rule's or the health monitor's alert, raised as the server's
 Slipdock.Automations.run_now/2 a rule run once: from an event that asked, or a Run now that has asked (run_rule_now/2)
 Slipdock.Automations.run_scheduled/1 the clock runs the time-based rules
+Slipdock.Automations.update_alert/2 the server's own alert rewritten in place as its count grows (an error signals' dropped line, #4940)
 Slipdock.Boards.Attachments.backfill_attachment_hashes/0 run at boot: hashes files stored before the hash was kept (#1015)
 Slipdock.Boards.Attachments.update_attachment_transcript/2 the transcription server records where a transcript has got to
 Slipdock.Boards.Cards.follow_stand_ins/3 a card reaching done takes its stand-ins on other boards to their done lists
@@ -147,6 +148,8 @@ Slipdock.Settings.allowlisted?/1 a read at the sign-in page: its only write make
 Slipdock.Settings.complete_setup/1 the setup wizard or the command line, before anybody can sign in
 Slipdock.Settings.ensure_setup_token/0 the setup wizard's token, made the first time an unclaimed server is visited
 Slipdock.Settings.seed/0 seeds the server's settings from its environment at boot
+Slipdock.Signals.record/3 an error signal posted with the board's deploy token, which is its own gate as for deploys (#4940): runs as the server
+Slipdock.Signals.tick/1 the clock clears the error signals' dropped alert after a quiet hour (#4940)
 Slipdock.SkillRegistry.Seeds.run/0 the skill sources a new server starts with, at boot
 Slipdock.Transcription.Voiceprints.from_page/3 after a voice is named (Wiki.rename_speaker/4 has asked) its clip goes to the server; the only write caches the recording
 Slipdock.Transcription.Voiceprints.page_named/3 after a voice is named (Wiki.rename_speaker/4 has asked) its clip goes to the server; the only write caches the recording

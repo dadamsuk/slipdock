@@ -337,7 +337,7 @@ of the newest activity entry and the card's own `updated_at`.
 
 **Where a card came from** (#2778): every card made since then carries
 `origin` (`person`, `sweep`, `findings`, `health`, `overseer`, `verify`,
-`release`, `automation`, `import` or `agent`) and `origin_job_id`, the runner job
+`release`, `signal`, `automation`, `import` or `agent`) and `origin_job_id`, the runner job
 an agent made it in; null on older cards. The server sets it from who
 made the card. Inside a runner job an agent may name the generator it
 is running, `"origin": "sweep"` or `"findings"` on `POST
