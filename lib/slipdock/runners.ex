@@ -1748,7 +1748,7 @@ defmodule Slipdock.Runners do
           if(Enum.member?([nil, ""], attrs[:output]), do: job.output, else: tail(attrs[:output])),
         finished_at: now(),
         lease_expires_at: nil,
-        error: if(exit_code == 127 and status == "failed", do: "the runner has no such job kind"),
+        error: if(exit_code == 127 and status == "failed", do: refusal(attrs[:output])),
         merged_sha: if(job.kind == "merge", do: sha(attrs[:merged]), else: job.merged_sha)
       })
       |> Repo.update()
@@ -1760,6 +1760,62 @@ defmodule Slipdock.Runners do
 
     job
   end
+
+  # The daemon ends every job it refuses before running with exit 127: an
+  # unknown kind (its log says `no such job kind: …`), or a reason it notes as
+  # `slipdock-runner: …` (no tier entry, egress, prepare, the verify path).
+  # The last such note is the refusal; the worktree notes a job's clean-up
+  # writes after it are passed over (#4957). A log with neither, as from an
+  # older daemon, keeps the old label.
+  @no_such_kind "the runner has no such job kind"
+
+  @doc false
+  def refusal(output) do
+    lines = output |> to_string() |> String.split(~r/\r?\n/, trim: true)
+
+    reasons =
+      for line <- lines,
+          reason = runner_note(line),
+          reason != nil,
+          reason != "",
+          do: reason
+
+    cond do
+      Enum.any?(lines, &String.starts_with?(String.trim(&1), "no such job kind")) ->
+        @no_such_kind
+
+      reason = Enum.find(Enum.reverse(reasons), &(not worktree_note?(&1))) ->
+        headline(reason)
+
+      reasons != [] ->
+        headline(List.last(reasons))
+
+      true ->
+        @no_such_kind
+    end
+  end
+
+  # The error column holds 255 characters.
+  defp headline(reason) do
+    if String.length(reason) <= 255,
+      do: reason,
+      else: String.slice(reason, 0, 254) <> "…"
+  end
+
+  defp runner_note(line) do
+    case String.split(String.trim(line), "slipdock-runner:", parts: 2) do
+      ["", reason] -> String.trim(reason)
+      _ -> nil
+    end
+  end
+
+  defp worktree_note?(reason),
+    do:
+      String.starts_with?(reason, [
+        "worktree ",
+        "could not remove worktree",
+        "can't write the worktrees"
+      ])
 
   # A probe (#2580) has no card, so nothing about it goes on one: it is
   # read from the Machines page.

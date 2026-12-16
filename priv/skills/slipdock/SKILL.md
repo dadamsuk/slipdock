@@ -673,8 +673,9 @@ that a runner of that pool takes. A card has at most one open job from any rule 
 queued, such as verify, merge and overseer, aside), and answering a wait sends the card as one
 job, not one per rule. The rule picks the
 *kind*, never a command: what a kind runs lives in the runner's config on that machine, so
-don't try to put a command in a rule, and a job failing with exit 127 means that machine has
-no function for the kind. With the trigger `list_top` (`{"type": "list_top", "column": "To
+don't try to put a command in a rule. A job failing with exit 127 was refused before it ran,
+and its error says why: *the runner has no such job kind* when that machine has no function
+for the kind, else the runner's own reason (no image for a hook, a tier with no entry). With the trigger `list_top` (`{"type": "list_top", "column": "To
 Do", "unassigned": true}`, preset `feed_runner`) the rule works a list in order instead: one
 open job at a time (an answered question's job may be open beside the card the feed sent,
 and the feed sends the next card once both have closed), always for the top ready card that
