@@ -179,16 +179,22 @@ defmodule Slipdock.MixProject do
   checkouts that no longer exist (`pre_push_prune/2`), which is all a removed
   worktree leaves behind (#2604). `prune` is what it calls.
 
+  When every step passes it records so on `HEAD`
+  (`pre_push_record_status/1`); `record` is what it calls, and a caller that
+  gives its own `run` records nothing unless it gives `record` too.
+
   It takes no test files, nor any other argument but those two: anything else
   is refused before a step runs (#3132), since `credo diff` would read it as
   its git ref or its file list and lint something other than what CI lints.
   """
-  def pre_push(args, run \\ &pre_push_run/3, prune \\ &pre_push_prune/0)
+  def pre_push(args, run \\ nil, prune \\ &pre_push_prune/0, record \\ nil)
 
-  def pre_push(["--prune"], _run, prune), do: prune.()
+  def pre_push(["--prune"], _run, prune, _record), do: prune.()
 
-  def pre_push(args, run, _prune) do
+  def pre_push(args, run, _prune, record) do
     unless pre_push_args?(args), do: Mix.raise(pre_push_usage(args))
+    record = pre_push_recorder(run, record)
+    run = run || (&pre_push_run/3)
     started = System.monotonic_time(:millisecond)
 
     for step <- pre_push_steps(args) do
@@ -204,7 +210,18 @@ defmodule Slipdock.MixProject do
     end
 
     Mix.shell().info([:green, "==> pre_push: all checks passed in #{seconds(started)} s", :reset])
+    record.()
   end
+
+  @doc """
+  What `pre_push/4` calls once every step has passed: `record` when given;
+  else nothing when the caller gave its own `run` (a test, which mustn't post
+  a status), else `pre_push_record_status/1`.
+  """
+  def pre_push_recorder(run, record)
+  def pre_push_recorder(_run, record) when is_function(record, 0), do: record
+  def pre_push_recorder(nil, nil), do: &__MODULE__.pre_push_record_status/0
+  def pre_push_recorder(_run, nil), do: fn -> :ok end
 
   defp pre_push_args?([]), do: true
   defp pre_push_args?(["--from-git-ref", "-" <> _]), do: false
@@ -460,6 +477,135 @@ defmodule Slipdock.MixProject do
 
     &pre_push_sql(url, &1)
   end
+
+  @pre_push_watch_attempts 180
+  @pre_push_watch_interval 10
+
+  @doc """
+  Records that `mix pre_push` passed (#4951): a commit status on `HEAD` with
+  context `pre_push`, state `success` and the description `passed on <tree>`,
+  the hash of the tree the checks ran on (`pre_push_tree/1`). A pull request's
+  CI runs no static checks, and warns when its head has no such status
+  (`.github/scripts/pre-push-status.sh`).
+
+  It posts with `gh api`. Without `gh`, or with it not signed in, it says in
+  one line that it recorded nothing, and the run still passes. GitHub takes a
+  status only on a commit it has, and `pre_push` usually runs before the push:
+  then it leaves a watcher in the background (`pre_push_watcher/1`) that posts
+  the status once `HEAD` is pushed, for up to 30 minutes, and says so.
+
+  `cmd` runs a program with its arguments in the checkout and answers
+  `{output, exit_status}`, 127 when the program isn't installed
+  (`pre_push_cmd/2`). Answers `:posted`, `:watching` or `:not_recorded`.
+  """
+  def pre_push_record_status(cmd \\ &pre_push_cmd/2) do
+    with {_, 0} <- cmd.("gh", ["auth", "status"]),
+         {sha, 0} <- cmd.("git", ["rev-parse", "HEAD"]),
+         {:ok, tree} <- pre_push_tree(cmd) do
+      sha = String.trim(sha)
+      description = "passed on #{tree}"
+
+      if match?({_, 0}, cmd.("gh", ["api", "repos/{owner}/{repo}/commits/#{sha}", "--silent"])) do
+        pre_push_post_status(cmd, sha, description)
+      else
+        argv = [sha, description, "#{@pre_push_watch_attempts}", "#{@pre_push_watch_interval}"]
+        cmd.("sh", ["-c", pre_push_watcher(), "pre_push_status" | argv])
+
+        Mix.shell().info(
+          "==> pre_push: #{short(sha)} isn't on GitHub yet: its pre_push status " <>
+            "is posted when you push it (watching for 30 minutes)"
+        )
+
+        :watching
+      end
+    else
+      _ ->
+        Mix.shell().info(
+          "==> pre_push: no commit status recorded: gh isn't installed or signed in"
+        )
+
+        :not_recorded
+    end
+  end
+
+  defp pre_push_post_status(cmd, sha, description) do
+    case cmd.("gh", pre_push_status_argv(sha, description)) do
+      {_, 0} ->
+        Mix.shell().info("==> pre_push: recorded a pre_push status on #{short(sha)}")
+        :posted
+
+      {out, _} ->
+        reason = out |> String.split("\n", trim: true) |> List.first("no answer")
+        Mix.shell().info("==> pre_push: no commit status recorded: #{reason}")
+        :not_recorded
+    end
+  end
+
+  @doc """
+  The `gh` arguments that post the `pre_push` status on `sha`.
+  """
+  def pre_push_status_argv(sha, description) do
+    ["api", "repos/{owner}/{repo}/statuses/#{sha}", "--silent"] ++
+      ["-f", "state=success", "-f", "context=pre_push", "-f", "description=#{description}"]
+  end
+
+  @doc """
+  The hash of the tree the checks ran on: `HEAD`'s, or with uncommitted
+  changes to tracked files, the tree `git stash create` makes of them (which
+  touches neither the stash nor the working tree). CI compares it with its
+  head's tree, so a status left on a commit whose content then changed says
+  so.
+  """
+  def pre_push_tree(cmd) do
+    with {stash, 0} <- cmd.("git", ["stash", "create"]),
+         commit = if(String.trim(stash) == "", do: "HEAD", else: String.trim(stash)),
+         {tree, 0} <- cmd.("git", ["rev-parse", commit <> "^{tree}"]) do
+      {:ok, String.trim(tree)}
+    else
+      _ -> :error
+    end
+  end
+
+  @doc """
+  The background watcher, a `sh -c` script: given the commit, the
+  description, how many times to look and how many seconds apart, it posts
+  the status as soon as GitHub has the commit, and gives up silently after
+  the last look. Detached (the default) it runs in the background with no
+  output, so `mix pre_push` doesn't wait for it; `detach: false` is the same
+  loop in the foreground, for a test to wait on.
+  """
+  def pre_push_watcher(opts \\ []) do
+    loop = ~S"""
+    trap '' HUP
+    i=0
+    while [ "$i" -lt "$3" ]; do
+      if gh api "repos/{owner}/{repo}/commits/$1" --silent; then
+        gh api "repos/{owner}/{repo}/statuses/$1" --silent \
+          -f state=success -f context=pre_push -f "description=$2"
+        exit 0
+      fi
+      i=$((i + 1))
+      sleep "$4"
+    done
+    """
+
+    if Keyword.get(opts, :detach, true),
+      do: "(\n" <> loop <> ") </dev/null >/dev/null 2>&1 &\n",
+      else: loop
+  end
+
+  @doc """
+  Runs `program` with `argv` in the checkout, answering `{output, status}`
+  with stderr in the output, and `{"", 127}` when it isn't installed.
+  """
+  def pre_push_cmd(program, argv) do
+    case System.find_executable(program) do
+      nil -> {"", 127}
+      path -> System.cmd(path, argv, cd: __DIR__, stderr_to_stdout: true)
+    end
+  end
+
+  defp short(sha), do: String.slice(sha, 0, 7)
 
   defp step_parts({task, argv}), do: {task, argv, []}
   defp step_parts({task, argv, opts}), do: {task, argv, opts}

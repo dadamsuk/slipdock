@@ -177,6 +177,7 @@ test/slipdock_web/verify_progress_test.exs
 # CI's workflow and the pre-push alias against the repo
 test/slipdock/ci_runner_test.exs
 test/slipdock/ci_workflow_test.exs
+test/slipdock/pre_push_status_test.exs
 test/slipdock/daemon_release_workflow_test.exs
 
 # One toolchain: mix.exs, CI, the Dockerfile, .tool-versions and the docs agree

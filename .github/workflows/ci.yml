@@ -93,6 +93,18 @@ jobs:
           RELEASE: ${{ inputs.release }}
           CI_RUNNER: ${{ vars.CI_RUNNER }}
 
+      # Whether `mix pre_push` passed on the head (#4951): it records a
+      # `pre_push` commit status when it does, and this run has no static
+      # checks of its own. A head without one gets a warning annotation. It
+      # never fails the run: the script always exits 0 (making the status
+      # required is a person's call).
+      - name: pre_push status on the head
+        if: github.event_name == 'pull_request'
+        run: .github/scripts/pre-push-status.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
       - name: Install gitleaks
         if: github.event_name == 'pull_request'
         run: |
