@@ -927,7 +927,14 @@ Runner pool for verify jobs</em>
   set, a <strong>
 verifier</strong>
 
-  in that pool, never the runner that built it, judges in order: does the bar cover the ask
+  in that pool, never the runner that built it, starts a card with a change to check with a <strong>
+cold read</strong>
+: from the diff alone, before the bar, two sentences on what the
+  change does, then a grade of how well they match the bar, A to D, kept as the
+  <code>
+cold_read</code>
+
+  check (it only reports: no grade fails a card). Then it judges in order: does the bar cover the ask
   (not for a card with a change to check: that verifier sees only the bar and the change, never
   the card&#39;s description or comments, and runs in a container on its machine with no login but its
   agent&#39;s and a token that can only report its verdict and steps and read the handbook);
