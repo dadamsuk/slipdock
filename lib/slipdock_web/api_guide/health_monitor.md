@@ -44,7 +44,7 @@ one card), a person as the only bottleneck (`waiting_idle`: a wait or
 review open and no job open), `slow` cards (past the board's P85 time
 to done for their profile) and jobs (a live heartbeat, the same step
 for 30 minutes), `idle_capacity` (free ready cards and runners idle for
-`idle_minutes`),
+`idle_minutes`, not while the tree is at its `review_limit`),
 `no_way_forward` (an epic in progress with every open subcard blocked) and
 `merge_conflicts` (over 5% of at least 20 merge jobs in 14 days ended in a
 conflict).

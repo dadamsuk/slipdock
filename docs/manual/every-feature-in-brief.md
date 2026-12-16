@@ -655,11 +655,18 @@ with the tail of the log — and a Cancel button.
   resumes it (agents can pause but not resume); every board in the tree
   shows a banner, and `get_board`/`list_cards` carry `paused`.
 - **Held work says why.** A queued job, an empty claim and the card's jobs
-  name one reason: paused (by whom, why), WIP full, waiting on a card in
-  progress, or no runner online for its pool. With *WIP limits hold
-  automated work* on in the board's settings (`automation_wip`), a full
-  first in-progress list holds jobs and list sends for cards not already in
-  progress; people can still drag cards in.
+  name one reason: paused (by whom, why), WIP full, review queue full,
+  waiting on a card in progress, or no runner online for its pool. With
+  *WIP limits hold automated work* on in the board's settings
+  (`automation_wip`), a full first in-progress list holds jobs and list
+  sends for cards not already in progress; people can still drag cards in.
+- **A review limit.** *Hold new automated work while this many wait on a
+  person* (`review_limit`, the root's, 0 off; `slipdock set-board
+  --review-limit N`): while that many of the tree's items wait on a person
+  (open waits, held cards, review flags a person clears), list sends and
+  build jobs for cards not in progress wait, saying *Review queue full: 12
+  waiting on a person (limit 10)*. Verify, merge and audit jobs and work in
+  progress go on, and it clears by itself as the count drops.
 - **Each card says what is happening to it.** A tile shows one state line
   when a job or a wait is on it ("Building · runner-2 · 7m", "Waiting on
   Dana · 41m", "Held · paused by David: bad deploy", "Failed · … · Next: …"),

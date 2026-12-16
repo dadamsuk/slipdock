@@ -31,7 +31,7 @@ defmodule Slipdock.Runners do
   alias Slipdock.Accounts.UserToken
   alias Slipdock.Boards.{Board, Card}
   alias Slipdock.Runners.{ClaimDrain, ClaimMove, Job, Pause, PoolGrants, Probe, Quarantine}
-  alias Slipdock.Runners.{Recovery, Requeue}
+  alias Slipdock.Runners.{Backpressure, Recovery, Requeue}
   alias Slipdock.Runners.Runner
 
   @pubsub Slipdock.PubSub
@@ -703,13 +703,16 @@ defmodule Slipdock.Runners do
     * `"paused by David: bad deploy"` — its pool or its tree is paused;
     * `"WIP full: In Progress 3/3"` — its board holds automated work at the
       WIP limit (`automation_wip`) and its card isn't in progress already;
+    * `"Review queue full: 12 waiting on a person (limit 10)"` — its tree
+      holds new automated work at its review limit (#4947,
+      `Slipdock.Runners.Backpressure`) and its card isn't in progress already;
     * `"#123 is in progress"` — it waits while anything is (`wait_while_doing`);
     * `"No runner online for pool dev"` — no runner of its pool has been seen
       for three leases. Left out with `claimant: true`: the runner asking is
       online, whatever its last poll says.
 
-  The WIP limit holds work jobs only: a verify or merge job
-  finishes a card's work rather than adding to it (#1807).
+  The WIP limit and the review limit hold work jobs only: a verify or
+  merge job finishes a card's work rather than adding to it (#1807).
   """
   def held_reason(job, opts \\ [])
 
@@ -719,6 +722,9 @@ defmodule Slipdock.Runners do
         Pause.line(pause)
 
       line = wip_held(job) ->
+        line
+
+      line = review_held(job) ->
         line
 
       card = waiting_on(job) ->
@@ -751,17 +757,30 @@ defmodule Slipdock.Runners do
     wip = Map.new(boards, &{&1, wip_full(&1)})
     doing = doing_cards(boards, worked(trees))
     in_doing = MapSet.new(for {_, cards} <- doing, c <- cards, do: c.id)
+    {review, in_progress} = batch_reviews(trees, queued)
 
     for job <- queued,
-        line = batch_held(job, pauses, online, wip, {doing, in_doing}),
+        line = batch_held(job, pauses, online, {wip, review}, {doing, in_doing, in_progress}),
         into: %{} do
       {job.id, line}
     end
   end
 
-  defp batch_held(job, pauses, online, wip, {doing, in_doing}) do
+  # Each tree's full review limit (#4947), and the queued jobs' cards in
+  # progress, worked or not, which it never holds: asked only when a tree
+  # is full.
+  defp batch_reviews(trees, queued) do
+    review = Map.new(trees, &{&1, Backpressure.review_full(&1)})
+
+    if Enum.any?(Map.values(review)),
+      do: {review, cards_in_doing(queued)},
+      else: {review, MapSet.new()}
+  end
+
+  defp batch_held(job, pauses, online, {wip, review}, {doing, in_doing, in_progress}) do
     pause = batch_pause(pauses[job.root_board_id], job)
     full = batch_wip(job, wip, in_doing)
+    review_full = batch_review(job, review, in_progress)
     in_way = batch_in_way(job, doing)
 
     cond do
@@ -771,6 +790,9 @@ defmodule Slipdock.Runners do
       full ->
         {column, count} = full
         wip_line(column, count)
+
+      review_full ->
+        Backpressure.line(review_full)
 
       in_way ->
         "##{in_way.id} is in progress"
@@ -793,6 +815,25 @@ defmodule Slipdock.Runners do
   defp batch_wip(job, wip, in_doing) do
     full = wip[job.board_id]
     if full && not MapSet.member?(in_doing, job.card_id) && not finishing?(job), do: full
+  end
+
+  # The full review limit holding a new work job (#4947).
+  defp batch_review(job, review, in_progress) do
+    full = review[job.root_board_id]
+    if full && review_holds?(job) && not MapSet.member?(in_progress, job.card_id), do: full
+  end
+
+  # The cards of `jobs` sitting in a doing list.
+  defp cards_in_doing(jobs) do
+    ids = jobs |> Enum.map(& &1.card_id) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    from(c in Card,
+      join: col in assoc(c, :column),
+      where: c.id in ^ids and DoingList.doing?(col.category, col.name),
+      select: c.id
+    )
+    |> Repo.all()
+    |> MapSet.new()
   end
 
   # The card in progress a `wait_while_doing` job waits beside.
@@ -841,6 +882,24 @@ defmodule Slipdock.Runners do
       _ -> nil
     end
   end
+
+  # The review line for a new work job on a tree at its review limit
+  # (#4947), unless its card is in progress already.
+  defp review_held(%Job{} = job) do
+    with true <- review_holds?(job),
+         {_count, _limit} = full <- Backpressure.review_full(job.root_board_id),
+         false <- in_doing?(job.card_id) do
+      Backpressure.line(full)
+    else
+      _ -> nil
+    end
+  end
+
+  # The jobs the review limit can hold: new work on a card. Never one that
+  # verifies (audits too), merges, oversees or releases, nor a job with no
+  # card.
+  defp review_holds?(%Job{card_id: nil}), do: false
+  defp review_holds?(%Job{kind: kind}), do: not Enum.member?(wip_exempt_kinds(), kind)
 
   defp in_doing?(card_id) do
     Repo.exists?(
@@ -901,6 +960,18 @@ defmodule Slipdock.Runners do
     |> Enum.filter(&wip_full/1)
   end
 
+  # What the claim may take while the tree is at its review limit (#4947):
+  # a job with no card, or on a card in progress, or one that finishes,
+  # oversees or releases work.
+  defp claimable_at_review_limit(false), do: dynamic(true)
+
+  defp claimable_at_review_limit(true) do
+    dynamic(
+      [job: j],
+      is_nil(j.card_id) or exists(own_card_doing()) or j.kind in ^wip_exempt_kinds()
+    )
+  end
+
   # The job's own card is in a doing list.
   defp own_card_doing do
     from(c in Card,
@@ -949,8 +1020,10 @@ defmodule Slipdock.Runners do
   @doc """
   What a runner of `pool` that got no job is held by, for the claim
   answers: `%{reason: line, pause: pause}` when the pool or tree is paused,
-  `%{reason: line, job: job}` for the oldest queued job something holds, or
-  nil. Never "no runner online": the one asking is.
+  `%{reason: line, job: job}` for the oldest queued job something holds,
+  `%{reason: line, job: nil}` while the tree is at its review limit (#4947:
+  its lists send nothing new), or nil. Never "no runner online": the one
+  asking is.
   """
   def held(%Board{} = board, pool) do
     root_id = Board.root_id(board)
@@ -961,16 +1034,30 @@ defmodule Slipdock.Runners do
         %{reason: Pause.line(pause), pause: pause, job: nil}
 
       nil ->
-        from(j in Job,
-          where: j.root_board_id == ^root_id and j.pool == ^pool and j.status == "queued",
-          order_by: [asc: j.id],
-          limit: 20
-        )
-        |> Repo.all()
-        |> Enum.find_value(fn job ->
-          if reason = held_reason(job, claimant: true),
-            do: %{reason: reason, job: job, pause: nil}
-        end)
+        oldest_held(root_id, pool) || review_hold(root_id)
+    end
+  end
+
+  # The oldest queued job of `pool` something holds, with why.
+  defp oldest_held(root_id, pool) do
+    from(j in Job,
+      where: j.root_board_id == ^root_id and j.pool == ^pool and j.status == "queued",
+      order_by: [asc: j.id],
+      limit: 20
+    )
+    |> Repo.all()
+    |> Enum.find_value(fn job ->
+      if reason = held_reason(job, claimant: true),
+        do: %{reason: reason, job: job, pause: nil}
+    end)
+  end
+
+  # No queued job held, but the tree's lists send nothing new while it is
+  # at its review limit (#4947): say so on the empty claim too.
+  defp review_hold(root_id) do
+    case Backpressure.review_full(root_id) do
+      nil -> nil
+      full -> %{reason: Backpressure.line(full), job: nil, pause: nil}
     end
   end
 
@@ -1298,6 +1385,7 @@ defmodule Slipdock.Runners do
   defp claim_next(runner) do
     now = now()
     wip_full = wip_full_boards(runner.board_id)
+    review_full = not is_nil(Backpressure.review_full(runner.board_id))
     worked = worked(runner.board_id)
 
     candidate =
@@ -1319,6 +1407,8 @@ defmodule Slipdock.Runners do
         where:
           j.board_id not in ^wip_full or exists(own_card_doing()) or
             j.kind in ^wip_exempt_kinds(),
+        # At the review limit (#4947), new work on a card waits.
+        where: ^claimable_at_review_limit(review_full),
         # A merge job (#1656) or an overseer pass (#2068) only goes to a
         # runner that says it takes them.
         where: j.kind not in ^kinds_not_taken(runner),

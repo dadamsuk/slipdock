@@ -5,7 +5,9 @@ defmodule Slipdock.Overseer.Checks.IdleCapacity do
   tree are online and have had no job for the board's `idle_minutes`: the
   work and the hands are both there and nothing joins them.
 
-  It clears when a runner takes work or the ready list empties.
+  It clears when a runner takes work or the ready list empties. A tree
+  held at its review limit (#4947, `Slipdock.Runners.Backpressure`) is
+  not idle: its runners wait on purpose for people to catch up.
   """
   @behaviour Slipdock.Overseer.Check
 
@@ -28,7 +30,8 @@ defmodule Slipdock.Overseer.Checks.IdleCapacity do
   def find(ctx), do: idle(ctx)
 
   defp idle(ctx) do
-    with [_ | _] = runners <- idle_runners(ctx),
+    with nil <- Runners.Backpressure.review_full(ctx.root.id),
+         [_ | _] = runners <- idle_runners(ctx),
          [first | _] = cards <- free_cards(ctx) do
       names = Enum.map_join(runners, ", ", & &1.name)
 

@@ -94,6 +94,31 @@ defmodule SlipdockCLI.SetBoardTest do
     assert JSON.decode!(body) == %{"editors_may_share" => false}
   end
 
+  test "--review-limit N sends the tree's review limit, 0 turning it off (#4947)" do
+    {opts, ["set-board", "docs"], []} =
+      OptionParser.parse(["set-board", "docs", "--review-limit", "10"],
+        strict: SlipdockCLI.switches()
+      )
+
+    assert opts[:review_limit] == 10
+
+    serve([{200, @updated}, {200, @updated}])
+    capture_io(fn -> Boards.run("set-board", ["docs"], review_limit: 10) end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"review_limit" => 10}
+
+    capture_io(fn -> Boards.run("set-board", ["docs"], review_limit: 0) end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"review_limit" => 0}
+  end
+
+  test "--review-limit that isn't a number is refused before anything is sent" do
+    assert {_opts, _args, [{"--review-limit", "many"}]} =
+             OptionParser.parse(["set-board", "docs", "--review-limit", "many"],
+               strict: SlipdockCLI.switches()
+             )
+  end
+
   test "--waiting-unowned and --no-waiting-unowned send the board's setting (#4373)" do
     {opts, ["set-board", "docs"], []} =
       OptionParser.parse(["set-board", "docs", "--waiting-unowned"],

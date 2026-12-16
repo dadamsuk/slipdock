@@ -568,7 +568,11 @@ Work a list with a runner</em>
   and the job&#39;s prompt names that list; for any other job the agent moves the card. A job is held, saying why, while the board is paused, its WIP
   limit is full (<em>
 WIP limits hold automated work</em>
-), or another card is in progress.
+), too much on the tree waits on a
+  person (<em>
+Hold new automated work while this many wait on a person</em>
+), or another
+  card is in progress.
 </p>
 <p phx-r="">
 
@@ -1359,6 +1363,16 @@ A full first in-progress list holds runner jobs too.</dd>
 <dd class="mt-1">
 <code class="break-words">
 slipdock set-board B --automation-wip</code>
+</dd>
+</div>
+<div class="py-2">
+<dt class="font-medium text-base-content">
+Hold new automated work while this many wait on a person</dt>
+<dd class="mt-0.5">
+List sends and build jobs for cards not in progress wait while that many on the tree wait on a person (0, the default, off; the root&#39;s).</dd>
+<dd class="mt-1">
+<code class="break-words">
+slipdock set-board B --review-limit 10</code>
 </dd>
 </div>
 <div class="py-2">

@@ -99,6 +99,8 @@ defmodule SlipdockCLI do
     pattern: :string,
     delivery_metrics: :boolean,
     automation_wip: :boolean,
+    # Hold new automated work while this many wait on a person (#4947).
+    review_limit: :integer,
     bar_required: :boolean,
     bar: :string,
     paths: :string,

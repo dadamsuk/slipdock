@@ -181,6 +181,10 @@ defmodule Slipdock.Boards.Board do
     # (`Slipdock.Releases.default_command/0`). The root board's, as the two
     # above.
     field :release_command, :string
+    # Backpressure (#4947, `Slipdock.Runners.Backpressure`): new automated
+    # work on the tree waits while this many of its items wait on a person.
+    # 0 is off. The root board's, as the release settings.
+    field :review_limit, :integer, default: 0
     # The red release standing on the tree (#2838, #3179,
     # `Slipdock.Releases.red_release/1`): nil, or why (reason, stage,
     # run_url, sha, deployment_id, card_ids, fix_card_id, failed_at). It
@@ -746,6 +750,7 @@ defmodule Slipdock.Boards.Board do
       :release_mode,
       :release_age_cap_hours,
       :release_command,
+      :review_limit,
       :kind,
       :default_view
     ])
@@ -796,6 +801,8 @@ defmodule Slipdock.Boards.Board do
     |> validate_change(:profile_tiers, fn _, tiers -> Slipdock.Profiles.tier_errors(tiers) end)
     |> put_ship_via()
     |> validate_release()
+    |> validate_backpressure()
+    |> refuse_tree_settings_on_sub_board()
     |> update_change(:handoff_label, &trim_to_nil/1)
     |> update_change(:handoff_prompt, &trim_to_nil/1)
     |> validate_length(:handoff_label, max: @handoff_label_length)
@@ -856,27 +863,21 @@ defmodule Slipdock.Boards.Board do
   # The release settings (#2834) belong to the tree: set on its root, read
   # from there by `Slipdock.Releases`, so a sub-board refuses them.
   defp validate_release(changeset) do
-    changeset =
-      changeset
-      |> update_change(:release_mode, fn
-        value when is_binary(value) ->
-          value |> String.trim() |> String.downcase() |> String.replace("-", "_")
+    changeset
+    |> update_change(:release_mode, fn
+      value when is_binary(value) ->
+        value |> String.trim() |> String.downcase() |> String.replace("-", "_")
 
-        value ->
-          value
-      end)
-      |> validate_inclusion(:release_mode, @release_modes, message: "must be on_merge or batched")
-      |> validate_number(:release_age_cap_hours,
-        greater_than_or_equal_to: 1,
-        less_than_or_equal_to: 8760,
-        message: "must be 1 hour to 8760 (a year), or blank for off"
-      )
-      |> validate_release_command()
-
-    case get_field(changeset, :root_id) do
-      nil -> changeset
-      root_id -> refuse_on_sub_board(changeset, root_id)
-    end
+      value ->
+        value
+    end)
+    |> validate_inclusion(:release_mode, @release_modes, message: "must be on_merge or batched")
+    |> validate_number(:release_age_cap_hours,
+      greater_than_or_equal_to: 1,
+      less_than_or_equal_to: 8760,
+      message: "must be 1 hour to 8760 (a year), or blank for off"
+    )
+    |> validate_release_command()
   end
 
   # One line a runner's shell runs (#2835). Blank is the default: the cast
@@ -891,8 +892,36 @@ defmodule Slipdock.Boards.Board do
     |> validate_format(:release_command, ~r/\A[^\r\n\x00]*\z/, message: "must be one line")
   end
 
+  # The backpressure settings (#4947): how much may wait on a person before
+  # new automated work waits too. Read from the root by
+  # `Slipdock.Runners.Backpressure`.
+  defp validate_backpressure(changeset) do
+    changeset
+    # Blank or null is off.
+    |> update_change(:review_limit, &(&1 || 0))
+    |> validate_number(:review_limit,
+      greater_than_or_equal_to: 0,
+      less_than_or_equal_to: 1000,
+      message: "must be 0 (off) to 1000"
+    )
+  end
+
+  # The settings that belong to the whole tree: set on its root and read
+  # from there, so a sub-board refuses them.
+  @tree_settings [:release_mode, :release_age_cap_hours, :release_command, :review_limit]
+
+  @doc "The settings set on a tree's root board only, which a sub-board refuses."
+  def tree_settings, do: @tree_settings
+
+  defp refuse_tree_settings_on_sub_board(changeset) do
+    case get_field(changeset, :root_id) do
+      nil -> changeset
+      root_id -> refuse_on_sub_board(changeset, root_id)
+    end
+  end
+
   defp refuse_on_sub_board(changeset, root_id) do
-    [:release_mode, :release_age_cap_hours, :release_command]
+    @tree_settings
     |> Enum.filter(&Map.has_key?(changeset.changes, &1))
     |> Enum.reduce(changeset, fn field, cs ->
       add_error(cs, field, "is set on the tree's root board (#{root_code(root_id)})")

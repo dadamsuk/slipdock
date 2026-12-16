@@ -265,6 +265,9 @@ defmodule Slipdock.Portable.Export do
       release_mode: board.release_mode,
       release_age_cap_hours: board.release_age_cap_hours,
       release_command: board.release_command,
+      # New automated work waits at this many waiting on a person (#4947):
+      # a root board's.
+      review_limit: board.review_limit,
       kind: board.kind,
       archived: board.archived_at != nil,
       # A sub-board hangs off a card; a root board hangs off nothing.

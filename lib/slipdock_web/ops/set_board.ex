@@ -60,6 +60,13 @@ defmodule SlipdockWeb.Ops.SetBoard do
       {"vote_max", %{type: "integer", description: "Most votes one person may put on a card."}},
       {"automation_wip",
        %{type: "boolean", description: "WIP limits hold runner jobs and list_top sends."}},
+      {"review_limit",
+       %{
+         type: "integer",
+         description:
+           "Hold new automated work while this many items on the tree wait on a person; " <>
+             "0 off (the default). Root board only."
+       }},
       {"agentic_building",
        %{
          type: "boolean",
@@ -239,6 +246,7 @@ defmodule SlipdockWeb.Ops.SetBoard do
           "editors_may_share" => %{param: "editors_may_share"},
           "waiting_unowned" => %{param: "waiting_unowned"},
           "automation_wip" => %{param: "automation_wip"},
+          "review_limit" => %{param: "review_limit"},
           # on|off, worked out by the CLI.
           "agentic_building" => %{param: "agentic_building", read: :parsed},
           "profiles" => %{param: "profiles", read: :parsed},

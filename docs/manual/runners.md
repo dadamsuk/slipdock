@@ -257,10 +257,29 @@ is at its limit, runner jobs and list sends for cards not already in
 progress wait. Jobs that verify or merge a card don't: they finish work
 rather than adding to it. People can still drag cards in.
 
+**A review limit: new work waits while people catch up.** Runners can
+finish work faster than people review it. Set **Hold new automated work
+while this many wait on a person** on the root board's [Agentic
+Building](the-header-and-the-avatar-menu.md#agentic-building) page
+(`slipdock set-board <board> --review-limit 10`; 0, the default, is off).
+It counts the tree's items waiting on a person, each card once, as
+*Waiting on you* counts them: open waits, cards held for a person to merge,
+and cards flagged `review` that a person has to clear (not one a verifier
+agent or the merge runner will). At or over the limit, lists send no new
+cards (list-top rules and Housekeeping feeds) and build jobs for cards not
+already in progress wait. Jobs that verify, merge or audit, and work
+already in progress, go on, and people can still drag cards in. Nothing
+needs letting off: once the count drops below the limit, held work goes
+by itself. The health monitor doesn't call a feed or a runner held this
+way idle.
+
 **Held work says why.** A queued job that isn't being handed out says one
 reason, the same in the card's jobs, `slipdock jobs`, an empty claim and the
 card's state line: *paused by David: bad deploy*, *WIP full: In Progress
-3/3*, *#123 is in progress*, or *No runner online for pool dev*.
+3/3*, *Review queue full: 12 waiting on a person (limit 10)*, *#123 is in
+progress*, or *No runner online for pool dev*. While the tree is at its
+review limit, an empty claim says so even with nothing queued: its lists
+send nothing new.
 
 **Connect a runner**, in the board's Automations panel, is the way in: it
 opens a dialog of its own. Pick where the work should happen — a machine

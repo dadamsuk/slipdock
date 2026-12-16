@@ -213,9 +213,14 @@ defmodule SlipdockWeb.AgenticLive.Index do
        b.wait_default_after && "after #{Slipdock.WaitDefaults.format(b.wait_default_after)}"},
       {"findings", "findings", "Findings promoted", b.findings_propose_at > 0,
        b.findings_propose_at > 0 && "at #{b.findings_propose_at}"},
-      {"wip", "runners", "WIP holds automation", b.automation_wip, nil}
+      {"wip", "runners", "WIP holds automation", b.automation_wip, nil},
+      review_rule(Slipdock.Runners.Backpressure.review_limit(b))
     ]
   end
+
+  # The tree's review limit (#4947), the root's.
+  defp review_rule(0), do: {"review", "runners", "Review limit", false, nil}
+  defp review_rule(limit), do: {"review", "runners", "Review limit", true, "at #{limit}"}
 
   # A level as the page says it (#3552).
   defp sensitivity_label("low"), do: "Low: agents decide; nothing held by its profile"
@@ -230,6 +235,12 @@ defmodule SlipdockWeb.AgenticLive.Index do
     do: "Batched: merges wait for a release, at most #{hours} hours."
 
   defp release_text(_root), do: "On merge: each merge deploys."
+
+  # The root's review limit, read from a sub-board (#4947).
+  defp review_limit_text(limit) when is_integer(limit) and limit > 0,
+    do: "New automated work waits while #{limit} or more wait on a person."
+
+  defp review_limit_text(_off), do: "Off: new automated work never waits on review."
 
   # `wait_default_after` (#2096) as typed, else the saved minutes as `4h`.
   defp wait_default_text(form) do
@@ -948,7 +959,8 @@ defmodule SlipdockWeb.AgenticLive.Index do
     ~H"""
     <.section id="runners" icon="hero-cpu-chip" title="Runners">
       <:about>
-        How the board's runner jobs wait, and how long their logs stay.
+        How the board's runner jobs wait, for a full list or for people to catch up,
+        and how long their logs stay.
       </:about>
       <.switch
         field={@form[:automation_wip]}
@@ -959,6 +971,31 @@ defmodule SlipdockWeb.AgenticLive.Index do
         send cards wait, unless the card is in progress already. People can still drag
         cards in.
       </.switch>
+      <div id="board-review-limit" class="space-y-1">
+        <%= if @root do %>
+          <span class="field-label">Hold new automated work while this many wait on a person</span>
+          <p id="board-review-limit-read" class="text-sm text-base-content/70">
+            {review_limit_text(@root.review_limit)}
+          </p>
+          <.set_on_root root={@root} what="The review limit" />
+        <% else %>
+          <.input
+            field={@form[:review_limit]}
+            id="board-review-limit-input"
+            type="number"
+            min="0"
+            max="1000"
+            label="Hold new automated work while this many wait on a person"
+            class="input field w-24"
+          />
+          <p class="text-xs text-base-content/60">
+            Counts the tree's open waits, cards held for a person to merge and cards flagged
+            review that a person has to clear. At the limit, lists send no new cards and new
+            build jobs wait, saying why; verify, merge and audit jobs and work in progress
+            go on. It clears by itself as the count drops. 0 is off.
+          </p>
+        <% end %>
+      </div>
       <div id="board-job-logs" class="space-y-1">
         <span class="field-label">Runner job logs</span>
         <%= if @root do %>

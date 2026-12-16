@@ -4758,6 +4758,8 @@ set-board</span>
 <span class="inline-block max-w-full">
 [--automation-wip | --no-automation-wip]</span>
 <span class="inline-block max-w-full">
+[--review-limit N]</span>
+<span class="inline-block max-w-full">
 [--agentic-building on|off]</span>
 <span class="inline-block max-w-full">
 [--job-log-hours N]</span>
@@ -4840,6 +4842,12 @@ hour in progress with nobody on it on your
 Waiting on you (off by default; top board);
 --automation-wip makes the first in-progress list&#39;s
 WIP limit hold runner jobs and list sends;
+--review-limit N holds new automated work (list
+sends, build jobs for cards not in progress) while
+N or more on the tree wait on a person: open
+waits, held cards, review flags a person clears;
+verify, merge and audit jobs go on (0 off, the
+default; set on the top board);
 --agentic-building on puts an Agentic Building item
 on the board menu in the web app, opening the page
 that holds the agent settings; off hides it and
@@ -6380,7 +6388,7 @@ P</span>
 </code>
 </dt>
 <dd class="mt-1 break-words text-sm text-base-content/70">
-take the next queued job as this session (prints &quot;nothing queued&quot; when there is none, or why work is held: paused, WIP full…)</dd>
+take the next queued job as this session (prints &quot;nothing queued&quot; when there is none, or why work is held: paused, WIP full, review queue full…)</dd>
 </div>
 <div class="min-w-0 py-3" data-role="cli-command">
 <dt>
