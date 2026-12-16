@@ -412,6 +412,76 @@ defmodule Slipdock.RunnersTest do
                Runners.finish(ctx.runner, ctx.job.id, %{exit: "127"})
     end
 
+    test "127 for a kind the runner doesn't take still says it has no such job kind", ctx do
+      # Whatever was noted before it, the unknown kind is the refusal.
+      output =
+        "slipdock-runner: the runner's settings changed\n" <>
+          "no such job kind: release (this runner takes build, verify)\n"
+
+      assert {:ok, %{status: "failed", exit_code: 127, error: "the runner has no such job kind"}} =
+               Runners.finish(ctx.runner, ctx.job.id, %{exit: "127", output: output})
+    end
+
+    test "127 for a job refused before running gives the daemon's own reason (#4957)", ctx do
+      reason =
+        "a job of trust tier member runs the runner's before hook in a container, " <>
+          "and the runner's image: no image is named"
+
+      output = """
+      slipdock-runner: worktree /tmp/lanes/card-1 on branch card-1
+      slipdock-runner: #{reason}
+      """
+
+      assert {:ok, %{status: "failed", exit_code: 127, error: ^reason}} =
+               Runners.finish(ctx.runner, ctx.job.id, %{exit: "127", output: output})
+
+      assert Repo.get!(Slipdock.Runners.Job, ctx.job.id).error == reason
+    end
+
+    test "a refusal's reason passes over the worktree clean-up noted after it" do
+      output = """
+      slipdock-runner: the before hook failed (exit 127), so the job was not run
+      slipdock-runner: worktree /tmp/lanes/card-1 removed
+      """
+
+      assert Runners.refusal(output) ==
+               "the before hook failed (exit 127), so the job was not run"
+
+      assert Runners.refusal("slipdock-runner: worktree /tmp/x removed\n") ==
+               "worktree /tmp/x removed"
+    end
+
+    test "refusals with no tier entry, egress or verify trouble each read as themselves" do
+      for reason <- [
+            "no runner for trust tier member: the machine has no entry for it",
+            "network allowlist: can't start the proxy: address in use",
+            "verify: can't clone the repository"
+          ] do
+        assert Runners.refusal(
+                 "slipdock-runner: network allowlist: only example.com:443\n" <>
+                   "slipdock-runner: #{reason}\n"
+               ) == reason
+      end
+    end
+
+    test "a 127 with no note, as from an older daemon, keeps the old label" do
+      assert Runners.refusal(nil) == "the runner has no such job kind"
+      assert Runners.refusal("sh: 1: claude: not found\n") == "the runner has no such job kind"
+    end
+
+    test "a long refusal is cut to fit the error column", ctx do
+      reason = String.duplicate("x", 400)
+
+      assert {:ok, %{error: error}} =
+               Runners.finish(ctx.runner, ctx.job.id, %{
+                 exit: "127",
+                 output: "slipdock-runner: " <> reason
+               })
+
+      assert String.length(error) == 255
+      assert String.ends_with?(error, "…")
+    end
+
     test "a status the runner names wins over the exit code", ctx do
       assert {:ok, %{status: "timeout", exit_code: 124}} =
                Runners.finish(ctx.runner, ctx.job.id, %{exit: "124", status: "timeout"})
