@@ -122,16 +122,14 @@ defmodule Slipdock.Verified.Prompts do
     decide = length(judging) + 3
     ask_check = if diff, do: "", else: " --check ask=ok"
     ask_part = if diff, do: "", else: "`ask=ok|misses`, "
-    cold = cold_read?(card, board)
-    cold_check = if cold, do: " --check cold_read=B:\"<your two sentences>\"", else: ""
-    cold_part = if cold, do: "`cold_read=<A|B|C|D>:<your two sentences>`, ", else: ""
+    {cold_block, cold_check, cold_part} = cold_read_parts(card, board)
 
     """
     #{verify_heading(card, board, url, diff)}
 
     Another agent did the work and submitted it. You are the second agent: don't change the code or the card beyond your decision. #{inputs_sentence(diff)}
     #{judge_data()}
-    #{if cold, do: "\n" <> cold_read_step(card, board), else: ""}#{resubmission_block(card, previous, cuts, diff)}#{audit_misses_block(card, misses, cuts)}
+    #{cold_block}#{resubmission_block(card, previous, cuts, diff)}#{audit_misses_block(card, misses, cuts)}
     #{card_block(card, board, judging, diff)}
     #{decide}. Decide once, and report the decision as a step first (`deciding: accept` or `deciding: reject`):
        - `slipdock verify #{card.id} accept#{at} --reason "what you checked, each check in turn"#{cold_check}#{ask_check} --check bar:1=ok …`
@@ -144,8 +142,6 @@ defmodule Slipdock.Verified.Prompts do
     """
   end
 
-  # A verify job judged on the diff and the bar (#3522) names the card by
-  # its id alone: its title and its board's name are text like any other.
   @doc """
   Whether a verify job of `card` starts with the cold read (#4952): it
   judges a change (`diff_only?/2`: never a spike, a `--no-code` completion
@@ -153,6 +149,16 @@ defmodule Slipdock.Verified.Prompts do
   job at all). An audit never repeats it.
   """
   def cold_read?(%Card{} = card, %Board{} = board), do: diff_only?(card, board)
+
+  # The cold read's pieces of the verify prompt (#4952): its step, and its
+  # check in the example verdicts and the list of parts; none without it.
+  defp cold_read_parts(card, board) do
+    if cold_read?(card, board),
+      do:
+        {"\n" <> cold_read_step(card, board), " --check cold_read=B:\"<your two sentences>\"",
+         "`cold_read=<A|B|C|D>:<your two sentences>`, "},
+      else: {"", "", ""}
+  end
 
   @doc """
   The cold read (#4952), the verify prompt's first step: what the change
@@ -179,6 +185,8 @@ defmodule Slipdock.Verified.Prompts do
     """
   end
 
+  # A verify job judged on the diff and the bar (#3522) names the card by
+  # its id alone: its title and its board's name are text like any other.
   defp verify_heading(card, _board, url, true),
     do: "Verify card ##{card.id} before it counts as done: #{url}"
 
