@@ -4760,6 +4760,10 @@ set-board</span>
 <span class="inline-block max-w-full">
 [--review-limit N]</span>
 <span class="inline-block max-w-full">
+[--rejection-trip N]</span>
+<span class="inline-block max-w-full">
+[--rejection-window M]</span>
+<span class="inline-block max-w-full">
 [--agentic-building on|off]</span>
 <span class="inline-block max-w-full">
 [--job-log-hours N]</span>
@@ -4848,6 +4852,12 @@ N or more on the tree wait on a person: open
 waits, held cards, review flags a person clears;
 verify, merge and audit jobs go on (0 off, the
 default; set on the top board);
+--rejection-trip N [--rejection-window M] pauses
+the pool that built the card when N of the tree&#39;s
+last M verify verdicts (10 unless set) since a
+person last resumed are rejections, alerting and
+emailing the owner; only a person resumes (0 off,
+the default; set on the top board);
 --agentic-building on puts an Agentic Building item
 on the board menu in the web app, opening the page
 that holds the agent settings; off hides it and

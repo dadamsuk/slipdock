@@ -2103,6 +2103,20 @@ progress wait. Verify, merge, audit, overseer and release jobs never do.
 It clears by itself when the count drops; with nothing queued, an empty
 claim still says it.
 
+**The rejection trip** pauses instead of holding. With the root board's
+`rejection_trip` above 0 (of its last `rejection_window` verdicts, 10
+unless set; the owner's, set on the root from the Agentic Building page,
+`PATCH /api/boards/:board`, MCP `update_board` or `slipdock set-board
+--rejection-trip N --rejection-window M`), each rejection counts the
+tree's verify verdicts, newest first, since a person last resumed a pause
+on the tree. At N rejections the server pauses the pool of the rejected
+card's newest build job (the whole tree when none built it), with
+`agent` `threshold` and the reason `6 of the last 10 verdicts were
+rejections`, so the held line is `paused by threshold: 6 of the last 10
+verdicts were rejections`. An urgent alert goes on the root board and its
+owner is emailed. Only a person resumes it, and the resume starts the
+count afresh.
+
 **Connecting one** is easiest with the wizard, which the board's
 Automations panel shows as *Connect a runner*: `POST
 /api/boards/:board/runners/setup` with `scenario` (`daemon`, `loop`,
@@ -4789,13 +4803,13 @@ POST   /api/runner/claim
            set_board: takes name, code, shortcut, description, color, simple, kind, default_view,
            add_card, add_page, add_document, page_card_features, show_pulse, in_glance,
            close_on_complete, editors_may_share, waiting_unowned, vote_budget, vote_max,
-           automation_wip, review_limit, agentic_building, delivery_metrics, incident_tag,
-           hotfix_window_hours, not_shipped_minutes, card_ref_pattern, handoff_label,
-           handoff_prompt, inbound_senders, sensitive_paths, bar_required, evidence_required,
-           verify_work, verify_pool, verify_rejection_limit, verify_audit, ship_via, release_mode,
-           release_age_cap_hours, release_command, profiles, profile_tiers, job_log_hours,
-           failure_log_hours, findings_propose_at, wait_default_after, sensitivity, wait_routes;
-           needs to own the board
+           automation_wip, review_limit, rejection_trip, rejection_window, agentic_building,
+           delivery_metrics, incident_tag, hotfix_window_hours, not_shipped_minutes,
+           card_ref_pattern, handoff_label, handoff_prompt, inbound_senders, sensitive_paths,
+           bar_required, evidence_required, verify_work, verify_pool, verify_rejection_limit,
+           verify_audit, ship_via, release_mode, release_age_cap_hours, release_command, profiles,
+           profile_tiers, job_log_hours, failure_log_hours, findings_propose_at,
+           wait_default_after, sensitivity, wait_routes; needs to own the board
     DELETE /api/boards/:board
            delete_board: no params; needs to own the board
     POST   /api/boards/:board/archive

@@ -101,6 +101,9 @@ defmodule SlipdockCLI do
     automation_wip: :boolean,
     # Hold new automated work while this many wait on a person (#4947).
     review_limit: :integer,
+    # Pause the runners at N of the last M verdicts rejected (#4948).
+    rejection_trip: :integer,
+    rejection_window: :integer,
     bar_required: :boolean,
     bar: :string,
     paths: :string,

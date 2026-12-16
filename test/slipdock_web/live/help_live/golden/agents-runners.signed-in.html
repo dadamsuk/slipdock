@@ -978,7 +978,16 @@ slipdock pause</code>
       person can resume, and an agent that sees <code>
 paused</code>
 
-      takes nothing and stops.
+      takes nothing and stops. With
+      <strong>
+Pause runners when N of the last M verdicts are rejections</strong>
+
+      set on the root&#39;s Agentic Building page, the server pulls it itself: N rejections among
+      the tree&#39;s last M verify verdicts since the last resume pause the pool that built the
+      card (<em>
+paused by threshold: 6 of the last 10 verdicts were rejections</em>
+), with an
+      alert and an email to the owner; resuming starts the count afresh.
       Held jobs say why: paused, WIP full (with <strong>
 WIP limits hold automated work</strong>
 

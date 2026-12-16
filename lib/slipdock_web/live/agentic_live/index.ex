@@ -115,7 +115,7 @@ defmodule SlipdockWeb.AgenticLive.Index do
 
   def handle_event("save", %{"board" => params}, socket) do
     board = socket.assigns.board
-    params = Map.take(params, Enum.map(AgenticBuilding.fields(), &to_string/1))
+    params = Map.take(params, Enum.map(AgenticBuilding.form_fields(), &to_string/1))
 
     with {:ok, board} <- save_routes(board, params["wait_routes"]),
          {:ok, board} <- Boards.update_board(board, Map.delete(params, "wait_routes")) do
@@ -214,9 +214,16 @@ defmodule SlipdockWeb.AgenticLive.Index do
       {"findings", "findings", "Findings promoted", b.findings_propose_at > 0,
        b.findings_propose_at > 0 && "at #{b.findings_propose_at}"},
       {"wip", "runners", "WIP holds automation", b.automation_wip, nil},
-      review_rule(Slipdock.Runners.Backpressure.review_limit(b))
+      review_rule(Slipdock.Runners.Backpressure.review_limit(b)),
+      trip_rule(Slipdock.Runners.Backpressure.rejection_trip(b))
     ]
   end
+
+  # The tree's rejection trip (#4948), the root's.
+  defp trip_rule({0, _window}), do: {"trip", "runners", "Rejection trip", false, nil}
+
+  defp trip_rule({trip, window}),
+    do: {"trip", "runners", "Rejection trip", true, "#{trip} of #{window}"}
 
   # The tree's review limit (#4947), the root's.
   defp review_rule(0), do: {"review", "runners", "Review limit", false, nil}
@@ -241,6 +248,12 @@ defmodule SlipdockWeb.AgenticLive.Index do
     do: "New automated work waits while #{limit} or more wait on a person."
 
   defp review_limit_text(_off), do: "Off: new automated work never waits on review."
+
+  # The root's rejection trip, read from a sub-board (#4948).
+  defp trip_text(%Board{rejection_trip: 0}), do: "Off: no run of rejections pauses the runners."
+
+  defp trip_text(%Board{rejection_trip: trip, rejection_window: window}),
+    do: "The runners pause when #{trip} of the last #{window} verdicts are rejections."
 
   # `wait_default_after` (#2096) as typed, else the saved minutes as `4h`.
   defp wait_default_text(form) do
@@ -993,6 +1006,43 @@ defmodule SlipdockWeb.AgenticLive.Index do
             review that a person has to clear. At the limit, lists send no new cards and new
             build jobs wait, saying why; verify, merge and audit jobs and work in progress
             go on. It clears by itself as the count drops. 0 is off.
+          </p>
+        <% end %>
+      </div>
+      <div id="board-rejection-trip" class="space-y-1">
+        <%= if @root do %>
+          <span class="field-label">Pause runners when N of the last M verdicts are rejections</span>
+          <p id="board-rejection-trip-read" class="text-sm text-base-content/70">
+            {trip_text(@root)}
+          </p>
+          <.set_on_root root={@root} what="The rejection trip" />
+        <% else %>
+          <span class="field-label">Pause runners when N of the last M verdicts are rejections</span>
+          <div class="flex flex-wrap items-end gap-3">
+            <.input
+              field={@form[:rejection_trip]}
+              id="board-rejection-trip-input"
+              type="number"
+              min="0"
+              max="100"
+              label="N rejections"
+              class="input field w-24"
+            />
+            <.input
+              field={@form[:rejection_window]}
+              id="board-rejection-window-input"
+              type="number"
+              min="1"
+              max="100"
+              label="of the last M verdicts"
+              class="input field w-24"
+            />
+          </div>
+          <p class="text-xs text-base-content/60">
+            Counts the tree's verify verdicts, newest first, since a person last resumed its
+            runners. At N rejections the pool that built the last rejected card is paused, an
+            alert goes up and you get an email; only a person resumes it, and resuming starts
+            the count afresh. 0 is off.
           </p>
         <% end %>
       </div>

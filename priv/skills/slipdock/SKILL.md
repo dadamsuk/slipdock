@@ -697,7 +697,9 @@ paused by …`: take nothing and stop. A held job says why in one reason (paused
 In Progress 3/3` when the owner turned on `set-board --automation-wip`, `Review queue
 full: N waiting on a person (limit L)` while the tree's `--review-limit` is reached, `#N is
 in progress`, no runner online). A review-queue hold clears when people answer waits and
-review cards: don't work around it.
+review cards: don't work around it. `paused by threshold: N of the last M verdicts were
+rejections` is the tree's rejection trip (`set-board --rejection-trip`): too many
+rejections in a row. Take nothing, stop, and leave the resume to a person.
 
 Every runner job's prompt ends by saying it runs unattended (nobody answers questions). A
 Claude runner may use the Slipdock MCP tools without asking, for the tools its machine's own file

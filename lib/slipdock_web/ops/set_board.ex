@@ -67,6 +67,20 @@ defmodule SlipdockWeb.Ops.SetBoard do
            "Hold new automated work while this many items on the tree wait on a person; " <>
              "0 off (the default). Root board only."
        }},
+      {"rejection_trip",
+       %{
+         type: "integer",
+         description:
+           "Pause the runners when this many of the tree's last rejection_window verify " <>
+             "verdicts are rejections; 0 off (the default). Root board only."
+       }},
+      {"rejection_window",
+       %{
+         type: "integer",
+         description:
+           "How many of the tree's latest verdicts the rejection trip counts (default 10). " <>
+             "Root board only."
+       }},
       {"agentic_building",
        %{
          type: "boolean",
@@ -247,6 +261,8 @@ defmodule SlipdockWeb.Ops.SetBoard do
           "waiting_unowned" => %{param: "waiting_unowned"},
           "automation_wip" => %{param: "automation_wip"},
           "review_limit" => %{param: "review_limit"},
+          "rejection_trip" => %{param: "rejection_trip"},
+          "rejection_window" => %{param: "rejection_window"},
           # on|off, worked out by the CLI.
           "agentic_building" => %{param: "agentic_building", read: :parsed},
           "profiles" => %{param: "profiles", read: :parsed},

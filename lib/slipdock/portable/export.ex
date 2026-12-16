@@ -268,6 +268,9 @@ defmodule Slipdock.Portable.Export do
       # New automated work waits at this many waiting on a person (#4947):
       # a root board's.
       review_limit: board.review_limit,
+      # Pause the runners at N of the last M verdicts rejected (#4948).
+      rejection_trip: board.rejection_trip,
+      rejection_window: board.rejection_window,
       kind: board.kind,
       archived: board.archived_at != nil,
       # A sub-board hangs off a card; a root board hangs off nothing.

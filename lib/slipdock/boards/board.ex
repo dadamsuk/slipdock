@@ -185,6 +185,12 @@ defmodule Slipdock.Boards.Board do
     # work on the tree waits while this many of its items wait on a person.
     # 0 is off. The root board's, as the release settings.
     field :review_limit, :integer, default: 0
+    # The rejection trip (#4948, `Slipdock.Runners.Backpressure`): the
+    # tree's runners pause when `rejection_trip` of the last
+    # `rejection_window` verify verdicts are rejections. A trip of 0 is off.
+    # The root board's, as `review_limit`.
+    field :rejection_trip, :integer, default: 0
+    field :rejection_window, :integer, default: 10
     # The red release standing on the tree (#2838, #3179,
     # `Slipdock.Releases.red_release/1`): nil, or why (reason, stage,
     # run_url, sha, deployment_id, card_ids, fix_card_id, failed_at). It
@@ -751,6 +757,8 @@ defmodule Slipdock.Boards.Board do
       :release_age_cap_hours,
       :release_command,
       :review_limit,
+      :rejection_trip,
+      :rejection_window,
       :kind,
       :default_view
     ])
@@ -892,6 +900,9 @@ defmodule Slipdock.Boards.Board do
     |> validate_format(:release_command, ~r/\A[^\r\n\x00]*\z/, message: "must be one line")
   end
 
+  # The longest window the rejection trip looks back over (#4948).
+  @max_rejection_window 100
+
   # The backpressure settings (#4947): how much may wait on a person before
   # new automated work waits too. Read from the root by
   # `Slipdock.Runners.Backpressure`.
@@ -904,11 +915,43 @@ defmodule Slipdock.Boards.Board do
       less_than_or_equal_to: 1000,
       message: "must be 0 (off) to 1000"
     )
+    # The rejection trip (#4948): N of the last M verdicts. Blank is off,
+    # and a blank window the default 10.
+    |> update_change(:rejection_trip, &(&1 || 0))
+    |> update_change(:rejection_window, &(&1 || 10))
+    # At most the window, below, so at most its own most.
+    |> validate_number(:rejection_trip,
+      greater_than_or_equal_to: 0,
+      message: "must be 0 (off) or more"
+    )
+    |> validate_number(:rejection_window,
+      greater_than_or_equal_to: 1,
+      less_than_or_equal_to: @max_rejection_window,
+      message: "must be 1 to #{@max_rejection_window} verdicts"
+    )
+    |> validate_trip_in_window()
+  end
+
+  # N of the last M can't ask for more rejections than the window holds.
+  defp validate_trip_in_window(changeset) do
+    trip = get_field(changeset, :rejection_trip)
+    window = get_field(changeset, :rejection_window)
+
+    if trip > window,
+      do: add_error(changeset, :rejection_trip, "can't be more than the window (#{window})"),
+      else: changeset
   end
 
   # The settings that belong to the whole tree: set on its root and read
   # from there, so a sub-board refuses them.
-  @tree_settings [:release_mode, :release_age_cap_hours, :release_command, :review_limit]
+  @tree_settings [
+    :release_mode,
+    :release_age_cap_hours,
+    :release_command,
+    :review_limit,
+    :rejection_trip,
+    :rejection_window
+  ]
 
   @doc "The settings set on a tree's root board only, which a sub-board refuses."
   def tree_settings, do: @tree_settings

@@ -370,6 +370,10 @@ defmodule SlipdockWeb.API.JSON do
       # New automated work waits while this many on the tree wait on a
       # person (#4947), the tree root's; 0 off.
       review_limit: Slipdock.Runners.Backpressure.review_limit(b),
+      # Pause the runners when N of the last M verdicts are rejections
+      # (#4948), the tree root's; a trip of 0 off.
+      rejection_trip: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 0),
+      rejection_window: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 1),
       # Agentic Building (#2011): the board menu's item and page for these
       # settings. Off hides them; the settings below hold either way.
       agentic_building: b.agentic_building,
@@ -500,6 +504,10 @@ defmodule SlipdockWeb.API.JSON do
       # New automated work waits while this many on the tree wait on a
       # person (#4947), the tree root's; 0 off.
       review_limit: Slipdock.Runners.Backpressure.review_limit(b),
+      # Pause the runners when N of the last M verdicts are rejections
+      # (#4948), the tree root's; a trip of 0 off.
+      rejection_trip: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 0),
+      rejection_window: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 1),
       # Agentic Building (#2011): the board menu's item and page for these
       # settings. Off hides them; the settings below hold either way.
       agentic_building: b.agentic_building,

@@ -1654,6 +1654,16 @@
         "required": false
       },
       {
+        "name": "rejection_trip",
+        "type": "any",
+        "required": false
+      },
+      {
+        "name": "rejection_window",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "agentic_building",
         "type": "any",
         "required": false
@@ -1899,6 +1909,12 @@
         "profiles": {
           "param": "profiles",
           "read": "parsed"
+        },
+        "rejection_trip": {
+          "param": "rejection_trip"
+        },
+        "rejection_window": {
+          "param": "rejection_window"
         },
         "release_age_cap": {
           "param": "release_age_cap_hours",

@@ -5,7 +5,7 @@ defmodule Slipdock.AgenticBuilding do
   (`SlipdockWeb.AgenticLive.Index`) that holds every setting about it:
   sensitivity (#3552), verified work, releases (#2834), profiles and the human tier, findings, who gets
   asked, handoffs, WIP limits holding automated work, the review limit
-  (#4947) and runner job logs.
+  (#4947), the rejection trip (#4948) and runner job logs.
 
   The switch only shows and hides: off, every setting keeps its value and
   goes on holding, so work already running keeps its rules. `live_rules/1`
@@ -38,12 +38,19 @@ defmodule Slipdock.AgenticBuilding do
     {:handoff_prompt, nil, "Handoff instructions"},
     {:automation_wip, false, "WIP limits holding automated work"},
     {:review_limit, 0, "A review limit"},
+    {:rejection_trip, 0, "A rejection trip"},
     {:job_log_hours, 24, "Job log retention"},
     {:failure_log_hours, 168, "Failure log retention"}
   ]
 
   @doc "The settings the page holds, as board fields."
   def fields, do: Enum.map(@rules, &elem(&1, 0))
+
+  @doc """
+  The fields the page's form saves: `fields/0`, and the rejection trip's
+  window (#4948), which holds nothing while the trip is off.
+  """
+  def form_fields, do: fields() ++ [:rejection_window]
 
   @doc "Whether the board shows its Agentic Building item and page."
   def on?(%Board{agentic_building: on}), do: on == true

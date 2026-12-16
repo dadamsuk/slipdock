@@ -382,6 +382,8 @@ defmodule Slipdock.Verified.Decisions do
       Outcome.comment(card, "**Rejected** by #{by}.", Outcome.with_parts(reason, checks), user)
       Slipdock.Findings.Signals.rejected(card, reason, checks, actor)
       Circling.after_rejection(card, count, Rejections.rejection_comments(card), user)
+      # Too many of the tree's verdicts rejections: its runners pause (#4948).
+      Slipdock.Runners.Backpressure.after_rejection(card)
       if over, do: ask_a_person(card, count, limit, actor, user)
       Outcome.send_back(card, "Rework: rejected by #{by}, reason under Verification", actor, user)
     end
