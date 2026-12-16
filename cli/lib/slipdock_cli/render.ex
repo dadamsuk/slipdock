@@ -3232,7 +3232,8 @@ defmodule SlipdockCLI.Render do
     notes = checks["notes"] || %{}
     carried = checks["carried"] || %{}
 
-    (check_part("the ask", checks["ask"], carried_note(notes["ask"], carried["ask"])) ++
+    (cold_read_part(checks["cold_read"]) ++
+       check_part("the ask", checks["ask"], carried_note(notes["ask"], carried["ask"])) ++
        for(
          b <- checks["bar"] || [],
          do:
@@ -3285,6 +3286,13 @@ defmodule SlipdockCLI.Render do
 
   defp mutant_parts(_), do: []
 
+  # The cold read (#4952): what the verifier read the diff as, before the
+  # bar, and its grade against it. It only reports.
+  defp cold_read_part(%{"grade" => grade} = c),
+    do: [{"cold read", "grade " <> grade, c["reading"]}]
+
+  defp cold_read_part(_), do: []
+
   # A docs card the server accepted with no verify job (#1953).
   defp not_verified_part(p) when is_binary(p),
     do: [{"not verified", "unverified", "profile #{p}: no verify job runs for it"}]
@@ -3325,6 +3333,7 @@ defmodule SlipdockCLI.Render do
     mark =
       cond do
         Enum.member?(~w(pre-existing nit unverified n/a), result) -> "○"
+        String.starts_with?(result, "grade ") -> "○"
         Enum.member?(~w(misses fail broken disputed important survived), result) -> "✗"
         true -> "✓"
       end

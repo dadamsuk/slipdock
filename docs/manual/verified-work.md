@@ -185,8 +185,9 @@ submitted it, and **Accept** and **Reject** for anyone who can edit it.
   (repeat `--check`, or `--checks-file F`, one per line), MCP
   `verify_card` `checks`, or `"checks": [...]` on the REST call. The parts
   are `ask=ok|misses`, `bar:<n>=ok|fail`, `suite=<passed>:<failed>`,
-  `rule:<id>=ok|broken|n/a|pre-existing`, `handbook_line=ok|disputed` and
-  `evidence=ok|disputed` (the evidence's format), each with
+  `rule:<id>=ok|broken|n/a|pre-existing`, `handbook_line=ok|disputed`,
+  `evidence=ok|disputed` (the evidence's format) and
+  `cold_read=<A|B|C|D>:<two sentences>` (the cold read, below), each with
   `:<why>` if it needs one. **A rejection names every instance found**:
   once the verifier finds a rule broken, it looks for every other instance
   of the same break the card could have missed (the same list, the same
@@ -333,6 +334,21 @@ B --verify-pool checkers`, `PATCH /api/boards/:board {"verify_pool":
 [runner](runners.md) pool as a job of kind `verify`. Its prompt carries the
 card's link, what it asks (its description), its bar, the evidence and
 commit, and the two `slipdock verify` commands to decide with.
+
+**Every verify job of a change starts with a cold read** (#4952). Before
+it reads the bar, the verifier reads the change's diff alone and writes two
+sentences on what it does and for whom (the job's step `cold read: …`).
+Then it reads the bar and grades how well the sentences match it: **A**,
+they say what the bar asks; **B**, most of it, a part only inferable;
+**C**, a reader would miss a main part; **D**, they describe something
+else. It gives the grade with its verdict as `--check cold_read=<A|B|C|D>:
+"<the two sentences>"`, kept in `verify_checks.cold_read` (`grade`,
+`reading`) and shown first among the parts on the card panel and in
+`slipdock card`. The grade only reports: it is never a failing part, so it
+neither rejects nor holds a card, and a verdict without one is decided as
+before. A spike, a card that changes no code, an epic with no pull request
+of its own and an audit have no cold read; a `docs` card gets no verify
+job at all.
 
 **The verifier sees only the diff and the bar** (#3522). A card with a
 change to check (a pull request on a board that ships by one, else a

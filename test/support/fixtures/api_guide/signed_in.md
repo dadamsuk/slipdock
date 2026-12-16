@@ -4270,7 +4270,9 @@ the diff didn't change, never a rejection and kept as a `rule` finding,
 paperwork: kept as a finding, and when they are all that fails the verdict
 accepts, a rejection too),
 `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>[:note]`,
-`mutants=n/a:<why>`; kept as
+`mutants=n/a:<why>`, `cold_read=<A|B|C|D>:<two sentences>` (the cold
+read: what the diff alone reads as, before the bar, graded against it;
+it only reports, never a failing part); kept as
 `verify_checks`, and refused without a failing part, or on an accept
 with a broken `must` rule). A rejection names every instance found:
 once a rule is found broken, the verifier looks for every other

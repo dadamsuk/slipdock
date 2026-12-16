@@ -1560,6 +1560,14 @@ branch: `slipdock done ID --no-code "spike: answer on W-…, prototype on
 card-ID"` (`complete_card` `no_code`). Naming a pull request is refused,
 and accepting it merges nothing.
 
+**The cold read** (#4952). A verify job of a change starts with it: read
+the diff alone, write two sentences on what the change does and for whom
+(the step `cold read: …`), then read the bar and grade the sentences
+against it, A (they say what the bar asks) to D (they describe something
+else), and give it as `--check cold_read=<A|B|C|D>:"<the two sentences>"`
+(`verify_checks.cold_read`). It only reports: never reject or accept on
+the grade. Spikes, `--no-code` cards and audits have none.
+
 **The verifier's spend.** With profiles on, completing a `docs` card on a
 verifying board queues no verify job: the server accepts it (*Accepted by
 the server*, `verify_checks.not_verified: "docs"`, your evidence's suite as
