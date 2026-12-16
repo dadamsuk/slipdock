@@ -283,4 +283,18 @@ defmodule SlipdockWeb.ErrorSignalsTest do
       refute on?(board)
     end
   end
+
+  describe "the in-app Guides" do
+    test "the boards guide says what Error signals does, its default, who sets it and the endpoint",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/help/boards")
+      entry = view |> element("#guide-error-signals") |> render()
+
+      assert entry =~ "Error signals"
+      assert entry =~ "Off by default"
+      assert entry =~ "root board&#39;s owner" or entry =~ "root board's owner"
+      assert entry =~ "POST /api/signals"
+      assert entry =~ "deploy token"
+    end
+  end
 end

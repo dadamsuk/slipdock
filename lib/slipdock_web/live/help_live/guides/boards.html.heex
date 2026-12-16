@@ -391,6 +391,20 @@
       have caught it (bar, rules, CI, verify, audit or none). The causing card then shows
       the incident it caused, and carries a finding naming that check.
     </li>
+    <li id="guide-error-signals">
+      <strong>Error signals</strong>: production errors come back as cards. Off by default;
+      the root board's owner turns it on with Agentic Building → <em>Error signals</em>
+      (or <code>slipdock set-board B --error-signals on</code>), and a sub-board follows its
+      root. An error tracker (PostHog's webhook destination, a Sentry alert) then posts each
+      error group to <code>POST /api/signals</code>
+      with the board's deploy token. A new group becomes one card in Housekeeping (Backlog
+      without one) whose <em>Suspects</em>
+      line names the deploy it first followed and that deploy's cards, a suggestion that
+      never sets the incident's cause; the same group again counts on that card; one that
+      comes back after its card was done and a deploy shipped opens a new card naming the
+      old one. At most 5 new cards an hour per tree: the rest are dropped and counted in
+      an alert. While it is off the endpoint answers 404, as if it weren't there.
+    </li>
     <li>
       <strong>Status updates</strong>: on track, at risk or off track, with a note, shown
       beside the health the board works out for itself. On a card agents work, the board
