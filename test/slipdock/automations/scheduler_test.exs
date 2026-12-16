@@ -204,6 +204,7 @@ defmodule Slipdock.Automations.SchedulerTest do
              "Recurring cards",
              "Wait defaults",
              "Releases",
+             "Error signals",
              "Waking snoozed cards",
              "Document reading sweep",
              "Health monitor"

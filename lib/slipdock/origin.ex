@@ -7,6 +7,8 @@ defmodule Slipdock.Origin do
     * `health`, `overseer`, `verify` — the server's own monitors and
       verification follow-ups;
     * `release` — the fix card a red release files (#2838);
+    * `signal` — an error card a tracker's signal files (#4940,
+      `Slipdock.Signals`);
     * `automation` — a rule's *create a card* action, or the clock;
     * `import` — brought in by an import;
     * `agent` — an agent, with its runner job's id when it made the card
@@ -18,7 +20,7 @@ defmodule Slipdock.Origin do
   origins were recorded have none.
   """
 
-  @names ~w(person sweep findings health overseer verify release automation import agent)
+  @names ~w(person sweep findings health overseer verify release signal automation import agent)
   @claimable ~w(sweep findings)
 
   @doc "Every origin a card can have."

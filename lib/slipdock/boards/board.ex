@@ -191,6 +191,9 @@ defmodule Slipdock.Boards.Board do
     # The root board's, as `review_limit`.
     field :rejection_trip, :integer, default: 0
     field :rejection_window, :integer, default: 10
+    # Error signals (#4940, `Slipdock.Signals`): a tracker's errors come
+    # back as cards. Off by default; the root board's, as the two above.
+    field :error_signals, :boolean, default: false
     # The red release standing on the tree (#2838, #3179,
     # `Slipdock.Releases.red_release/1`): nil, or why (reason, stage,
     # run_url, sha, deployment_id, card_ids, fix_card_id, failed_at). It
@@ -759,6 +762,7 @@ defmodule Slipdock.Boards.Board do
       :review_limit,
       :rejection_trip,
       :rejection_window,
+      :error_signals,
       :kind,
       :default_view
     ])
@@ -950,7 +954,8 @@ defmodule Slipdock.Boards.Board do
     :release_command,
     :review_limit,
     :rejection_trip,
-    :rejection_window
+    :rejection_window,
+    :error_signals
   ]
 
   @doc "The settings set on a tree's root board only, which a sub-board refuses."

@@ -1212,6 +1212,17 @@ defmodule Slipdock.Automations do
   defp card_clause(card_id), do: dynamic([a], a.card_id == ^card_id)
 
   @doc """
+  Rewrites an alert in place (its title, body or severity), keeping who has
+  dismissed it: a count that grows says so on the same line (#4940).
+  """
+  def update_alert(%Alert{} = alert, attrs) do
+    alert
+    |> Alert.changeset(attrs)
+    |> Repo.update()
+    |> tap_ok(fn _ -> broadcast_alerts() end)
+  end
+
+  @doc """
   The alerts this user should see: raised on a board they can read and not
   yet dismissed by them, most urgent first.
   """
