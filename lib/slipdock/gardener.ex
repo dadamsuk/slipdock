@@ -47,6 +47,7 @@ defmodule Slipdock.Gardener do
     Slipdock.Gardener.Checks.DuplicateCards,
     Slipdock.Gardener.Checks.OrphanPages,
     Slipdock.Gardener.Checks.BrokenLinks,
+    Slipdock.Gardener.Checks.IdleRule,
     Slipdock.Gardener.Checks.HandbookGap,
     Slipdock.Gardener.Checks.LongSection,
     Slipdock.Gardener.Checks.BroadCovers,
@@ -286,8 +287,18 @@ defmodule Slipdock.Gardener do
       |> Repo.update()
       |> tap_ok(&broadcast/1)
       |> tap_ok(&Slipdock.Findings.Promote.decided(&1, :applied))
+      |> tap_ok(&refresh/1)
     end
   end
+
+  # After an `idle_rule` suggestion is applied or undone, its page's Rules
+  # and Retired sections have changed, so the others open on that page would
+  # be refused as stale: the check runs again to find them afresh (#4956).
+  defp refresh(%Suggestion{check: "idle_rule", board_id: board_id}) do
+    {:ok, _run} = run_checks(Repo.get!(Board, board_id), only: ["idle_rule"])
+  end
+
+  defp refresh(%Suggestion{}), do: :ok
 
   @doc """
   Dismisses `suggestion` as `user`: it is not suggested again while its
@@ -330,6 +341,7 @@ defmodule Slipdock.Gardener do
       |> Repo.update()
       |> tap_ok(&broadcast/1)
       |> tap_ok(&Slipdock.Findings.Promote.decided(&1, :undone))
+      |> tap_ok(&refresh/1)
     end
   end
 

@@ -27,6 +27,7 @@ checks:
 | Possible duplicates | two open cards whose title and description read alike (similarity 0.92 or more, from the vectors search already keeps), not already linked | link them as duplicates and archive the one you don't keep |
 | Pages nothing links to | a wiki page more than 30 days old with no backlink, no pin and no folder (templates, drafts, pages on a list, pages with pages beneath and folder indexes are never orphans; nor is a page that links to a card — it shows in that card's Docs) | archive it, or file it into a folder |
 | Links that nearly match a page | a `[[link]]` to a page that doesn't exist whose title matches one page's title or alias ignoring case, or is within two edits of exactly one (two candidates suggests nothing) | rewrite the link to that page, on every page that has it |
+| Rules nothing has cited | on a board whose tree keeps a [handbook](tools.md), a rule older than 90 days that, in the last 90 days, no verifier rejection broke, no finding named and no `Handbook:` line (in a comment or a card's evidence) cited; a `must` rule with a test as its check is never proposed, since the test is its citation (off on boards without a handbook) | one suggestion per rule, naming its id, its page and its last citation: Apply moves its line from the page's `## Rules` to its `## Retired` section (made after `## Rules` if the page has none), keeping its id, which is never used again; Dismiss keeps it, and it isn't proposed again for 90 days |
 | Closed without a Handbook line | on a board whose tree keeps a [handbook](tools.md), a card completed since it was installed with no `Handbook:` line in any comment (`Handbook: no change (…)` counts; off on boards without a handbook) | comment on the card asking for the docs gate and the line, or reopen it |
 | Long handbook sections | a `##` section of a handbook page or decision over 1,500 characters, beyond which search splits it in parts (`## Rules` and the Index's `## Log` are left alone) | split it at its first `###` heading into two `##` sections, losing nothing; with no `###` to split at, a comment on the handbook's Index |
 | Handbook pages that cover everything | a handbook page whose `covers:` has a glob that matches nearly any path (`**`, `lib/**`: `**` with fewer than two folders before it), so it is suggested for every card | a comment on the Index saying which page to narrow |
@@ -44,6 +45,15 @@ fix isn't mechanical they comment on the handbook's Index page, saying what to
 change and where; a split edits a page's section, so only a person can apply
 it, as with a proposed handbook edit.
 
+*Rules nothing has cited* is how the handbook shrinks. Rules arrive by
+recurrence and each one is read on every card its paths touch, so one nobody
+has needed for 90 days is put to a person to retire or keep. It reads the
+board's verifier rejections, findings and `Handbook:` lines as well as the
+pages, and its fix edits two sections of the page, so only a person can apply
+or dismiss it, one at a time. The 90 days are the check's setting: a rule's
+age, the window it looks back over and how long a dismissal holds all follow
+it.
+
 Snoozed, archived and stand-in cards are left out: a snoozed card is somebody
 having already decided when to look again. No model is called — duplicates use
 the stored search vectors, and above 5,000 open cards only the most recently
@@ -57,8 +67,8 @@ that instead (**Snooze**, **Ask**, **Archive**, **File into Notes**);
 **Dismiss** says no. **Apply all in this group** applies each in turn and says
 which couldn't be. **Dismiss all in this group**, beside it, says no to every
 suggestion in the group at once, after asking: a dismissal can't be undone on
-the page. Proposed handbook edits and rules an agent changed have neither
-button, and are decided one at a time. A possible duplicate shows the two cards side by side, with
+the page. Proposed handbook edits, rules an agent changed and rules
+proposed for retiring have neither button, and are decided one at a time. A possible duplicate shows the two cards side by side, with
 **Keep this one** under each. **Recently applied** lists what was applied, by
 whom, with **Undo**.
 

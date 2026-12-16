@@ -48,7 +48,9 @@ defmodule Slipdock.Gardener.HandbookHygieneTest do
     # Then rule_changed (#1791), last.
     assert Gardener.check_keys() |> Enum.slice(-5, 4) == @keys
     assert List.last(Gardener.check_keys()) == "rule_changed"
-    assert Gardener.check_keys() |> Enum.take(11) |> List.last() == "handbook_gap"
+    # idle_rule (#4956) just before handbook_gap, so the manual's table keeps
+    # the handbook's five upkeep checks last.
+    assert Gardener.check_keys() |> Enum.slice(10, 2) == ["idle_rule", "handbook_gap"]
 
     assert Enum.map(@keys, &Gardener.label/1) == [
              "Long handbook sections",

@@ -293,6 +293,24 @@ defmodule Slipdock.Quality do
     |> Enum.sort_by(&{-&1.count, &1.id})
   end
 
+  @doc """
+  When each rule was last cited by a verifier's rejection on the boards
+  `ids` (#4956): `%{"UX-4" => DateTime}`, read from the `**Rejected** by`
+  comments as `by_rule` counts them (`rejection_parts/3`), over all their
+  history. The gardener's `idle_rule` check reads it.
+  """
+  def rule_citations(ids, now \\ DateTime.utc_now()) when is_list(ids) do
+    since_parts = parts_since()
+
+    for {body, at} <- decision_comments(ids, "**Rejected** by%", ~U[1970-01-01 00:00:00Z], now),
+        {"rules", id} <- rejection_parts(body, at, since_parts),
+        reduce: %{} do
+      acc -> Map.update(acc, id, at, &latest(&1, at))
+    end
+  end
+
+  defp latest(a, b), do: if(DateTime.compare(a, b) == :lt, do: b, else: a)
+
   defp handbook_rules(board) do
     case Slipdock.Handbook.find(board) do
       nil -> []
