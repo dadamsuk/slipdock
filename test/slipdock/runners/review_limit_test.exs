@@ -144,6 +144,15 @@ defmodule Slipdock.Runners.ReviewLimitTest do
       assert Backpressure.waiting_on_people(ctx.board.id) == 1
     end
 
+    test "a stand-in card with an open wait doesn't count", ctx do
+      original = card_fixture(ctx.todo, %{"title" => "The real one"})
+      stand_in = card_fixture(ctx.todo, %{"title" => "Stand-in"})
+      ask(stand_in, ctx.owner)
+      set_card(stand_in, stand_in_for_id: original.id)
+
+      assert Backpressure.waiting_on_people(ctx.board.id) == 0
+    end
+
     test "the overseer's own conditions don't count", ctx do
       {:ok, _} = Overseer.put_settings(ctx.board, %{"enabled" => true})
       card = card_fixture(ctx.doing, %{"title" => "Slow one"})
@@ -176,6 +185,35 @@ defmodule Slipdock.Runners.ReviewLimitTest do
       assert Automations.feed(rule) == {:idle, :review_full}
       assert jobs(rule) == []
       assert Backpressure.review_full(ctx.board.id) == {3, 3}
+    end
+
+    test "a list_top send of a card already in progress isn't held", ctx do
+      going = card_fixture(ctx.doing, %{"title" => "Under way"})
+
+      rule =
+        rule_fixture(ctx.board, %{
+          "trigger" => %{"type" => "list_top", "column" => ctx.doing.name},
+          "actions" => [%{"type" => "runner", "pool" => "dev"}]
+        })
+
+      assert Backpressure.card_held(going) == nil
+      assert [%Job{card_id: card_id}] = jobs(rule)
+      assert card_id == going.id
+    end
+
+    test "a queued job with no card isn't held", ctx do
+      job =
+        Repo.insert!(%Job{
+          board_id: ctx.board.id,
+          root_board_id: ctx.board.id,
+          pool: "dev",
+          kind: "memory",
+          prompt: "extract",
+          status: "queued"
+        })
+
+      assert Runners.held_reason(job, claimant: true) == nil
+      assert Runners.held_reasons([job]) == %{}
     end
 
     test "a new build job waits and says why: its held line, the claim, the state line",
