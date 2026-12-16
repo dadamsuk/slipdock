@@ -4,7 +4,8 @@ defmodule Slipdock.AgenticBuilding do
   it. On, the board menu has an **Agentic Building** item opening a page
   (`SlipdockWeb.AgenticLive.Index`) that holds every setting about it:
   sensitivity (#3552), verified work, releases (#2834), profiles and the human tier, findings, who gets
-  asked, handoffs, WIP limits holding automated work and runner job logs.
+  asked, handoffs, WIP limits holding automated work, the review limit
+  (#4947) and runner job logs.
 
   The switch only shows and hides: off, every setting keeps its value and
   goes on holding, so work already running keeps its rules. `live_rules/1`
@@ -36,6 +37,7 @@ defmodule Slipdock.AgenticBuilding do
     {:handoff_label, nil, "A handoff label"},
     {:handoff_prompt, nil, "Handoff instructions"},
     {:automation_wip, false, "WIP limits holding automated work"},
+    {:review_limit, 0, "A review limit"},
     {:job_log_hours, 24, "Job log retention"},
     {:failure_log_hours, 168, "Failure log retention"}
   ]

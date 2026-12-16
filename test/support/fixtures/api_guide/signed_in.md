@@ -2083,7 +2083,8 @@ every waiting runner and rule at once.
 **Held work says why.** An empty claim answers with `held` (the
 runner protocol: an `X-Held` header), and a queued job's `waiting_on`
 says the same, one reason in this order: `paused by David: bad deploy`,
-`WIP full: In Progress 3/3`, `#123 is in progress`, `No runner online
+`WIP full: In Progress 3/3`, `Review queue full: 12 waiting on a person
+(limit 10)`, `#123 is in progress`, `No runner online
 for pool dev` (none seen in three leases; never told to a runner that
 is asking). `#123 is in progress` only ever names a card a runner job is working on: one with
 a job queued, claimed or running on it or its epic. A card in progress
@@ -2091,7 +2092,16 @@ with no open job holds nothing back. WIP full applies when the owner turns on `a
 (the Agentic Building page, `PATCH /api/boards/:board`, `slipdock set-board
 --automation-wip`): while the first in-progress list is at its WIP
 limit, jobs and list_top sends for cards not already in progress wait.
-People can still drag cards in.
+People can still drag cards in. Review queue full applies when the root
+board's `review_limit` is above 0 (the Agentic Building page,
+`PATCH /api/boards/:board`, MCP `update_board`, `slipdock set-board
+--review-limit N`; the owner's, set on the root): while that many of the
+tree's items wait on a person (open waits, cards with `verify_state`
+`held`, cards flagged `review` whose `flag_attention` is `person`), each
+card once, list_top sends and build jobs for cards not already in
+progress wait. Verify, merge, audit, overseer and release jobs never do.
+It clears by itself when the count drops; with nothing queued, an empty
+claim still says it.
 
 **Connecting one** is easiest with the wizard, which the board's
 Automations panel shows as *Connect a runner*: `POST
@@ -2734,7 +2744,7 @@ one card), a person as the only bottleneck (`waiting_idle`: a wait or
 review open and no job open), `slow` cards (past the board's P85 time
 to done for their profile) and jobs (a live heartbeat, the same step
 for 30 minutes), `idle_capacity` (free ready cards and runners idle for
-`idle_minutes`),
+`idle_minutes`, not while the tree is at its `review_limit`),
 `no_way_forward` (an epic in progress with every open subcard blocked) and
 `merge_conflicts` (over 5% of at least 20 merge jobs in 14 days ended in a
 conflict).
@@ -4779,13 +4789,13 @@ POST   /api/runner/claim
            set_board: takes name, code, shortcut, description, color, simple, kind, default_view,
            add_card, add_page, add_document, page_card_features, show_pulse, in_glance,
            close_on_complete, editors_may_share, waiting_unowned, vote_budget, vote_max,
-           automation_wip, agentic_building, delivery_metrics, incident_tag, hotfix_window_hours,
-           not_shipped_minutes, card_ref_pattern, handoff_label, handoff_prompt, inbound_senders,
-           sensitive_paths, bar_required, evidence_required, verify_work, verify_pool,
-           verify_rejection_limit, verify_audit, ship_via, release_mode, release_age_cap_hours,
-           release_command, profiles, profile_tiers, job_log_hours, failure_log_hours,
-           findings_propose_at, wait_default_after, sensitivity, wait_routes; needs to own the
-           board
+           automation_wip, review_limit, agentic_building, delivery_metrics, incident_tag,
+           hotfix_window_hours, not_shipped_minutes, card_ref_pattern, handoff_label,
+           handoff_prompt, inbound_senders, sensitive_paths, bar_required, evidence_required,
+           verify_work, verify_pool, verify_rejection_limit, verify_audit, ship_via, release_mode,
+           release_age_cap_hours, release_command, profiles, profile_tiers, job_log_hours,
+           failure_log_hours, findings_propose_at, wait_default_after, sensitivity, wait_routes;
+           needs to own the board
     DELETE /api/boards/:board
            delete_board: no params; needs to own the board
     POST   /api/boards/:board/archive

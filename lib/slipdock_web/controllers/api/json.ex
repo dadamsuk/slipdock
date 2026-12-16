@@ -367,6 +367,9 @@ defmodule SlipdockWeb.API.JSON do
       not_shipped_minutes: b.not_shipped_minutes,
       deploy_token: Slipdock.Deployments.token?(b),
       automation_wip: b.automation_wip,
+      # New automated work waits while this many on the tree wait on a
+      # person (#4947), the tree root's; 0 off.
+      review_limit: Slipdock.Runners.Backpressure.review_limit(b),
       # Agentic Building (#2011): the board menu's item and page for these
       # settings. Off hides them; the settings below hold either way.
       agentic_building: b.agentic_building,
@@ -494,6 +497,9 @@ defmodule SlipdockWeb.API.JSON do
       not_shipped_minutes: b.not_shipped_minutes,
       deploy_token: Slipdock.Deployments.token?(b),
       automation_wip: b.automation_wip,
+      # New automated work waits while this many on the tree wait on a
+      # person (#4947), the tree root's; 0 off.
+      review_limit: Slipdock.Runners.Backpressure.review_limit(b),
       # Agentic Building (#2011): the board menu's item and page for these
       # settings. Off hides them; the settings below hold either way.
       agentic_building: b.agentic_building,

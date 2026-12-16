@@ -536,6 +536,8 @@ defmodule Slipdock.Automations do
   goes first (`Slipdock.Runners.Requeue.drain/1`). Answers `{:ok, card}` when it sent one, else `{:idle, reason}`:
   `:paused` while its pool or tree is, `:wip_full` while its board holds
   automated work at the WIP limit (`Slipdock.Runners.wip_full/1`),
+  `:review_full` while its tree is at its review limit (#4947,
+  `Slipdock.Runners.Backpressure`) and the card isn't in progress,
   `:offline` while every runner of its pool has gone offline
   (`Slipdock.Runners.pool_offline?/2`, #2805). Then it also withdraws its
   queued job, if it has one no runner has taken (one an answered question
@@ -627,7 +629,11 @@ defmodule Slipdock.Automations do
   defp next_step(rule, opts) do
     with false <- yielding?(rule, opts),
          %Card{} = card <- next_card(rule, opts) do
-      if wip_held?(card), do: {:idle, :wip_full}, else: send_card(rule, card)
+      cond do
+        wip_held?(card) -> {:idle, :wip_full}
+        Slipdock.Runners.Backpressure.card_held(card) -> {:idle, :review_full}
+        true -> send_card(rule, card)
+      end
     else
       true -> {:idle, :yielding}
       nil -> {:idle, :empty}

@@ -19,7 +19,7 @@ Every minute it runs seven checks over the board tree:
 | `looping` | a card is rejected a second time (or for a rule id it failed before) and still isn't accepted, or a card is on its third runner pass and still open |
 | `waiting_idle` | something waits on a person (an open wait, a card flagged `review` or awaiting verification) and no runner job is open anywhere on the tree |
 | `slow` | a card has been in a doing list longer than its board's P85 time to done for its profile (or for every card, with fewer than 8 of the profile done in 90 days); or a running job's heartbeat is live but its step hasn't changed in 30 minutes |
-| `idle_capacity` | cards are free on a ready list while runners on the tree are online with no job for the *idle* minutes (15) |
+| `idle_capacity` | cards are free on a ready list while runners on the tree are online with no job for the *idle* minutes (15); not while the tree is at its review limit, which holds them on purpose |
 | `no_way_forward` | an epic is in progress and every open subcard is blocked |
 | `not_shipped` | a card merged longer ago than its board's *Not shipped after* minutes (20) and no succeeded deploy names it (on a board with [batched releases](batched-releases.md), longer ago than that since its release started); only on a tree with [delivery metrics](delivery-metrics-deploys-and-dora.md) on |
 | `merge_conflicts` | over the last 14 days, more than 5% of the tree's merge jobs ended in a conflict, with at least 20 merge jobs; it names the rate, the cards whose merges conflicted and the handbook decision that turned lanes off and named this rate as the time to revisit them, and clears when the rate falls to 5% or below |

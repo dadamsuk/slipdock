@@ -937,8 +937,14 @@ can **pause** the tree or one pool with a reason (`slipdock pause <board>
 [--pool P] --reason "…"`; agents may pause, only a person resumes with
 `slipdock resume`), and with **WIP limits hold automated work** on
 (`slipdock set-board --automation-wip`) a full first in-progress list holds
-jobs too. A held job names one reason: paused, WIP full, a card in
-progress, or no runner online. While a job runs, its runner sends the agent's
+jobs too. With a **review limit** on the root (`slipdock set-board
+--review-limit N`, MCP `update_board` `review_limit`; 0 off), new automated
+work waits while N or more of the tree's items wait on a person (open
+waits, held cards, `review` flags a person clears): list sends and build
+jobs for cards not in progress; verify, merge and audit jobs and work in
+progress go on, and it clears by itself. A held job names one reason:
+paused, WIP full, `Review queue full: 12 waiting on a person (limit 10)`,
+a card in progress, or no runner online. While a job runs, its runner sends the agent's
 transcript about once a minute, so the job has a **live log** on the server
 (`GET /api/jobs/:id/transcript`, JSON Lines, tokens taken out), watched on the
 card and the Runners panel, with `slipdock job <id> --follow`, or the MCP tool

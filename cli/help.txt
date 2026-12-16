@@ -858,7 +858,7 @@ WRITE
       [--in-glance | --no-in-glance]
       [--editors-may-share | --no-editors-may-share]
       [--waiting-unowned | --no-waiting-unowned]
-      [--automation-wip | --no-automation-wip]
+      [--automation-wip | --no-automation-wip] [--review-limit N]
       [--agentic-building on|off]
       [--job-log-hours N] [--failure-log-hours N]
       [--delivery-metrics | --no-delivery-metrics] [--incident-tag T] [--hotfix-hours N]
@@ -898,6 +898,12 @@ WRITE
                                       Waiting on you (off by default; top board);
                                       --automation-wip makes the first in-progress list's
                                       WIP limit hold runner jobs and list sends;
+                                      --review-limit N holds new automated work (list
+                                      sends, build jobs for cards not in progress) while
+                                      N or more on the tree wait on a person: open
+                                      waits, held cards, review flags a person clears;
+                                      verify, merge and audit jobs go on (0 off, the
+                                      default; set on the top board);
                                       --agentic-building on puts an Agentic Building item
                                       on the board menu in the web app, opening the page
                                       that holds the agent settings; off hides it and
@@ -1266,7 +1272,8 @@ WRITE
                                                  hostname)
   claim-job <board> --pool P                     take the next queued job as this session (prints
                                                  "nothing queued" when there is none, or why
-                                                 work is held: paused, WIP full…)
+                                                 work is held: paused, WIP full, review
+                                                 queue full…)
   pause <board> [--pool P] --reason "…"          hold the board tree's runner work (or one
                                                  pool's): nothing is claimed and no list_top
                                                  rule sends a card; running jobs finish.

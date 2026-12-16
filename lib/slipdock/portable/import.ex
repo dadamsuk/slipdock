@@ -535,6 +535,7 @@ defmodule Slipdock.Portable.Import do
         }
         |> put_agentic(doc)
         |> Map.merge(release_settings(doc, root_id))
+        |> Map.merge(backpressure_settings(doc, root_id))
         |> Map.merge(sensitivity_setting(doc, root_id)),
         named("board", doc[:name]) <> if(root_id, do: ", and everything on it,", else: "")
       )
@@ -1236,6 +1237,14 @@ defmodule Slipdock.Portable.Import do
   end
 
   defp release_settings(_doc, _root_id), do: %{}
+
+  # The review limit (#4947): a root board's; anything not a limit it takes
+  # is off.
+  defp backpressure_settings(doc, nil), do: %{review_limit: review_limit(doc[:review_limit])}
+  defp backpressure_settings(_doc, _root_id), do: %{}
+
+  defp review_limit(n) when is_integer(n) and n >= 0 and n <= 1000, do: n
+  defp review_limit(_), do: 0
 
   # How carefully agents proceed (#3552): a root board's; anything not a
   # level is the default.

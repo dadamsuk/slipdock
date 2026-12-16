@@ -99,12 +99,13 @@ that are on, each a jump to its section, then the sections:
 - **Who gets asked**: who each kind of question goes to.
 - **Handoffs**: their label and the instructions for Auto generate.
 - **Findings**: when a finding is promoted to a proposed rule.
-- **Runners**: WIP limits holding automated work, and how long runner job
-  logs stay.
+- **Runners**: WIP limits holding automated work, the review limit (*Hold
+  new automated work while this many wait on a person*), and how long
+  runner job logs stay.
 
 One **Save** at the foot of the page covers them all. Anyone else who can
 read the board sees the page read-only. On a sub-board the settings kept
-for the whole tree (the human tier and the job logs) are shown read-only,
+for the whole tree (the human tier, the review limit and the job logs) are shown read-only,
 with a link to the root board's page where they are set.
 
 Turning the switch off hides the menu item and the page. It changes no
