@@ -415,7 +415,7 @@ slipdock health <board> [--run]           # work the health monitor found stuck:
 slipdock health settings <board> [<detector> key=value...]   # detectors on/off, thresholds
 slipdock overseer <board> [--on|--off] [--pool P] [--min-minutes N] [--max-minutes N]   # the overseer: open
                                        # conditions (looping, waiting while idle, slow, idle capacity, no way
-                                       # forward) with why and what to do, its last digest, next pass; owner sets it
+                                       # forward, merge conflicts, not shipped) with why and what to do, its last digest, next pass; owner sets it
                                        # --digest-at HH:MM: when the morning digest of Housekeeping's work is written
 slipdock findings <board> [--status S] [--kind K] [--days N] [--card ID]   # first the proposals drafted
                                        # from findings that await a person (decided on the board's Tidy-up
