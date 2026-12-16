@@ -530,7 +530,45 @@ defmodule SlipdockCLI.Render do
     end
 
     quality_cold_read(q["cold_read"])
+    quality_review(q["review"])
   end
+
+  # How much merged with no person's look, and the person's review load
+  # (#4955), with the window before; nothing on a board with profiles off
+  # or from a server that doesn't count them.
+  defp quality_review(%{"merged" => m, "decisions" => d, "previous" => p} = r) do
+    IO.puts("merged: #{look_split(m)}" <> dim(" · before: #{look_split(p["merged"])}"))
+
+    prev = Map.new(p["by_profile"], &{&1["profile"], &1})
+
+    Enum.each(r["by_profile"], fn row ->
+      before = prev[row["profile"]]
+
+      IO.puts(
+        "  #{String.pad_trailing(row["profile"], 11)} #{look_split(row)}" <>
+          dim(" · before: " <> if(before, do: look_split(before), else: "none merged"))
+      )
+    end)
+
+    IO.puts(
+      "person decisions: #{d["per_day"]} a day (#{decision_mix(d)})" <>
+        dim(" · before: #{p["decisions"]["per_day"]} a day (#{decision_mix(p["decisions"])})")
+    )
+  end
+
+  defp quality_review(_), do: :ok
+
+  defp look_split(%{"merged" => 0}), do: "none merged"
+
+  defp look_split(m),
+    do:
+      "#{m["merged"]} · #{m["no_look"]} with no person's look (#{share(m["no_look_share"])}), " <>
+        "#{m["after_look"]} after one"
+
+  defp decision_mix(d),
+    do:
+      "#{d["waits_answered"]} waits answered, #{d["held_decided"]} held decided, " <>
+        "#{d["verdicts"]} verdicts"
 
   # The verifiers' cold-read grades (#4953), with the window before; nothing
   # from a server that doesn't count them.

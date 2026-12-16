@@ -447,7 +447,10 @@ rejections per card by handbook area, job timeouts, failures, requeues and
 give-ups per 100 jobs, health incidents fixed versus flagged, rejections by
 part and by rule id, disputed `Handbook:` lines, audits and the verdicts'
 cold-read grades with the window before's (`cold_read`: A, B, C, D, none;
-`--rules` lists
+and, with profiles on, `review`: the cards merged with no person's look
+and after one, overall and per profile, and the person's decisions per day
+(waits answered, held cards decided, verdicts), each with the window
+before's; `--rules` lists
 every broken rule with its page, what the triage card reads). A person sees
 all of it on the board's **Visualise** page. A card's history — how
 long it sat in each list and who moved it, its waits and its jobs — is

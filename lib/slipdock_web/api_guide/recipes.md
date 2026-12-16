@@ -85,7 +85,13 @@ curl -s -H "$H" B/api/boards/1/runner_stats
 # first), disputed_lines and unparted (naming no part); audits counts
 # audits agreed and disagreed; cold_read counts the window's verdicts by
 # their cold-read grade (A, B, C, D, none, of verdicts) with previous, the
-# window before's. slipdock quality --rules lists every rule
+# window before's; review (null with profiles off) splits the cards merged
+# in the window as the ledger counts them into no_look (an agent's
+# acceptance merged it) and after_look (a person accepted it, approved a
+# held card's merge or merged it by hand), with no_look_share, overall
+# (merged) and per profile (by_profile), and counts the person's decisions
+# (waits_answered, held_decided, verdicts, total, per_day), with previous,
+# the window before's. slipdock quality --rules lists every rule
 curl -s -H "$H" "B/api/boards/1/quality?days=30"
 
 # the ledger: what shipped on the tree since ?since= (days, a date or an

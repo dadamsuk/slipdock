@@ -3,7 +3,8 @@ defmodule SlipdockCLI.QualityTest do
   `slipdock quality <board>` (#1796): asks for the board's quality numbers,
   passes `--days` on, and prints first-time-right, rework by area, job
   outcomes per 100 and health; an empty window says so rather than printing
-  zero rates.
+  zero rates. With profiles on, how much merged with no person's look and
+  the person's decisions per day (#4955).
   """
   # Sync: sets HOME and the SLIPDOCK_* variables, which are one environment
   # for the whole VM.
@@ -262,6 +263,66 @@ defmodule SlipdockCLI.QualityTest do
 
     serve(quality(verified(1, 1, 1.0, 0, 0.0), []))
     refute capture_io(fn -> Boards.run("quality", ["ship"], []) end) =~ "cold reads"
+  end
+
+  defp split(merged, no_look, share, extra \\ %{}),
+    do:
+      Map.merge(
+        %{
+          "merged" => merged,
+          "no_look" => no_look,
+          "after_look" => merged - no_look,
+          "no_look_share" => share
+        },
+        extra
+      )
+
+  defp decided(waits, held, verdicts, per_day),
+    do: %{
+      "waits_answered" => waits,
+      "held_decided" => held,
+      "verdicts" => verdicts,
+      "total" => waits + held + verdicts,
+      "per_day" => per_day
+    }
+
+  test "merged with no person's look, per profile, and decisions a day (#4955)" do
+    review = %{
+      "merged" => split(5, 2, 0.4),
+      "by_profile" => [
+        split(1, 0, 0.0, %{"profile" => "schema"}),
+        split(4, 2, 0.5, %{"profile" => "feature"})
+      ],
+      "decisions" => decided(2, 2, 2, 0.2),
+      "previous" => %{
+        "merged" => split(2, 1, 0.5),
+        "by_profile" => [split(2, 1, 0.5, %{"profile" => "feature"})],
+        "decisions" => decided(1, 0, 1, 0.07)
+      }
+    }
+
+    serve(Map.put(quality(verified(1, 1, 1.0, 0, 0.0), []), "review", review))
+    out = capture_io(fn -> Boards.run("quality", ["ship"], []) end)
+
+    assert out =~
+             "merged: 5 · 2 with no person's look (40%), 3 after one · " <>
+               "before: 2 · 1 with no person's look (50%), 1 after one"
+
+    assert out =~
+             ~r/schema +1 · 0 with no person's look \(0%\), 1 after one · before: none merged/
+
+    assert out =~ ~r/feature +4 · 2 with no person's look \(50%\), 2 after one · before: 2 ·/
+
+    assert out =~
+             "person decisions: 0.2 a day (2 waits answered, 2 held decided, 2 verdicts) · " <>
+               "before: 0.07 a day (1 waits answered, 0 held decided, 1 verdicts)"
+  end
+
+  test "a board with profiles off, or an older server, shows no review numbers" do
+    serve(Map.put(quality(verified(1, 1, 1.0, 0, 0.0), []), "review", nil))
+    out = capture_io(fn -> Boards.run("quality", ["ship"], []) end)
+    refute out =~ "person decisions"
+    refute out =~ "no person's look"
   end
 
   test "no rejections says so" do

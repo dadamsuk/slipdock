@@ -534,6 +534,50 @@ defmodule SlipdockWeb.VisualiseLiveTest do
              )
     end
 
+    test "with profiles on, shows how much merged with no person's look and decisions a day (#4955)",
+         %{conn: conn, board: board, todo: todo} do
+      refute_review = fn ->
+        {:ok, view, _} = live(conn, ~p"/boards/#{board}/visualise")
+        refute has_element?(view, "#quality-no-look")
+        refute has_element?(view, "#quality-decisions")
+      end
+
+      refute_review.()
+      {:ok, board} = Slipdock.Boards.update_board(board, %{"profiles" => true})
+      now = DateTime.utc_now(:second)
+      card = card_fixture(todo)
+
+      Repo.update_all(from(c in Slipdock.Boards.Card, where: c.id == ^card.id),
+        set: [profile: "feature", verify_by: %{"kind" => "agent", "agent" => "mac"}]
+      )
+
+      Repo.insert!(%Slipdock.Runners.Job{
+        card_id: card.id,
+        pool: "dev",
+        kind: Slipdock.Verified.merge_kind(),
+        prompt: "merge it",
+        status: "done",
+        board_id: board.id,
+        root_board_id: board.id,
+        finished_at: DateTime.add(now, -86_400, :second)
+      })
+
+      Repo.insert!(%Slipdock.Boards.Comment{
+        card_id: card.id,
+        body: "**Accepted** by Dana; merging it.",
+        inserted_at: now,
+        updated_at: now
+      })
+
+      {:ok, view, _} = live(conn, ~p"/boards/#{board}/visualise")
+      assert has_element?(view, "#quality-no-look [data-value]", "100%")
+      assert has_element?(view, "#quality-no-look", "1 of 1 merged · before: none merged")
+      assert has_element?(view, "#quality-decisions [data-value]", "0.03")
+      assert has_element?(view, "#quality-decisions", "1 verdict · before: 0.0 a day")
+      assert has_element?(view, "#quality-profile-feature", "1 (100%)")
+      assert has_element?(view, "#quality-profile-feature", "none merged")
+    end
+
     test "a board with nothing verified says so", %{conn: conn, board: board} do
       {:ok, view, _} = live(conn, ~p"/boards/#{board}/visualise")
       assert has_element?(view, "#quality-first-time-right [data-value]", "–")

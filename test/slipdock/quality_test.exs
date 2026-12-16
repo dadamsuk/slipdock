@@ -3,8 +3,9 @@ defmodule Slipdock.QualityTest do
   A board's quality numbers (#1796, `Slipdock.Quality`) on hand-built
   fixtures: first-time-right and rework, reopened cards, rework by handbook
   area with unmapped cards, sub-boards, the window and the one before, job
-  outcomes per 100 and health incidents, the cold-read grades (#4953), and
-  the empty board.
+  outcomes per 100 and health incidents, the cold-read grades (#4953), how
+  much merges without a person's look and the person's review load (#4955),
+  and the empty board.
   """
   use Slipdock.DataCase, async: true
 
@@ -627,6 +628,170 @@ defmodule Slipdock.QualityTest do
 
       assert Quality.cold_read_grade("**Accepted** by x.\n\nChecks:\n\n- cold read: grade E — no") ==
                nil
+    end
+  end
+
+  describe "merged without a person, and the review load (#4955)" do
+    setup ctx do
+      {:ok, board} = Boards.update_board(ctx.board, %{"profiles" => true, "verify_work" => true})
+      %{board: board}
+    end
+
+    # A card of `profile` accepted by `by` (an actor map) whose merge job
+    # finished `days` ago with `status`.
+    defp merged!(ctx, days, profile, by, status \\ "done") do
+      [_backlog, todo | _] = ctx.board.columns
+      card = card_fixture(todo)
+
+      Repo.update_all(from(c in Card, where: c.id == ^card.id),
+        set: [profile: profile, verify_state: "accepted", verify_by: by, verify_at: ago(days)]
+      )
+
+      Repo.insert!(%Job{
+        card_id: card.id,
+        pool: "dev",
+        kind: Verified.merge_kind(),
+        prompt: "merge it",
+        status: status,
+        board_id: ctx.board.id,
+        root_board_id: ctx.board.id,
+        finished_at: ago(days)
+      })
+
+      card
+    end
+
+    defp wait!(card, days, reason, closer, purpose \\ nil) do
+      Repo.insert!(%Slipdock.Boards.Wait{
+        card_id: card.id,
+        needs: "Which?",
+        closed_at: DateTime.truncate(ago(days), :second),
+        close_reason: reason,
+        closed_by_id: closer && closer.id,
+        purpose: purpose
+      })
+    end
+
+    defp review(board), do: Quality.for_board(board, now: @now).review
+
+    test "splits the merged cards by whether a person looked, per profile and before", ctx do
+      bot = %{"kind" => "agent", "via" => "runner", "agent" => "mac"}
+      person = %{"kind" => "human", "via" => "web", "user_id" => ctx.user.id}
+
+      merged!(ctx, 1, "feature", bot)
+      merged!(ctx, 2, "feature", bot)
+      held = merged!(ctx, 3, "schema", bot)
+      comment!(held, "**Merge approved** by Dana; merging the pull request.", ago(3))
+      merged!(ctx, 4, "fix", person)
+      merged!(ctx, 5, "fix", bot, "failed")
+      merged!(ctx, 40, "feature", bot)
+      merged!(ctx, 45, "fix", person)
+      merged!(ctx, 70, "feature", bot)
+
+      # A person's "merged it myself": a merge sha, no merge job.
+      [_backlog, todo | _] = ctx.board.columns
+      by_hand = card_fixture(todo)
+
+      Repo.update_all(from(c in Card, where: c.id == ^by_hand.id),
+        set: [merge_sha: "abc1234", completed: true, completed_at: ago(6)]
+      )
+
+      r = review(ctx.board)
+
+      assert r.merged == %{merged: 5, no_look: 2, after_look: 3, no_look_share: 0.4}
+
+      assert r.by_profile == [
+               %{profile: "schema", merged: 1, no_look: 0, after_look: 1, no_look_share: 0.0},
+               %{profile: "feature", merged: 2, no_look: 2, after_look: 0, no_look_share: 1.0},
+               %{profile: "fix", merged: 1, no_look: 0, after_look: 1, no_look_share: 0.0},
+               %{profile: "unprofiled", merged: 1, no_look: 0, after_look: 1, no_look_share: 0.0}
+             ]
+
+      assert r.previous.merged == %{merged: 2, no_look: 1, after_look: 1, no_look_share: 0.5}
+      assert Enum.map(r.previous.by_profile, & &1.profile) == ["feature", "fix"]
+
+      # The same cards the ledger shows as merged over the window.
+      {:ok, ledger} = Slipdock.Ledger.since(ctx.board, since: ago(30), now: @now)
+      on_ledger = for d <- ledger.days, i <- d.items, "merged" in i.events, do: i.card.id
+      assert length(on_ledger) == r.merged.merged
+    end
+
+    test "counts the person's decisions per day, and the window before", ctx do
+      [_backlog, todo | _] = ctx.board.columns
+      card = card_fixture(todo)
+
+      wait!(card, 1, "answered", ctx.user)
+      wait!(card, 2, "answered", ctx.user)
+      wait!(card, 2, "skipped", ctx.user)
+      wait!(card, 2, "withdrawn", ctx.user)
+      wait!(card, 3, "answered", ctx.user, Verified.held_purpose())
+      wait!(card, 35, "answered", ctx.user)
+
+      comment!(card, "**Merge approved** by Dana; merging it.", ago(1))
+      comment!(card, "**Rejected** by Dana.\n\nSent back before merging: no tests", ago(2))
+      comment!(card, "**Accepted** by Dana; merging it.", ago(2))
+      comment!(card, "**Rejected** by Dana.\n\nThe bar's second part", ago(3))
+      comment!(card, "**Accepted** by runner mac; merging it.", ago(1))
+      comment!(card, "**Accepted** by agent “checker”; held for a person before merging", ago(1))
+      comment!(card, "**Rejected** by an agent.", ago(1))
+      comment!(card, "**Accepted** by the server; not verified.", ago(1))
+      comment!(card, "**Accepted** by Dana.", ago(40))
+      comment!(card, "**Accepted** by Dana.", ago(70))
+
+      r = review(ctx.board)
+
+      assert r.decisions == %{
+               waits_answered: 2,
+               held_decided: 2,
+               verdicts: 2,
+               total: 6,
+               per_day: 0.2
+             }
+
+      assert r.previous.decisions == %{
+               waits_answered: 1,
+               held_decided: 0,
+               verdicts: 1,
+               total: 2,
+               per_day: 0.07
+             }
+    end
+
+    test "a person's verdict through Verified.decide/5 counts; an agent's doesn't", ctx do
+      [_backlog, _todo, doing, _done] = ctx.board.columns
+      human = %{Actor.unknown() | kind: "human", via: "web", user_id: ctx.user.id}
+
+      for who <- [human, agent(ctx.user, "checker")] do
+        card = card_fixture(doing)
+
+        {:ok, card} =
+          Boards.Cards.update_card(card, %{"completed" => true},
+            actor: agent(ctx.user, "builder"),
+            by: ctx.user
+          )
+
+        params = %{"reason" => "the ask: no tests"}
+        {:ok, _} = Verified.decide(card, "reject", params, who, ctx.user)
+      end
+
+      assert Quality.for_board(ctx.board).review.decisions.verdicts == 1
+    end
+
+    test "is nil on a board with profiles off", ctx do
+      {:ok, board} = Boards.update_board(ctx.board, %{"profiles" => false})
+      assert Quality.for_board(board).review == nil
+    end
+
+    test "person_decision/1 tells a person's decision from an agent's" do
+      assert Quality.person_decision("**Accepted** by Dana.") == :verdicts
+      assert Quality.person_decision("**Merge approved** by Dana; merging") == :held_decided
+
+      assert Quality.person_decision("**Rejected** by Dana.\n\nSent back before merging: x") ==
+               :held_decided
+
+      assert Quality.person_decision("**Rejected** by runner mac.") == nil
+      assert Quality.person_decision("**Accepted** by agent “x”.") == nil
+      assert Quality.person_decision("**Audit: agrees** with it") == nil
     end
   end
 

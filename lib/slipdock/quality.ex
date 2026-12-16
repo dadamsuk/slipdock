@@ -97,6 +97,7 @@ defmodule Slipdock.Quality do
       rejections: rejections(board, ids, since, now),
       audits: audits(ids, since, now),
       cold_read: cold_read(ids, prev_since, since, now),
+      review: review(board, ids, {prev_since, since, now}, days),
       previous: verified(previous, reopened)
     }
   end
@@ -443,6 +444,200 @@ defmodule Slipdock.Quality do
     rules = for %{"result" => "broken", "id" => id} <- checks["rules"] || [], do: {"rules", id}
     ask ++ bar ++ rules ++ line
   end
+
+  # -- Review: merged without a person, and the person's load (#4955) ----------
+
+  defp review(%Board{profiles: true}, ids, {from, since, to}, days) do
+    merged = merged_cards(ids, from, to)
+    looked = looked_at(Enum.map(merged, & &1.id))
+
+    {merged_now, merged_before} =
+      Enum.split_with(merged, &(DateTime.compare(&1.at, since) != :lt))
+
+    {decided_now, decided_before} = decisions(ids, from, since, to)
+
+    Map.merge(review_window(merged_now, looked, decided_now, days), %{
+      previous: review_window(merged_before, looked, decided_before, days)
+    })
+  end
+
+  defp review(_board, _ids, _window, _days), do: nil
+
+  defp review_window(merged, looked, decided, days) do
+    %{
+      merged: look_split(merged, looked),
+      by_profile:
+        merged
+        |> Enum.group_by(&(&1.profile || "unprofiled"))
+        |> Enum.map(fn {profile, cards} ->
+          Map.put(look_split(cards, looked), :profile, profile)
+        end)
+        |> Enum.sort_by(&{profile_rank(&1.profile), &1.profile}),
+      decisions: Map.put(decided, :per_day, Float.round(decided.total / days, 2))
+    }
+  end
+
+  defp profile_rank(profile),
+    do: Enum.find_index(Slipdock.Profiles.names(), &(&1 == profile)) || 99
+
+  defp look_split(cards, looked) do
+    after_look = Enum.count(cards, &after_look?(&1, looked))
+    total = length(cards)
+
+    %{
+      merged: total,
+      no_look: total - after_look,
+      after_look: after_look,
+      no_look_share: rate(total - after_look, total)
+    }
+  end
+
+  # A person looked before it merged: they merged it by hand, accepted it
+  # themselves, or approved a held card's merge.
+  defp after_look?(card, looked),
+    do: card.by_hand or person_actor?(card.verify_by) or MapSet.member?(looked, card.id)
+
+  defp person_actor?(%{} = by), do: (by["kind"] || by[:kind]) |> to_string() == "human"
+  defp person_actor?(_by), do: false
+
+  # The cards merged from `from` to `to`, as the ledger counts them: a merge
+  # job finished done, or (a person's "merged it myself") a completed card
+  # with a merge sha and no merge job done. Each card once, at its last merge.
+  defp merged_cards(ids, from, to) do
+    kind = Slipdock.Verified.merge_kind()
+
+    (merge_jobs_done(ids, from, to, kind) ++ merged_by_hand(ids, from, to, kind))
+    |> Enum.map(&%{&1 | at: to_utc(&1.at)})
+    |> Enum.group_by(& &1.id)
+    |> Enum.map(fn {_id, rows} -> Enum.max_by(rows, & &1.at, DateTime) end)
+  end
+
+  defp merge_jobs_done(ids, from, to, kind) do
+    Repo.all(
+      from j in Job,
+        join: c in Card,
+        on: c.id == j.card_id,
+        where:
+          c.board_id in ^ids and j.kind == ^kind and j.status == "done" and
+            j.finished_at >= ^from and j.finished_at <= ^to and is_nil(c.stand_in_for_id),
+        select: %{
+          id: c.id,
+          at: j.finished_at,
+          profile: c.profile,
+          verify_by: c.verify_by,
+          by_hand: false
+        }
+    )
+  end
+
+  defp merged_by_hand(ids, from, to, kind) do
+    Repo.all(
+      from c in Card,
+        as: :card,
+        where:
+          c.board_id in ^ids and not is_nil(c.merge_sha) and c.completed and
+            c.completed_at >= ^from and c.completed_at <= ^to and is_nil(c.stand_in_for_id) and
+            not exists(
+              from j in Job,
+                where: j.card_id == parent_as(:card).id and j.kind == ^kind and j.status == "done"
+            ),
+        select: %{
+          id: c.id,
+          at: c.completed_at,
+          profile: c.profile,
+          verify_by: c.verify_by,
+          by_hand: true
+        }
+    )
+  end
+
+  # The cards a person approved the merge of, once held (#1952, #3519).
+  defp looked_at([]), do: MapSet.new()
+
+  defp looked_at(card_ids) do
+    Repo.all(
+      from cm in Slipdock.Boards.Comment,
+        where: cm.card_id in ^card_ids and like(cm.body, "**Merge approved** by%"),
+        distinct: true,
+        select: cm.card_id
+    )
+    |> MapSet.new()
+  end
+
+  # What people decided from `from` to `to`, split at `since`: each window's
+  # waits answered, held cards decided and verdicts.
+  defp decisions(ids, from, since, to) do
+    held = Slipdock.Verified.held_purpose()
+
+    waits =
+      Repo.all(
+        from w in Slipdock.Boards.Wait,
+          join: c in Card,
+          on: c.id == w.card_id,
+          where:
+            c.board_id in ^ids and w.close_reason == "answered" and not is_nil(w.closed_by_id) and
+              w.closed_at >= ^from and w.closed_at <= ^to and
+              (is_nil(w.purpose) or w.purpose != ^held),
+          select: w.closed_at
+      )
+      |> Enum.map(&{:waits_answered, to_utc(&1)})
+
+    verdicts =
+      (decision_comments(ids, "**Merge approved** by%", from, to) ++
+         decision_comments(ids, "**Accepted** by%", from, to) ++
+         decision_comments(ids, "**Rejected** by%", from, to))
+      |> Enum.flat_map(fn {body, at} ->
+        case person_decision(body) do
+          nil -> []
+          kind -> [{kind, to_utc(at)}]
+        end
+      end)
+
+    {now, before} =
+      Enum.split_with(waits ++ verdicts, &(DateTime.compare(elem(&1, 1), since) != :lt))
+
+    {decision_counts(now), decision_counts(before)}
+  end
+
+  defp decision_counts(rows) do
+    n = Enum.frequencies_by(rows, &elem(&1, 0))
+
+    counts = %{
+      waits_answered: Map.get(n, :waits_answered, 0),
+      held_decided: Map.get(n, :held_decided, 0),
+      verdicts: Map.get(n, :verdicts, 0)
+    }
+
+    Map.put(counts, :total, counts.waits_answered + counts.held_decided + counts.verdicts)
+  end
+
+  @doc """
+  What a decision comment counts as in the person's review load (#4955):
+  `:held_decided` for a person's merge approval or send-back of a held
+  card, `:verdicts` for a person's acceptance or rejection, nil for one an
+  agent, a runner or the server made (`Verified.Actors` names them so).
+  """
+  def person_decision(body) when is_binary(body) do
+    case Regex.run(~r/^\*\*(Accepted|Rejected|Merge approved)\*\* by (.*)$/mu, body) do
+      [_, verdict, who] ->
+        cond do
+          not person_name?(who) -> nil
+          verdict == "Merge approved" -> :held_decided
+          String.contains?(body, "\n\nSent back before merging: ") -> :held_decided
+          true -> :verdicts
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  @not_people ["runner ", "agent “", "an agent", "the server"]
+
+  defp person_name?(who), do: not String.starts_with?(who, @not_people)
+
+  defp to_utc(%DateTime{} = at), do: at
+  defp to_utc(%NaiveDateTime{} = at), do: DateTime.from_naive!(at, "Etc/UTC")
 
   # -- Words -------------------------------------------------------------------------
 
