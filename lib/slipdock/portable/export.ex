@@ -271,6 +271,8 @@ defmodule Slipdock.Portable.Export do
       # Pause the runners at N of the last M verdicts rejected (#4948).
       rejection_trip: board.rejection_trip,
       rejection_window: board.rejection_window,
+      # Production errors come back as cards (#4941): a root board's.
+      error_signals: board.error_signals,
       kind: board.kind,
       archived: board.archived_at != nil,
       # A sub-board hangs off a card; a root board hangs off nothing.

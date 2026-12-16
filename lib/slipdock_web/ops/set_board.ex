@@ -81,6 +81,13 @@ defmodule SlipdockWeb.Ops.SetBoard do
            "How many of the tree's latest verdicts the rejection trip counts (default 10). " <>
              "Root board only."
        }},
+      {"error_signals",
+       %{
+         type: "boolean",
+         description:
+           "Error signals: an error tracker's POST /api/signals, on the deploy token, files " <>
+             "production errors as cards; off (the default) it answers 404. Root board only."
+       }},
       {"agentic_building",
        %{
          type: "boolean",
@@ -263,6 +270,8 @@ defmodule SlipdockWeb.Ops.SetBoard do
           "review_limit" => %{param: "review_limit"},
           "rejection_trip" => %{param: "rejection_trip"},
           "rejection_window" => %{param: "rejection_window"},
+          # on|off, worked out by the CLI (#4941).
+          "error_signals" => %{param: "error_signals", read: :parsed},
           # on|off, worked out by the CLI.
           "agentic_building" => %{param: "agentic_building", read: :parsed},
           "profiles" => %{param: "profiles", read: :parsed},

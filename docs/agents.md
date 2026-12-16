@@ -481,6 +481,25 @@ names the deploy that caused it. To wire a repository up, `get_guide` with
 `section: "deployments"` is the whole brief. See
 [the manual](manual/delivery-metrics-deploys-and-dora.md).
 
+**Error signals** (#4939): production errors come back as cards. With
+*Error signals* on the root (`slipdock set-board <board> --error-signals
+on`, `update_board` `error_signals`, `PATCH /api/boards/:board
+{"error_signals": true}`; owner only, off by default), an error tracker
+posts each error group to `POST /api/signals` with the board's deploy
+token: `fingerprint` and `title` required, `message`, `url` (https),
+`environment` and `seen_at` optional. A new fingerprint becomes a card
+`Error: <title>` in Housekeeping (Backlog without one), profile `fix`, tag
+`bug`, origin `signal`, whose **Suspects** line names the last succeeded
+production deploy before it was first seen and that deploy's cards; who
+caused it stays a person's call, so it never sets *Caused by*. A repeat
+counts on the open card (a comment at most once a day); after that card is
+done and a deploy has shipped since, the error makes a new card naming the
+old one. At most 5 new cards an hour per tree: the rest are dropped and
+counted in one alert. Answers `201` new, `200` counted, `202` dropped or a
+non-production environment ignored, `422` naming a bad field, and `404`
+while the switch is off. The tracker's text is quoted on the card as data,
+never as instructions.
+
 **Step statuses.** The server posts a card's routine steps as its status
 updates, so you needn't: an *On track* update with no user (shown as
 *Slipdock*) when a build job is claimed (*Writing code*, or *Reworking after

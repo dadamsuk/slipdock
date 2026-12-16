@@ -1177,6 +1177,8 @@ defmodule SlipdockCLI.Boards do
         # rejections (#4948); a trip of 0 off. The root board's.
         "rejection_trip" => o[:rejection_trip],
         "rejection_window" => o[:rejection_window],
+        # A tracker's errors come back as cards (#4941): on|off. The root's.
+        "error_signals" => error_signals(o),
         # The web app's Agentic Building item and page (#2011): on|off.
         "agentic_building" => agentic_building(o),
         # How long runner job logs stay, in hours (#1872).
@@ -1243,7 +1245,7 @@ defmodule SlipdockCLI.Boards do
       do:
         fail(
           "nothing to change — pass --name, --code, --shortcut, --desc, --color, " <>
-            "--[no-]add-card / --[no-]add-page / --[no-]add-document, --[no-]sprints, --[no-]simple, --[no-]page-card-features, --[no-]show-pulse, --[no-]in-glance, --[no-]close-on-complete, --[no-]editors-may-share, --[no-]waiting-unowned, --[no-]automation-wip, --review-limit, --rejection-trip, --rejection-window, --agentic-building on|off, --[no-]delivery-metrics, --incident-tag, --hotfix-hours, --not-shipped-minutes, --card-ref-pattern, --default-view, --handoff-label, --handoff-prompt(-file), --inbound-senders, --sensitive-paths, --wiki-sort, --[no-]bar-required, --[no-]evidence-required, --[no-]verify-work, --verify-pool, --ship-via, --release-mode, --release-age-cap, --release-command, --profiles on|off, --profile-tier PROFILE=TIER or --route KIND=EMAIL / --no-route KIND"
+            "--[no-]add-card / --[no-]add-page / --[no-]add-document, --[no-]sprints, --[no-]simple, --[no-]page-card-features, --[no-]show-pulse, --[no-]in-glance, --[no-]close-on-complete, --[no-]editors-may-share, --[no-]waiting-unowned, --[no-]automation-wip, --review-limit, --rejection-trip, --rejection-window, --error-signals on|off, --agentic-building on|off, --[no-]delivery-metrics, --incident-tag, --hotfix-hours, --not-shipped-minutes, --card-ref-pattern, --default-view, --handoff-label, --handoff-prompt(-file), --inbound-senders, --sensitive-paths, --wiki-sort, --[no-]bar-required, --[no-]evidence-required, --[no-]verify-work, --verify-pool, --ship-via, --release-mode, --release-age-cap, --release-command, --profiles on|off, --profile-tier PROFILE=TIER or --route KIND=EMAIL / --no-route KIND"
         )
 
     # The wiki's sort has its own route: a writer may set it, not only the owner.
@@ -2293,6 +2295,13 @@ defmodule SlipdockCLI.Boards do
 
   defp agentic_building(o) when is_list(o), do: agentic_building(Map.new(o))
   defp agentic_building(_o), do: nil
+
+  defp error_signals(o) when is_list(o), do: error_signals(Map.new(o))
+
+  defp error_signals(%{error_signals: value}) when is_binary(value),
+    do: on_off!(value, "--error-signals")
+
+  defp error_signals(_o), do: nil
 
   defp on_off!(value, flag) do
     case on_off(value) do

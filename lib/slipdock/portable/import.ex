@@ -1246,7 +1246,9 @@ defmodule Slipdock.Portable.Import do
     %{
       review_limit: review_limit(doc[:review_limit]),
       rejection_trip: trip,
-      rejection_window: window
+      rejection_window: window,
+      # Error signals (#4941): on only when the file says so.
+      error_signals: doc[:error_signals] == true
     }
   end
 

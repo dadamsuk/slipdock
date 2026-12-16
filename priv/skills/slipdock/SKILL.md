@@ -233,6 +233,7 @@ slipdock deploy run --env E -- <cmd…>   # in CI, with SLIPDOCK_DEPLOY_TOKEN: r
 slipdock deploy setup <board> [--prompt]   # owner: turn delivery metrics on, issue the deploy token, print the CI step
 slipdock set-board <board> --not-shipped-minutes N   # owner: how long a merged card may go with no deploy naming it before an alert and a "Not shipped" line on `card` (20; 0 never)
 slipdock incident-of <card> <deploy-id>    # an incident card names the deploy that caused it (--clear to undo)
+slipdock set-board <board> --error-signals on|off   # owner, root: a tracker's POST /api/signals (deploy token) files production errors as cards in Housekeeping (off: 404)
 slipdock work [--board B] [--done]      # what is waiting on you (the overseer's alerts first, then waits, review/waiting flags, runner trouble), then your cards
 slipdock work --dismiss <card> | --undismiss <card> | --dismissed   # take an item off your own list until its cause changes; list and undo
 slipdock work --mute <board> | --unmute <board>   # nothing from a board's tree on your list (not archiving: the board works as before)

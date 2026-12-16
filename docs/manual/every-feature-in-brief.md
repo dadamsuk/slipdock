@@ -356,6 +356,12 @@ and MCP) and a link to the page that covers it.
   a card names the card that caused it (`caused_by`) and the check that should
   have caught it (`missed_by`: bar, rules, ci, verify, audit or none), and the
   causing card carries a `process` finding with source `incident`.
+- **Error signals** — [production errors come back as cards](incidents.md#error-signals):
+  with the root's *Error signals* on, an error tracker posts each error group
+  to `POST /api/signals` with the deploy token; a new one becomes a card in
+  Housekeeping naming the deploy it followed and that deploy's cards, a repeat
+  counts on it, and one that comes back after its card is done and shipped
+  opens a new card naming the old. At most 5 new cards an hour per tree.
 - **Time tracking** — [a timer on each card, time spent and an estimate](time-tracking.md)
   in minutes, hours, days, weeks or months, and a bar that turns amber near the
   estimate and red past it.

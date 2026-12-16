@@ -189,6 +189,14 @@ defmodule SlipdockWeb.Router do
     patch "/:id", DeploymentController, :finish
   end
 
+  # Error signals from a tracker (#4941, see `SlipdockWeb.API.SignalController`):
+  # the board's deploy token, as for deploys.
+  scope "/api/signals", SlipdockWeb.API do
+    pipe_through :api_public
+
+    post "/", SignalController, :create
+  end
+
   # Short-lived, single-use upload and download links (#1147): the secret in
   # the URL is the authority, so no bearer token (see
   # `SlipdockWeb.API.TransferController`).

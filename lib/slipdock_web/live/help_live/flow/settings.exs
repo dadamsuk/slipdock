@@ -15,6 +15,8 @@
   {"Pause runners when N of the last M verdicts are rejections",
    "slipdock set-board B --rejection-trip 6 --rejection-window 10",
    "N rejections among the tree's last M verdicts since the last resume pause the pool that built the card, with an alert and an email; only a person resumes (0, the default, off; the root's)."},
+  {"Error signals", "slipdock set-board B --error-signals on",
+   "An error tracker posting to POST /api/signals with the deploy token files each new production error as a card in Housekeeping, naming the deploy it followed; repeats count on it (off, the default, answers 404; the root's)."},
   {"Evidence on completion", "slipdock set-board B --evidence-required",
    "An agent completing a card says what it checked."},
   {"A second agent verifies", "slipdock set-board B --verify-work",

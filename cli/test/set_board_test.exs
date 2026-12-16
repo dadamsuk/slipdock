@@ -142,6 +142,25 @@ defmodule SlipdockCLI.SetBoardTest do
     assert JSON.decode!(body) == %{"rejection_trip" => 0}
   end
 
+  test "--error-signals on|off sends the tree's Error signals switch (#4941)" do
+    {opts, ["set-board", "docs"], []} =
+      OptionParser.parse(["set-board", "docs", "--error-signals", "on"],
+        strict: SlipdockCLI.switches()
+      )
+
+    assert opts[:error_signals] == "on"
+
+    serve([{200, @updated}, {200, @updated}])
+
+    capture_io(fn -> Boards.run("set-board", ["docs"], error_signals: "on") end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"error_signals" => true}
+
+    capture_io(fn -> Boards.run("set-board", ["docs"], error_signals: "OFF") end)
+    assert_received {:request, "PATCH", "/api/boards/docs", body}
+    assert JSON.decode!(body) == %{"error_signals" => false}
+  end
+
   test "--rejection-window M alone is a change to send" do
     serve([{200, @updated}])
     capture_io(fn -> Boards.run("set-board", ["docs"], rejection_window: 20) end)

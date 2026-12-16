@@ -374,6 +374,8 @@ defmodule SlipdockWeb.API.JSON do
       # (#4948), the tree root's; a trip of 0 off.
       rejection_trip: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 0),
       rejection_window: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 1),
+      # Production errors come back as cards (#4941), the tree root's.
+      error_signals: Slipdock.Signals.enabled?(b),
       # Agentic Building (#2011): the board menu's item and page for these
       # settings. Off hides them; the settings below hold either way.
       agentic_building: b.agentic_building,
@@ -508,6 +510,8 @@ defmodule SlipdockWeb.API.JSON do
       # (#4948), the tree root's; a trip of 0 off.
       rejection_trip: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 0),
       rejection_window: elem(Slipdock.Runners.Backpressure.rejection_trip(b), 1),
+      # Production errors come back as cards (#4941), the tree root's.
+      error_signals: Slipdock.Signals.enabled?(b),
       # Agentic Building (#2011): the board menu's item and page for these
       # settings. Off hides them; the settings below hold either way.
       agentic_building: b.agentic_building,

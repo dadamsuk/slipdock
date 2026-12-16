@@ -145,6 +145,31 @@ deploy is a failed change when it failed, was rolled back, has an incident
 linked, or was followed within the hotfix window (24h) by a deploy naming an
 incident card.
 
+**Error signals** (#4939): production errors come back as cards. With the
+root's `error_signals` on (owner only, off by default: `PATCH
+/api/boards/:board {"error_signals": true}`, `update_board`, `slipdock
+set-board --error-signals on`), an error tracker posts each error group
+with the same deploy token:
+
+    POST /api/signals   {"fingerprint": "abc123", "title": "TypeError: x is undefined",
+                         "message": "…", "url": "https://…", "environment": "production",
+                         "seen_at": "2026-12-16T10:20:00Z"}
+
+`fingerprint` (at most 200 characters) and `title` (its first line, cut to
+200) are required; `message` is cut to 4 KB, `url` must be `https`, an
+`environment` other than `production` is accepted and ignored, and
+`seen_at` defaults to now. A new fingerprint answers `201 {card, result:
+"new"}`: a card `Error: <title>` in the root's Housekeeping list (Backlog
+without one), profile `fix`, tag `bug`, origin `signal`, with a
+**Suspects** line naming the last succeeded production deploy before it
+was first seen and that deploy's cards (it never sets `caused_by`). The
+same fingerprint again answers `200 {card, result: "counted"}` with the
+card's `count`, and comments on it at most once a day. Once that card is
+done and a deploy has shipped since, the next signal files a new card
+naming the old one. Past 5 new cards an hour per tree it answers `202
+{"dropped": "cap"}` and counts it in one alert on the root; a bad field is
+`422 {error, field}`; with the switch off it is `404`.
+
 Read the numbers with `get_board` `dora: true` (`environment`, `days`),
 `GET /api/boards/:board/dora` or `slipdock dora B`. Set a board up with
 `POST /api/boards/:board/deployments/setup {"ci": "github"}` (owner; turns
