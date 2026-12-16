@@ -84,7 +84,9 @@ every 15 seconds:
   memory in use, as its daemon reports them with each config ask (see
   [Machines](machines.md)); then its runners, each with its board, pool and
   working directory, and the card its job is building with the latest step
-  and how long. Runners on your boards that no machine of yours runs (Claude
+  and how long. Under each job, its **live log** is folded under *Live log*
+  (with how many lines it has so far); click it to read it there, updating
+  as the runner sends more, and again to fold it. Each opens on its own. Runners on your boards that no machine of yours runs (Claude
   sessions, someone else's machine) are under *Elsewhere* while online or
   working, and the queue follows, each job with why it is held.
 - **Boards**: each board's open cards as one bar (in progress, to do, other

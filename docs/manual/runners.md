@@ -491,8 +491,9 @@ earlier runs sent, and the new run's log follows a line saying a new run
 started, with its try and its runner.
 
 **Watching a job.** A job's live log shows on the card, under the job in
-*Runner jobs*, and on the Automations panel under the runner's current job
-(click the runner's name): one line per message, tool call or tool result of
+*Runner jobs*, on the Automations panel under the runner's current job
+(click the runner's name), and on [At a glance](right-now.md#at-a-glance)
+under each working runner (folded there until clicked): one line per message, tool call or tool result of
 its agent, each with its time, newest at the bottom. It updates by itself as
 the runner sends more. A line with more to it (a tool call's input, a
 command's whole output) opens when clicked. A running job's log is open; a

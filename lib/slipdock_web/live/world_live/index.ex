@@ -26,6 +26,7 @@ defmodule SlipdockWeb.WorldLive.Index do
 
   alias Slipdock.{Pulse, World}
   alias SlipdockWeb.{Dates, JobComponents}
+  alias SlipdockWeb.BoardLive.JobLogComponent
 
   @every 15_000
 
@@ -51,6 +52,13 @@ defmodule SlipdockWeb.WorldLive.Index do
 
   @impl true
   def handle_info(:tick, socket), do: {:noreply, load(socket)}
+
+  # More of a shown job's live log arrived (#4938): its log reads the new lines.
+  def handle_info({:transcript, job_id, _lines}, socket) do
+    JobLogComponent.notify(job_id)
+    {:noreply, socket}
+  end
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
   ## Helpers -------------------------------------------------------------------
@@ -322,6 +330,13 @@ defmodule SlipdockWeb.WorldLive.Index do
           <span class="ml-auto shrink-0 text-2xs text-base-content/60">{since(j.since, @now)}</span>
         </div>
         <p :if={j.step} class="truncate text-2xs text-base-content/60" title={j.step}>{j.step}</p>
+        <%!-- Its live log, folded until asked (#4938). --%>
+        <.live_component
+          module={JobLogComponent}
+          id={JobLogComponent.id("world", j.id)}
+          job={j.record}
+          folded
+        />
       </div>
     </div>
     """

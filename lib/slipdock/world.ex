@@ -47,7 +47,7 @@ defmodule Slipdock.World do
       above.
 
   A job is `%{id, kind, status, card_id, card, board_id, board, step,
-  since}`.
+  since, record}`, `record` its `%Job{}` (for its live log, #4938).
   """
 
   import Ecto.Query
@@ -470,7 +470,8 @@ defmodule Slipdock.World do
       board_id: j.board_id,
       board: j.board && j.board.name,
       step: j.step,
-      since: j.claimed_at || j.inserted_at
+      since: j.claimed_at || j.inserted_at,
+      record: j
     }
   end
 
