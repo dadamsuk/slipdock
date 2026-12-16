@@ -44,7 +44,10 @@ it is worked out when you open it, and follows the board as it changes.
   (one given no parts counts the parts its reason cites, `bar 2: …`; one from
   before verdicts were kept in parts, or naming none, counts as naming no
   part). Beside it, the **disputed Handbook lines** and the audits that agreed
-  or disagreed, then the **rules most broken**, each with its page.
+  or disagreed, and **cold reads graded C or D**: each verdict in the window
+  by the grade its verifier gave its cold read (what the diff alone reads as,
+  graded A to D against the bar), A, B, C, D or none, with the window
+  before. It only reports. Then the **rules most broken**, each with its page.
 - **Delivery (DORA)** — with delivery metrics on: the four DORA numbers, each
   with its band on a Low to Elite scale and the elite target, deploys per day,
   and idea to production in its parts (commit to deploy, start to done, card

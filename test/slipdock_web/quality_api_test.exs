@@ -57,6 +57,9 @@ defmodule SlipdockWeb.QualityAPITest do
 
     assert q["audits"] == %{"audits" => 0, "agreed" => 0, "disagreed" => 0}
 
+    zero = %{"A" => 0, "B" => 0, "C" => 0, "D" => 0, "none" => 0, "verdicts" => 0}
+    assert q["cold_read"] == Map.put(zero, "previous", zero)
+
     assert conn |> get("/api/boards/#{board.id}/quality") |> json_response(200)
   end
 

@@ -528,7 +528,26 @@ defmodule SlipdockCLI.Render do
       _ ->
         :ok
     end
+
+    quality_cold_read(q["cold_read"])
   end
+
+  # The verifiers' cold-read grades (#4953), with the window before; nothing
+  # from a server that doesn't count them.
+  defp quality_cold_read(%{"verdicts" => n, "previous" => p} = cr) do
+    if n + p["verdicts"] == 0,
+      do: IO.puts("cold reads: " <> dim("no verdicts in the window")),
+      else:
+        IO.puts(
+          "cold reads: #{grade_mix(cr)} (of #{n} verdicts)" <>
+            dim(" · before: #{grade_mix(p)}")
+        )
+  end
+
+  defp quality_cold_read(_), do: :ok
+
+  defp grade_mix(m),
+    do: Enum.map_join(~w(A B C D none), ", ", &"#{m[&1] || 0} #{&1}")
 
   @quality_top_rules 5
 
