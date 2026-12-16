@@ -79,6 +79,18 @@ them all). Run `mix pre_push` before you ask for a
 review; if you can't (it wants a Go toolchain for the daemon), say so in the
 pull request.
 
+Claude Code checks each file it writes as it goes: `.claude/settings.json`
+runs `tools/agent_check.sh` after every `Write`, `Edit` and `MultiEdit`.
+An Elixir file under `lib/`, `test/`, `config/` or `cli/` gets
+`mix format --check-formatted` (with the CLI's own config in `cli/`), a Go
+file under `daemon/` `gofmt -l`, and a script under `assets/js/`
+`node --check`, a syntax check only, since the repository has no JavaScript
+formatter. A problem comes back to the agent as one line naming the file
+and the command that fixes it. Anything else, a missing tool, a project whose
+dependencies aren't built yet, or a check over 10 seconds is silent: the hook
+never blocks and never compiles. The same script works by hand:
+`echo '{"tool_input":{"file_path":"lib/foo.ex"}}' | tools/agent_check.sh`.
+
 The CLI (`cli/`) is a Mix project of its own with its own suite, whose tests
 `mix pre_push` does not run: `cd cli && mix test`. CI runs those in a
 separate `cli` job, with PowerShell installed so the Windows service tests
