@@ -241,6 +241,105 @@ defmodule Slipdock.SignalsTest do
     end
   end
 
+  describe "the Suspects line" do
+    setup %{board: board} do
+      {:ok, board} = Boards.update_board(board, %{"delivery_metrics" => true})
+      todo = Enum.find(board.columns, &(&1.name == "To Do"))
+      %{board: board, todo: todo}
+    end
+
+    defp shipped!(board, sha, at, cards, extra \\ %{}) do
+      {:ok, d} =
+        Deployments.start(
+          board,
+          Map.merge(
+            %{
+              environment: "production",
+              sha: sha,
+              status: "succeeded",
+              started_at: DateTime.add(at, -60),
+              finished_at: at,
+              commits: Enum.map(cards, &%{"sha" => sha, "subject" => "Change (##{&1.id})"})
+            },
+            extra
+          )
+        )
+
+      d
+    end
+
+    test "names the last succeeded deploy before first seen, and the cards it shipped", %{
+      board: board,
+      todo: todo
+    } do
+      older = card_fixture(todo, %{"title" => "Older change"})
+      a = card_fixture(todo, %{"title" => "Search box"})
+      b = card_fixture(todo, %{"title" => "Header links"})
+      shipped!(board, "aaaaaaa111", DateTime.add(@now, -7200), [older])
+      shipped!(board, "bbbbbbb222", DateTime.add(@now, -600), [a, b], %{tag: "v1.2.0"})
+      # After first seen, and a failed one before it: neither is the suspect.
+      shipped!(board, "ccccccc333", DateTime.add(@now, 600), [older])
+
+      {:ok, _failed} =
+        Deployments.start(board, %{
+          environment: "production",
+          sha: "ddddddd444",
+          status: "failed",
+          started_at: DateTime.add(@now, -120),
+          finished_at: DateTime.add(@now, -60)
+        })
+
+      {:ok, :new, card} = record!(board, signal("fp-1"))
+
+      assert card.description =~
+               "**Suspects:** the deploy it first followed, `bbbbbbb` (v1.2.0) to production " <>
+                 "at 16 Dec 2026 10:10 UTC; it shipped ##{a.id} Search box, ##{b.id} Header links."
+
+      refute card.description =~ "Older change"
+    end
+
+    test "says so when there is no deploy on record", %{board: board} do
+      {:ok, :new, card} = record!(board, signal("fp-1"))
+      assert card.description =~ "**Suspects:** none: no succeeded production deploy on record"
+    end
+
+    test "a deploy to staging, or another tree's, is not a suspect", %{
+      board: board,
+      owner: owner
+    } do
+      shipped!(board, "eeeeeee555", DateTime.add(@now, -60), [], %{environment: "staging"})
+
+      {:ok, other} =
+        Boards.update_board(board_fixture(%{}, owner: owner), %{"delivery_metrics" => true})
+
+      shipped!(other, "fffffff666", DateTime.add(@now, -60), [])
+
+      {:ok, :new, card} = record!(board, signal("fp-1"))
+      assert card.description =~ "**Suspects:** none"
+    end
+
+    test "a deploy recorded on a sub-board of the tree counts", %{board: board, todo: todo} do
+      sub = sub!(card_fixture(todo, %{"title" => "Epic"}))
+      {:ok, sub} = Boards.update_board(sub, %{"delivery_metrics" => true})
+      shipped!(sub, "1234567abc", DateTime.add(@now, -60), [])
+
+      {:ok, :new, card} = record!(board, signal("fp-1"))
+      assert card.description =~ "`1234567` to production"
+      assert card.description =~ "it named no cards"
+    end
+
+    test "Caused by and Missed by are left unset", %{board: board, todo: todo} do
+      a = card_fixture(todo, %{"title" => "Search box"})
+      shipped!(board, "bbbbbbb222", DateTime.add(@now, -600), [a])
+
+      {:ok, :new, card} = record!(board, signal("fp-1"))
+      card = Repo.get!(Card, card.id)
+      assert card.caused_by_id == nil
+      assert card.caused_by_deployment_id == nil
+      assert card.missed_by == nil
+    end
+  end
+
   describe "the switch and the fields" do
     test "with Error signals off nothing is recorded", %{owner: owner} do
       board = board_fixture(%{"name" => "Quiet"}, owner: owner)

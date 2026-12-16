@@ -239,6 +239,40 @@ defmodule Slipdock.Deployments do
 
   def last_succeeded(_board, _environment), do: nil
 
+  @doc """
+  What shipped just before `at` on `board`'s tree (#4942): the
+  environment's last succeeded deploy that finished by then, on any board
+  of the tree, with the cards it shipped (`{deployment, cards}`, the cards
+  by id), or nil with none on record. A suggestion for whoever reads an
+  error card; nothing here sets an incident's cause.
+  """
+  def suspect(%Board{} = board, environment, %DateTime{} = at) when is_binary(environment) do
+    root = Board.root_id(board)
+
+    deployment =
+      Repo.one(
+        from d in Deployment,
+          join: b in Board,
+          on: b.id == d.board_id,
+          where:
+            (b.id == ^root or b.root_id == ^root) and d.environment == ^environment and
+              d.status == "succeeded" and not is_nil(d.finished_at) and d.finished_at <= ^at,
+          order_by: [desc: d.finished_at, desc: d.id],
+          limit: 1
+      )
+
+    if deployment do
+      cards =
+        Repo.all(
+          from c in Slipdock.Boards.Card,
+            where: c.id in ^deployment.card_ids,
+            order_by: c.id
+        )
+
+      {deployment, cards}
+    end
+  end
+
   @doc "The environment's latest deploy on `board`, however it went, or nil."
   def latest(%Board{id: board_id}, environment) do
     Repo.one(
