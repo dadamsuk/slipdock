@@ -37,7 +37,13 @@ defmodule Slipdock.Quality do
       `disputed_lines` (rejections that disputed the `Handbook:` line) and
       `unparted`, the rejections that name no part;
     * `audits` — the audits of accepted cards decided in the window, and how
-      many `agreed` and `disagreed`.
+      many `agreed` and `disagreed`;
+    * `cold_read` (#4953) — the verifiers' cold reads (#4952): of the
+      verdicts decided in the window (each `**Accepted** by` and
+      `**Rejected** by` comment), how many graded the change `A`, `B`, `C`
+      or `D` (its `Checks:` block's `cold read: grade X` line) and how many
+      carry `none`, with `previous`, the same for the window before. It
+      only reports: no grade holds or fails a card.
 
   A card keeps only its last verdict (`verify_checks`), so each decision is
   read from the comment `Slipdock.Verified.decide/5` posts for it: a
@@ -90,6 +96,7 @@ defmodule Slipdock.Quality do
       health: health(board, ids, since, now),
       rejections: rejections(board, ids, since, now),
       audits: audits(ids, since, now),
+      cold_read: cold_read(ids, prev_since, since, now),
       previous: verified(previous, reopened)
     }
   end
@@ -303,6 +310,38 @@ defmodule Slipdock.Quality do
       Enum.count(bodies, fn {body, _} -> String.starts_with?(body, "**Audit: disagrees**") end)
 
     %{audits: agreed + disagreed, agreed: agreed, disagreed: disagreed}
+  end
+
+  # -- Cold reads ---------------------------------------------------------------
+
+  # Every verdict from `from` to `to`, by its cold read's grade (#4953):
+  # those from `since` on are the window, the ones before it `previous`.
+  defp cold_read(ids, from, since, to) do
+    {current, previous} =
+      (decision_comments(ids, "**Accepted** by%", from, to) ++
+         decision_comments(ids, "**Rejected** by%", from, to))
+      |> Enum.split_with(fn {_, at} -> DateTime.compare(at, since) != :lt end)
+
+    Map.put(grade_mix(current), :previous, grade_mix(previous))
+  end
+
+  defp grade_mix(decisions) do
+    grades = Enum.frequencies_by(decisions, fn {body, _} -> cold_read_grade(body) end)
+    n = &Map.get(grades, &1, 0)
+    %{A: n.("A"), B: n.("B"), C: n.("C"), D: n.("D"), none: n.(nil), verdicts: length(decisions)}
+  end
+
+  @doc """
+  The cold read's grade a decision comment carries (#4953): its `Checks:`
+  block's `- cold read: grade B` line, `"A"` to `"D"`; nil without one.
+  """
+  def cold_read_grade(body) when is_binary(body) do
+    with [_, lines] <- String.split(body, "\n\nChecks:\n", parts: 2),
+         [_, grade] <- Regex.run(~r/^\s*-\s+cold read:\s+grade\s+([A-D])\b/mu, lines) do
+      grade
+    else
+      _ -> nil
+    end
   end
 
   defp decision_comments(ids, pattern, from, to) do

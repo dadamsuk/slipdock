@@ -499,6 +499,41 @@ defmodule SlipdockWeb.VisualiseLiveTest do
       assert has_element?(view, "#quality-rejections", "1 a surviving mutant")
     end
 
+    test "shows the cold-read grades, C and D first, with the window before (#4953)",
+         %{conn: conn, board: board, todo: todo} do
+      card = card_fixture(todo)
+      now = DateTime.utc_now(:second)
+
+      for {body, days} <- [
+            {"**Accepted** by c.\n\nChecks:\n\n- cold read: grade A — Adds a row. For people.",
+             1},
+            {"**Rejected** by c.\n\nChecks:\n\n- cold read: grade D — Something else. For no one.",
+             2},
+            {"**Accepted** by c.\n\nChecks:\n\n- bar 1: ok", 3},
+            {"**Accepted** by c.\n\nChecks:\n\n- cold read: grade C — A part missed. For some.",
+             4},
+            {"**Accepted** by c.\n\nChecks:\n\n- cold read: grade C — Old. Before.", 40}
+          ] do
+        at = DateTime.add(now, -days * 86_400, :second)
+
+        Repo.insert!(%Slipdock.Boards.Comment{
+          card_id: card.id,
+          body: body,
+          inserted_at: at,
+          updated_at: at
+        })
+      end
+
+      {:ok, view, _} = live(conn, ~p"/boards/#{board}/visualise")
+      assert has_element?(view, "#quality-cold-read [data-value]", "2")
+
+      assert has_element?(
+               view,
+               "#quality-cold-read",
+               "1 A · 0 B · 1 C · 1 D · 1 none, of 4 · before: 0 A · 0 B · 1 C · 0 D · 0 none"
+             )
+    end
+
     test "a board with nothing verified says so", %{conn: conn, board: board} do
       {:ok, view, _} = live(conn, ~p"/boards/#{board}/visualise")
       assert has_element?(view, "#quality-first-time-right [data-value]", "–")
@@ -506,6 +541,7 @@ defmodule SlipdockWeb.VisualiseLiveTest do
       refute has_element?(view, "#quality-areas")
       assert has_element?(view, "#quality-rejections", "none in the window")
       assert has_element?(view, "#quality-disputed", "no audits")
+      assert has_element?(view, "#quality-cold-read", "no verdicts")
       refute has_element?(view, "#quality-rules")
     end
   end

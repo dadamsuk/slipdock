@@ -1103,7 +1103,9 @@ curl -s -H "$H" B/api/boards/1/runner_stats
 # verifiers' rejections in parts: by_part (ask, bar, rules, suite,
 # handbook_line, mutants), by_rule (id, count, severity and page, most broken
 # first), disputed_lines and unparted (naming no part); audits counts
-# audits agreed and disagreed. slipdock quality --rules lists every rule
+# audits agreed and disagreed; cold_read counts the window's verdicts by
+# their cold-read grade (A, B, C, D, none, of verdicts) with previous, the
+# window before's. slipdock quality --rules lists every rule
 curl -s -H "$H" "B/api/boards/1/quality?days=30"
 
 # the ledger: what shipped on the tree since ?since= (days, a date or an

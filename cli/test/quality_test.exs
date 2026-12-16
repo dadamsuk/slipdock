@@ -227,6 +227,43 @@ defmodule SlipdockCLI.QualityTest do
     refute out =~ "audits:"
   end
 
+  defp grades(a, b, c, d, none),
+    do: %{
+      "A" => a,
+      "B" => b,
+      "C" => c,
+      "D" => d,
+      "none" => none,
+      "verdicts" => a + b + c + d + none
+    }
+
+  test "the cold-read grades, with the window before (#4953)" do
+    cold_read = Map.put(grades(1, 1, 0, 2, 1), "previous", grades(0, 0, 1, 0, 1))
+    serve(Map.put(quality(verified(1, 1, 1.0, 0, 0.0), []), "cold_read", cold_read))
+    out = capture_io(fn -> Boards.run("quality", ["ship"], []) end)
+
+    assert out =~
+             "cold reads: 1 A, 1 B, 0 C, 2 D, 1 none (of 5 verdicts)"
+
+    assert out =~ "before: 0 A, 0 B, 1 C, 0 D, 1 none"
+  end
+
+  test "no verdicts says so, and a server without the grades shows nothing" do
+    cold_read = Map.put(grades(0, 0, 0, 0, 0), "previous", grades(0, 0, 0, 0, 0))
+    serve(Map.put(quality(verified(1, 1, 1.0, 0, 0.0), []), "cold_read", cold_read))
+    out = capture_io(fn -> Boards.run("quality", ["ship"], []) end)
+    assert out =~ "cold reads: no verdicts in the window"
+
+    only_before = Map.put(grades(0, 0, 0, 0, 0), "previous", grades(0, 0, 0, 1, 0))
+    serve(Map.put(quality(verified(1, 1, 1.0, 0, 0.0), []), "cold_read", only_before))
+    out = capture_io(fn -> Boards.run("quality", ["ship"], []) end)
+    assert out =~ "cold reads: 0 A, 0 B, 0 C, 0 D, 0 none (of 0 verdicts)"
+    assert out =~ "before: 0 A, 0 B, 0 C, 1 D, 0 none"
+
+    serve(quality(verified(1, 1, 1.0, 0, 0.0), []))
+    refute capture_io(fn -> Boards.run("quality", ["ship"], []) end) =~ "cold reads"
+  end
+
   test "no rejections says so" do
     serve(quality(verified(1, 1, 1.0, 0, 0.0), []))
     out = capture_io(fn -> Boards.run("quality", ["ship"], []) end)

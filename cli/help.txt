@@ -178,7 +178,9 @@ READ
                                       by handbook area, job timeouts, failures, requeues and
                                       give-ups per 100 jobs, health incidents fixed and flagged,
                                       rejections by part (the ask, bar, rules, suite, Handbook
-                                      line) and by rule id, disputed Handbook lines and audits
+                                      line) and by rule id, disputed Handbook lines, audits
+                                      and the verdicts' cold-read grades (A-D, none) beside
+                                      the window before's
     --rules           every rule broken in the window, with its page (the top 5 without it)
   swimlanes <board> [view opts]       cards as a grid, grouped on two axes
   table <board> [view opts] [--fields F]  cards as a table (F: comma list of

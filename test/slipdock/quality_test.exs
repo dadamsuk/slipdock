@@ -3,7 +3,8 @@ defmodule Slipdock.QualityTest do
   A board's quality numbers (#1796, `Slipdock.Quality`) on hand-built
   fixtures: first-time-right and rework, reopened cards, rework by handbook
   area with unmapped cards, sub-boards, the window and the one before, job
-  outcomes per 100 and health incidents, and the empty board.
+  outcomes per 100 and health incidents, the cold-read grades (#4953), and
+  the empty board.
   """
   use Slipdock.DataCase, async: true
 
@@ -542,6 +543,90 @@ defmodule Slipdock.QualityTest do
 
       ok_suite = "**Rejected** by x.\n\nwhy\n\nChecks:\n\n- suite: 410 passed, 0 failed"
       assert Quality.rejection_parts(ok_suite, @now, nil) == []
+    end
+  end
+
+  describe "cold-read grades (#4953)" do
+    setup ctx do
+      {:ok, board} = Boards.update_board(ctx.board, %{"verify_work" => true})
+      %{board: board}
+    end
+
+    # A card submitted by one agent and decided by another through
+    # `Verified.decide/5`, with `checks`: its comment is what is counted.
+    defp decided!(ctx, decision, checks) do
+      [_backlog, _todo, doing, _done] = ctx.board.columns
+      card = card_fixture(doing)
+
+      {:ok, card} =
+        Boards.Cards.update_card(card, %{"completed" => true},
+          actor: agent(ctx.user, "builder"),
+          by: ctx.user
+        )
+
+      params = %{"reason" => "Judged", "checks" => checks}
+      {:ok, _} = Verified.decide(card, decision, params, agent(ctx.user, "checker"), ctx.user)
+      card
+    end
+
+    test "counts every verdict in the window by its grade, and the window before", ctx do
+      decided!(ctx, "accept", ["cold_read=A:Adds a header row. For whoever exports.", "bar:1=ok"])
+      decided!(ctx, "accept", ["cold_read=b:Adds a header row. For people.", "bar:1=ok"])
+      decided!(ctx, "reject", ["cold_read=D:Renames a column. For nobody.", "bar:1=fail"])
+      decided!(ctx, "accept", ["bar:1=ok"])
+      decided!(ctx, "reject", ["cold_read=D:Something else. For someone.", "bar:1=fail"])
+
+      [_backlog, todo | _] = ctx.board.columns
+      old = card_fixture(todo)
+
+      comment!(
+        old,
+        "**Accepted** by x.\n\nOk\n\nChecks:\n\n- cold read: grade C — Old.",
+        ago_now(40)
+      )
+
+      comment!(old, "**Rejected** by x.\n\nNo\n\nChecks:\n\n- bar 1: fail", ago_now(45))
+
+      comment!(
+        old,
+        "**Accepted** by x.\n\nChecks:\n\n- cold read: grade A — Too old.",
+        ago_now(61)
+      )
+
+      comment!(old, "**Audit: agrees** with the acceptance, by auditor.", ago_now(1))
+      comment!(old, "Graded it A, in words", ago_now(1))
+
+      assert Quality.for_board(ctx.board).cold_read == %{
+               A: 1,
+               B: 1,
+               C: 0,
+               D: 2,
+               none: 1,
+               verdicts: 5,
+               previous: %{A: 0, B: 0, C: 1, D: 0, none: 1, verdicts: 2}
+             }
+    end
+
+    test "a board with no verdicts has every count at nought", ctx do
+      zero = %{A: 0, B: 0, C: 0, D: 0, none: 0, verdicts: 0}
+      assert Quality.for_board(ctx.board).cold_read == Map.put(zero, :previous, zero)
+    end
+
+    test "cold_read_grade/1 reads only the Checks block's cold-read line" do
+      assert Quality.cold_read_grade(
+               "**Accepted** by x.\n\nChecks:\n\n- bar 1: ok\n- cold read: grade B — Two. Sentences."
+             ) ==
+               "B"
+
+      assert Quality.cold_read_grade(
+               "**Accepted** by x.\n\n- cold read: grade B — not in a Checks block"
+             ) ==
+               nil
+
+      assert Quality.cold_read_grade("**Accepted** by x.\n\nChecks:\n\n- bar 1: ok") == nil
+
+      assert Quality.cold_read_grade("**Accepted** by x.\n\nChecks:\n\n- cold read: grade E — no") ==
+               nil
     end
   end
 

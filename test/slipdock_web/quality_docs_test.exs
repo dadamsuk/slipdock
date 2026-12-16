@@ -21,6 +21,13 @@ defmodule SlipdockWeb.QualityDocsTest do
     assert guide =~ "slipdock quality --rules lists every rule"
   end
 
+  test "every door names the cold-read grades (#4953)" do
+    assert SlipdockWeb.APIGuide.markdown() =~ "cold_read counts the window's verdicts"
+    assert_states(read("docs/agents.md"), "cold-read grades with the window before's")
+    assert_states(read("docs/manual.md"), "**cold reads graded C or D**")
+    assert read("cli/help.txt") =~ "cold-read grades (A-D, none)"
+  end
+
   test "docs/agents.md names the command and the endpoint" do
     agents = read("docs/agents.md")
     assert agents =~ "`slipdock quality <board> [--days N]`"

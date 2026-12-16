@@ -572,12 +572,25 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
 
   ## Quality ------------------------------------------------------------------
 
+  @doc """
+  The cold-read grade mix (#4953) as one line: each grade's count of the
+  window's verdicts, then the window before's.
+  """
+  def cold_read_detail(%{verdicts: 0, previous: %{verdicts: 0}}), do: "no verdicts"
+
+  def cold_read_detail(cr),
+    do: "#{grade_mix(cr)}, of #{cr.verdicts} · before: #{grade_mix(cr.previous)}"
+
+  defp grade_mix(m),
+    do: "#{m[:A]} A · #{m[:B]} B · #{m[:C]} C · #{m[:D]} D · #{m[:none]} none"
+
   attr :quality, :map, required: true, doc: "from Slipdock.Quality.for_board/2"
 
   @doc """
   How well agent work goes over the page's window (#1796): first-time-right,
   rework, job outcomes per 100 jobs and health incidents; then rejections in
-  parts, disputed Handbook lines and audits (#1798); then rework by handbook
+  parts, disputed Handbook lines and audits (#1798), and the verifiers'
+  cold-read grades with the window before (#4953); then rework by handbook
   area and the rules most broken.
   """
   def quality_section(assigns) do
@@ -591,6 +604,7 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
         h: q.health,
         r: q.rejections,
         a: q.audits,
+        cr: q.cold_read,
         rules: Enum.take(q.rejections.by_rule, 10)
       )
 
@@ -662,6 +676,12 @@ defmodule SlipdockWeb.BoardLive.VisualiseComponents do
               else:
                 "#{@a.audits} #{plural(@a.audits, "audit")}: #{@a.agreed} agreed · #{@a.disagreed} disagreed"
           }
+        />
+        <.tile
+          id="quality-cold-read"
+          label="Cold reads graded C or D"
+          value={to_string(@cr[:C] + @cr[:D])}
+          detail={cold_read_detail(@cr)}
         />
       </div>
       <div :if={@q.areas != []} class="mt-4 overflow-x-auto">
