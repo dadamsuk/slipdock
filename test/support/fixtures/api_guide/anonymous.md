@@ -1497,8 +1497,8 @@ Auto generate its own instructions: `PATCH /api/boards/:board
 defaults; the board's `GET` answers both). Agent-facing text keeps
 "Left off:".
 A board's *Verified work* switches (`bar_required`,
-`evidence_required`, `verify_work`, `verify_pool`, `ship_via`) are set the same
-way; the *Verified work* section describes them when one of your boards
+`evidence_required`, `verify_work`, `verify_pool`, `verify_live`, `ship_via`)
+are set the same way; the *Verified work* section describes them when one of your boards
 has one on. So is `profiles` (`true` gives each card an agent starts one
 word of profile, #1951); the *Profiles* section describes it then.
 
@@ -4498,10 +4498,10 @@ POST   /api/runner/claim
            agentic_building, delivery_metrics, incident_tag, hotfix_window_hours,
            not_shipped_minutes, card_ref_pattern, handoff_label, handoff_prompt, inbound_senders,
            sensitive_paths, bar_required, evidence_required, verify_work, verify_pool,
-           verify_rejection_limit, verify_audit, ship_via, release_mode, release_age_cap_hours,
-           release_command, profiles, profile_tiers, job_log_hours, failure_log_hours,
-           findings_propose_at, wait_default_after, sensitivity, wait_routes; needs to own the
-           board
+           verify_rejection_limit, verify_audit, verify_live, ship_via, release_mode,
+           release_age_cap_hours, release_command, profiles, profile_tiers, job_log_hours,
+           failure_log_hours, findings_propose_at, wait_default_after, sensitivity, wait_routes;
+           needs to own the board
     DELETE /api/boards/:board
            delete_board: no params; needs to own the board
     POST   /api/boards/:board/archive

@@ -364,6 +364,9 @@ slipdock verify <id> reject --reason "bar 2: …" --check bar:1=ok --check bar:2
                                        # in unchanged lines, is kept as a finding)
                                        # cold_read=<A|B|C|D>:<two sentences>: the cold read (#4952),
                                        # what the diff reads as before the bar, graded against it; reports only
+                                       # live:<service>=ok|fail|unchecked:<what you saw>: the live check
+                                       # (--verify-live): the running app against the real service, never a
+                                       # stand-in; unchecked is kept as a finding; live=n/a:<why> for none
 slipdock verify <id> agree|disagree --reason TEXT [--check …]   # an audit job's say on an
                                        # accepted card: a comment; disagree alerts and files a rework card
 slipdock verify <id> merged [--evidence-commit SHA]   # a person only: a merging card's PR was merged by hand
@@ -496,6 +499,7 @@ slipdock set-board <board> --bar-required --evidence-required --verify-work --ve
                                        # Verified work, each off by default: a bar before work
                                        # starts, evidence on completion, a second agent accepts or
                                        # rejects, and submitted cards queued as verify jobs
+slipdock set-board <board> --verify-live                   # verifiers also run the built app against the real services a change calls
 slipdock set-board <board> --ship-via pull-request         # needs --verify-work: agents open a PR (card-<id>), never push main; accepting merges it
 slipdock set-board <board> --release-mode batched --release-age-cap 24   # the root board's: merges wait for a release (on-merge: each merge deploys),
                                        # at most 24 hours (off: no cap). A merged card is still done; `slipdock card`

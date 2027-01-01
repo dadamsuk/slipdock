@@ -961,7 +961,15 @@ SPEC-10</code>
   is checked by enumeration: for a card in its scope the verifier greps the names the diff
   introduces or alters across the seven places and gives each one updated, deferred to a card
   whose bar names that place, not applicable with why, or missing, and one missing is the rule
-  broken. With
+  broken. With <em>
+Check the running app against real services</em>
+
+  on, the verifier also runs the built app against each outside service the change calls,
+  since tests with a stand-in only show that the code agrees with the stand-in: a service that
+  refuses the app&#39;s request is a rejection, and one it couldn&#39;t reach is kept as a finding
+  (<code>
+live:&lt;service&gt;=ok|fail|unchecked</code>
+). With
   profiles on, a <code>
 docs</code>
 
@@ -1453,6 +1461,16 @@ Another runner rechecks about one accepted card in N (0, the default, none; at h
 <dd class="mt-1">
 <code class="break-words">
 slipdock set-board B --verify-audit 10</code>
+</dd>
+</div>
+<div class="py-2">
+<dt class="font-medium text-base-content">
+Check the running app against real services</dt>
+<dd class="mt-0.5">
+The verifier runs the built app against each outside service the change calls; one that refuses the app&#39;s request is a rejection, one it couldn&#39;t reach a finding (off by default).</dd>
+<dd class="mt-1">
+<code class="break-words">
+slipdock set-board B --verify-live</code>
 </dd>
 </div>
 <div class="py-2">

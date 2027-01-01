@@ -26,7 +26,7 @@ defmodule SlipdockWeb.MCP.Tools.UpdateBoard do
   alias SlipdockWeb.Ops
 
   @fields ~w(name description color simple default_view agentic_building handoff_label bar_required
-             evidence_required verify_work verify_pool profiles profile_tiers ship_via job_log_hours
+             evidence_required verify_work verify_pool verify_live profiles profile_tiers ship_via job_log_hours
              failure_log_hours findings_propose_at wait_default_after release_mode release_age_cap_hours
              release_command editors_may_share waiting_unowned sensitivity in_glance review_limit
              rejection_trip rejection_window error_signals)

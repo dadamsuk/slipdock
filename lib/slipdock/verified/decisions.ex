@@ -16,6 +16,7 @@ defmodule Slipdock.Verified.Decisions do
     Epics,
     Evidence,
     Jobs,
+    LiveCheck,
     Merging,
     Outcome,
     Rejections,
@@ -180,7 +181,12 @@ defmodule Slipdock.Verified.Decisions do
       Jobs.cancel_verify_jobs(card, actor)
       Slipdock.Findings.Signals.pre_existing(card, checks, actor)
       Slipdock.Findings.Signals.pre_existing_mutants(card, checks, actor)
-      if decision == "accept", do: Slipdock.Findings.Signals.paperwork(card, checks, actor)
+
+      if decision == "accept" do
+        Slipdock.Findings.Signals.paperwork(card, checks, actor)
+        Slipdock.Findings.Signals.live_unchecked(card, checks, actor)
+      end
+
       decided
     end
   end
@@ -223,7 +229,8 @@ defmodule Slipdock.Verified.Decisions do
 
       {decision, reason} = settle(decision, checks, reason, actor)
 
-      with :ok <- verdict_holds(decision, checks, must_fail) do
+      with :ok <- verdict_holds(decision, checks, must_fail),
+           :ok <- LiveCheck.given(decision, checks, card, actor) do
         {:ok, checks |> stored_checks(from_reason) |> judged_at(decision, params, card), decision,
          reason}
       end
@@ -279,7 +286,7 @@ defmodule Slipdock.Verified.Decisions do
          "an acceptance can't carry a failing check: " <>
            Enum.join(blocking, ", ") <>
            " (a broken `must` rule, a bar item, the ask, the suite, an important " <>
-           "defect or a surviving mutant is a rejection; the Handbook line and the evidence's " <>
+           "defect, a failed live check or a surviving mutant is a rejection; the Handbook line and the evidence's " <>
            "format are paperwork, which an acceptance may carry)"}
     end
   end

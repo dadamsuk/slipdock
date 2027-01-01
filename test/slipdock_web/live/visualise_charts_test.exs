@@ -61,9 +61,9 @@ defmodule SlipdockWeb.VisualiseChartsTest do
       dates = Enum.map(0..29, &Date.add(~D[2026-09-20], &1))
       labels = C.date_labels(dates)
       assert length(labels) == 5
-      assert hd(labels) == {"20 Sep", 1.67}
-      assert List.last(labels) == {"19 Oct", 98.33}
-      assert [{"1 Oct", 50.0}] = C.date_labels([~D[2026-10-01]])
+      assert hd(labels) == {SlipdockWeb.Dates.short(~D[2026-09-20]), 1.67}
+      assert List.last(labels) == {SlipdockWeb.Dates.short(~D[2026-10-19]), 98.33}
+      assert C.date_labels([~D[2026-10-01]]) == [{SlipdockWeb.Dates.short(~D[2026-10-01]), 50.0}]
     end
 
     test "a dot's nudge is steady and stays within its day" do

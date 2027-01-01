@@ -4306,7 +4306,12 @@ decide a card waiting for verification: accept completes it (on a pull request b
                                 mutants=n/a:&lt;why&gt; when nothing is worth mutating.
                                 cold_read=&lt;A|B|C|D&gt;:&lt;two sentences&gt; is the cold
                                 read: what the diff alone reads as, graded against
-                                the bar. It only reports: no grade fails
+                                the bar. It only reports: no grade fails.
+                                live:&lt;service&gt;=ok|fail|unchecked:&lt;what was seen&gt;
+                                is the live check, on a board that asks: the app run
+                                against the real service. fail rejects; unchecked
+                                (no key, no network) is kept as a finding;
+                                live=n/a:&lt;why&gt; when the change calls none
 --checks-file F                 the same, one per line (or a JSON map of parts)</pre>
 </dd>
 </div>
@@ -4809,6 +4814,8 @@ set-board</span>
 <span class="inline-block max-w-full">
 [--verify-audit N]</span>
 <span class="inline-block max-w-full">
+[--verify-live | --no-verify-live]</span>
+<span class="inline-block max-w-full">
 [--findings-propose-at N]</span>
 <span class="inline-block max-w-full">
 [--wait-default-after TIME|off]</span>
@@ -4916,6 +4923,9 @@ card or accept it as is (default 2; 0 never);
 accepted is audited by another runner in the
 verify pool (0, the default, none; at
 --sensitivity high never less than 1 in 5);
+--verify-live: the verifier also runs the built
+app against the real services the change calls
+(live:&lt;service&gt; parts; off by default);
 --findings-propose-at N: a finding seen N times
 gets a handbook rule drafted as a Tidy-up
 proposal for a person (default 3; 0 never)

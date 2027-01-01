@@ -13,6 +13,7 @@ defmodule Slipdock.Verified.Prompts do
     DocsPlaces,
     Epics,
     Evidence,
+    LiveCheck,
     Rejections,
     Shipping,
     Util
@@ -61,7 +62,7 @@ defmodule Slipdock.Verified.Prompts do
     #{decide}. Say once whether you agree, and report it as a step first (`deciding: agree` or `deciding: disagree`):
        - `slipdock verify #{card.id} agree --reason "what you checked" --check ask=ok --check bar:1=ok …`
        - `slipdock verify #{card.id} disagree --reason "where the verdict is wrong, specifically" --check bar:2=fail:"why" …`
-    Give your own verdict in parts, one `--check` each (MCP `verify_card` `checks`): `ask=ok|misses`, `bar:<n>=ok|fail`, `suite=<passed>:<failed>`#{if handbook, do: ", `rule:<id>=ok|broken|n/a|pre-existing:<file>:<line>`, `handbook_line=ok|disputed`", else: ""}, `evidence=ok|disputed`#{if defect_review?(card, board), do: ", `defect:important|nit|pre-existing=<file>:<line>`", else: ""}#{if mutation_review?(card, board), do: ", `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`", else: ""}. Paperwork alone (the `Handbook:` line, the evidence's format) is no reason to disagree: give the part as `disputed` and agree. Disagree when any part fails that the verdict passed (a missed `should` rule included), or when it failed a part that holds.
+    Give your own verdict in parts, one `--check` each (MCP `verify_card` `checks`): `ask=ok|misses`, `bar:<n>=ok|fail`, `suite=<passed>:<failed>`#{if handbook, do: ", `rule:<id>=ok|broken|n/a|pre-existing:<file>:<line>`, `handbook_line=ok|disputed`", else: ""}, `evidence=ok|disputed`#{LiveCheck.part(card, board)}#{if defect_review?(card, board), do: ", `defect:important|nit|pre-existing=<file>:<line>`", else: ""}#{if mutation_review?(card, board), do: ", `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`", else: ""}. Paperwork alone (the `Handbook:` line, the evidence's format) is no reason to disagree: give the part as `disputed` and agree. Disagree when any part fails that the verdict passed (a missed `should` rule included), or when it failed a part that holds.
 
     #{Slipdock.Automations.Runner.writing()}
     """
@@ -134,9 +135,9 @@ defmodule Slipdock.Verified.Prompts do
     #{decide}. Decide once, and report the decision as a step first (`deciding: accept` or `deciding: reject`):
        - `slipdock verify #{card.id} accept#{at} --reason "what you checked, each check in turn"#{cold_check}#{ask_check} --check bar:1=ok …`
        - `slipdock verify #{card.id} reject#{at} --reason "<the check it fails>: what falls short, specifically"#{cold_check} --check bar:2=fail:"why" …`
-    Give the verdict in parts, one `--check` each (MCP `verify_card` `checks`): #{cold_part}#{ask_part}`bar:<n>=ok|fail`, `suite=<passed>:<failed>`#{if handbook, do: ", `rule:<id>=ok|broken|n/a|pre-existing:<file>:<line>`, `handbook_line=ok|disputed`", else: ""}, `evidence=ok|disputed`#{if defect_review?(card, board), do: ", `defect:important|nit|pre-existing=<file>:<line>`", else: ""}#{if mutation_review?(card, board), do: ", `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`", else: ""}, each with `:<why>` after it if it needs one. A rejection names at least one failing part; an acceptance can't carry one, but for a missed `should` rule or paperwork.
+    Give the verdict in parts, one `--check` each (MCP `verify_card` `checks`): #{cold_part}#{ask_part}`bar:<n>=ok|fail`, `suite=<passed>:<failed>`#{if handbook, do: ", `rule:<id>=ok|broken|n/a|pre-existing:<file>:<line>`, `handbook_line=ok|disputed`", else: ""}, `evidence=ok|disputed`#{LiveCheck.part(card, board)}#{if defect_review?(card, board), do: ", `defect:important|nit|pre-existing=<file>:<line>`", else: ""}#{if mutation_review?(card, board), do: ", `mutant:killed|survived|pre-existing=<file>:<line>:<mutation>`, `mutants=n/a:<why>`", else: ""}, each with `:<why>` after it if it needs one. A rejection names at least one failing part; an acceptance can't carry one, but for a missed `should` rule or paperwork.
     #{paperwork_sentence(handbook != nil)}
-    A rejection cites what it fails: #{cite_list(handbook, diff)}. It goes back to whoever takes the card next, so say exactly what to fix.
+    A rejection cites what it fails: #{cite_list(handbook, diff)}#{if LiveCheck.asked?(card, board), do: ", or the live check (`live <service>: …`)", else: ""}. It goes back to whoever takes the card next, so say exactly what to fix.
 
     #{Slipdock.Automations.Runner.writing()}
     """
@@ -568,7 +569,9 @@ defmodule Slipdock.Verified.Prompts do
     # ask (does the bar cover it?) is left to the builder and the audit.
     steps = if opts[:diff_only], do: tl(steps), else: steps
 
-    steps ++ defect_steps(card, board) ++ mutation_steps(card, board, opts)
+    steps ++
+      LiveCheck.steps(card, board) ++
+      defect_steps(card, board) ++ mutation_steps(card, board, opts)
   end
 
   @defect_profiles ~w(schema security)

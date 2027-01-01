@@ -75,6 +75,7 @@ Slipdock.Findings.Signals.gave_up/2 a finding the server records when a job give
 Slipdock.Findings.Signals.health_flagged/3 a finding the health monitor records when it flags a card
 Slipdock.Findings.Signals.incident/2 a finding the health monitor records for an incident
 Slipdock.Findings.Signals.job_ended/1 a finding the server records when a runner job ends
+Slipdock.Findings.Signals.live_unchecked/3 a finding an acceptance records for a service its live check could not reach, after the verdict has asked
 Slipdock.Findings.Signals.merge_failed/3 a finding the server records when a merge fails
 Slipdock.Findings.Signals.paperwork/3 a finding the server records for a completion's missing paperwork
 Slipdock.Findings.Signals.pre_existing/3 a finding a verdict's pre-existing rule break records, after the verdict has asked

@@ -20,6 +20,17 @@ are asked to verify or audit a card. A pass that builds reads `SKILL.md`'s
   cold_read=<A|B|C|D>:"<the two sentences>"`, the sentences as first
   written. It only reports: never reject or accept on the grade. An audit,
   a spike and a `--no-code` card have none.
+- **The live check**, when the prompt has the step (the board's
+  `verify_live`): tests with a fake or a stand-in don't show that the real
+  service takes the app's request. Start the built app with the service's
+  real address, drive the changed feature through the app's own screen or
+  API, and judge the result. Use only the keys `$SLIPDOCK_LIVE_ENV` names,
+  by name (`docker run -e NAME`), and never print one. Give each service
+  `--check live:<service>=ok|fail|unchecked:"<what you saw, or why
+  not>"`, or `live=n/a:"<why>"` when the change calls none: `fail` rejects,
+  `unchecked` (no key, no network) is kept as a finding, and an acceptance
+  with no `live` part is refused. Never `ok` from reading the code. A bar
+  that keeps the tests offline doesn't excuse it.
 - **A verify job** (a job of kind `verify`, or a card you are asked to
   verify) is checking, not doing. Claim nothing, move nothing and change no
   code. Never verify a card you built. Read the bar and the evidence: the

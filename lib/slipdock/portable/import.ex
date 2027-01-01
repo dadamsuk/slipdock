@@ -525,6 +525,7 @@ defmodule Slipdock.Portable.Import do
           evidence_required: bool(doc[:evidence_required], false),
           verify_work: bool(doc[:verify_work], false),
           verify_pool: pool(doc[:verify_pool]),
+          verify_live: bool(doc[:verify_live], false),
           # pull_request only with verification on, as the changeset asks.
           ship_via:
             if(doc[:ship_via] == "pull_request" and bool(doc[:verify_work], false),

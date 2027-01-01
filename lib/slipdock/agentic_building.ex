@@ -26,6 +26,7 @@ defmodule Slipdock.AgenticBuilding do
     {:verify_pool, nil, "A verify pool"},
     {:verify_rejection_limit, 2, "A rejection limit"},
     {:verify_audit, 0, "Audits"},
+    {:verify_live, false, "The live check"},
     {:ship_via, "push", "Shipping by pull request"},
     {:release_mode, "on_merge", "Batched releases"},
     {:release_age_cap_hours, nil, "A release age cap"},

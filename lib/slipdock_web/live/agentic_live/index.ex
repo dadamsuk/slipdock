@@ -681,6 +681,17 @@ defmodule SlipdockWeb.AgenticLive.Index do
             0 turns either off.
           </p>
         </div>
+        <.switch
+          field={@form[:verify_live]}
+          id="board-verify-live"
+          label="Check the running app against real services"
+        >
+          Tests with a stand-in only show that the code agrees with the stand-in. The
+          verifier also runs the built app against each outside service the change calls,
+          and says what it saw. A service that refuses the app's request is a rejection;
+          one it couldn't reach is kept as a finding. Its machine gives it the test keys
+          (<code>container.verify_env</code>).
+        </.switch>
         <div>
           <.input
             field={@form[:ship_via]}

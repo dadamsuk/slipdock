@@ -1194,6 +1194,8 @@ defmodule SlipdockCLI.Boards do
         "verify_rejection_limit" => o[:verify_rejection_limit],
         # Audit 1 in N cards an agent accepted (#1780); 0 none.
         "verify_audit" => o[:verify_audit],
+        # Verifiers run the app against the real services a change calls.
+        "verify_live" => o[:verify_live],
         # A finding seen N times is drafted as a proposal (#1942); 0 never.
         "findings_propose_at" => o[:findings_propose_at],
         # An approval wait's proposal stands after this long (#2096): 4h; off.
@@ -1245,7 +1247,7 @@ defmodule SlipdockCLI.Boards do
       do:
         fail(
           "nothing to change — pass --name, --code, --shortcut, --desc, --color, " <>
-            "--[no-]add-card / --[no-]add-page / --[no-]add-document, --[no-]sprints, --[no-]simple, --[no-]page-card-features, --[no-]show-pulse, --[no-]in-glance, --[no-]close-on-complete, --[no-]editors-may-share, --[no-]waiting-unowned, --[no-]automation-wip, --review-limit, --rejection-trip, --rejection-window, --error-signals on|off, --agentic-building on|off, --[no-]delivery-metrics, --incident-tag, --hotfix-hours, --not-shipped-minutes, --card-ref-pattern, --default-view, --handoff-label, --handoff-prompt(-file), --inbound-senders, --sensitive-paths, --wiki-sort, --[no-]bar-required, --[no-]evidence-required, --[no-]verify-work, --verify-pool, --ship-via, --release-mode, --release-age-cap, --release-command, --profiles on|off, --profile-tier PROFILE=TIER or --route KIND=EMAIL / --no-route KIND"
+            "--[no-]add-card / --[no-]add-page / --[no-]add-document, --[no-]sprints, --[no-]simple, --[no-]page-card-features, --[no-]show-pulse, --[no-]in-glance, --[no-]close-on-complete, --[no-]editors-may-share, --[no-]waiting-unowned, --[no-]automation-wip, --review-limit, --rejection-trip, --rejection-window, --error-signals on|off, --agentic-building on|off, --[no-]delivery-metrics, --incident-tag, --hotfix-hours, --not-shipped-minutes, --card-ref-pattern, --default-view, --handoff-label, --handoff-prompt(-file), --inbound-senders, --sensitive-paths, --wiki-sort, --[no-]bar-required, --[no-]evidence-required, --[no-]verify-work, --verify-pool, --[no-]verify-live, --ship-via, --release-mode, --release-age-cap, --release-command, --profiles on|off, --profile-tier PROFILE=TIER or --route KIND=EMAIL / --no-route KIND"
         )
 
     # The wiki's sort has its own route: a writer may set it, not only the owner.

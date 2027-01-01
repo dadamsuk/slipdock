@@ -129,6 +129,11 @@ defmodule SlipdockWeb.Ops.SetBoard do
        %{type: "integer", description: "Rejections before the next goes to a person; 0 never."}},
       {"verify_audit",
        %{type: "integer", description: "Audit 1 in this many cards an agent accepted; 0 none."}},
+      {"verify_live",
+       %{
+         type: "boolean",
+         description: "Verifiers run the app against the real services a change calls."
+       }},
       {"ship_via",
        %{
          type: "string",
@@ -283,6 +288,7 @@ defmodule SlipdockWeb.Ops.SetBoard do
           "verify_pool" => %{param: "verify_pool"},
           "verify_rejection_limit" => %{param: "verify_rejection_limit"},
           "verify_audit" => %{param: "verify_audit"},
+          "verify_live" => %{param: "verify_live"},
           "findings_propose_at" => %{param: "findings_propose_at"},
           "wait_default_after" => %{param: "wait_default_after"},
           "sensitivity" => %{param: "sensitivity"},

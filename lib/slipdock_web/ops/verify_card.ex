@@ -71,6 +71,9 @@ defmodule SlipdockWeb.Ops.VerifyCard do
               "mutants=n/a:<why> when nothing in the diff is worth mutating; " <>
               "cold_read=A|B|C|D:<two sentences> for the cold read (what the diff alone " <>
               "reads as, graded against the bar; it only reports, never fails); " <>
+              "live:<service>=ok|fail|unchecked:<what was seen> for the live check (the " <>
+              "running app against the real service; unchecked is kept as a finding), or " <>
+              "live=n/a:<why> when the change calls no outside service; " <>
               "on a resubmission, =carried for a part passed before."
         }
       ],

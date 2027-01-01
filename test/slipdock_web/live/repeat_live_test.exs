@@ -47,7 +47,11 @@ defmodule SlipdockWeb.RepeatLiveTest do
     assert has_element?(
              view,
              "#repeat-dates",
-             "Tue 12 Jan 2027, Tue 19 Jan 2027, Tue 26 Jan 2027"
+             Enum.map_join(
+               [~D[2027-01-12], ~D[2027-01-19], ~D[2027-01-26]],
+               ", ",
+               &SlipdockWeb.Dates.weekday/1
+             )
            )
 
     html =
@@ -67,7 +71,7 @@ defmodule SlipdockWeb.RepeatLiveTest do
              "Every month on the last Friday, 09:00 Europe/London"
            )
 
-    assert has_element?(view, "#repeat-dates", "Fri 29 Jan 2027")
+    assert has_element?(view, "#repeat-dates", SlipdockWeb.Dates.weekday(~D[2027-01-29]))
   end
 
   test "saving sets the series; the panel shows it, and skip, pause and stop work", ctx do

@@ -1749,6 +1749,11 @@
         "required": false
       },
       {
+        "name": "verify_live",
+        "type": "any",
+        "required": false
+      },
+      {
         "name": "ship_via",
         "type": "any",
         "required": false
@@ -1969,6 +1974,9 @@
         },
         "verify_audit": {
           "param": "verify_audit"
+        },
+        "verify_live": {
+          "param": "verify_live"
         },
         "verify_pool": {
           "param": "verify_pool"

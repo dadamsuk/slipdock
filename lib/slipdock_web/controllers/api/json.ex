@@ -393,6 +393,7 @@ defmodule SlipdockWeb.API.JSON do
       verify_pool: b.verify_pool,
       verify_rejection_limit: b.verify_rejection_limit,
       verify_audit: b.verify_audit,
+      verify_live: b.verify_live,
       # A finding seen this many times is drafted as a proposal (#1942); 0 off.
       findings_propose_at: b.findings_propose_at,
       # An approval wait's proposal stands after this long (#2096): "4h"; nil off.
@@ -529,6 +530,7 @@ defmodule SlipdockWeb.API.JSON do
       verify_pool: b.verify_pool,
       verify_rejection_limit: b.verify_rejection_limit,
       verify_audit: b.verify_audit,
+      verify_live: b.verify_live,
       # A finding seen this many times is drafted as a proposal (#1942); 0 off.
       findings_propose_at: b.findings_propose_at,
       # An approval wait's proposal stands after this long (#2096): "4h"; nil off.

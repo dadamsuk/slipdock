@@ -30,7 +30,10 @@ import (
 //     checks have finished ($SLIPDOCK_PR_STATE, $SLIPDOCK_BASE);
 //   - the job's own token ($SLIPDOCK_TOKEN, from the claim's X-Job-Token),
 //     which reports the verdict and the job's steps and reads the
-//     handbook's rules, and the server ($SLIPDOCK_URL).
+//     handbook's rules, and the server ($SLIPDOCK_URL);
+//   - the test keys the machine's owner names for its live check
+//     (container.verify_env, none by default), and their names
+//     ($SLIPDOCK_LIVE_ENV).
 //
 // The server says what the job is; the machine decides how it runs
 // (ARCH-5). A machine that can't run a container (no container executor
@@ -133,6 +136,33 @@ func (w *Worker) verifyLogins(s *executor.Settings) {
 			s.PassEnv = append(s.PassEnv, ct.Env...)
 		}
 	}
+	s.PassEnv = append(s.PassEnv, w.liveEnv()...)
+}
+
+// liveEnv are the names in the local file's container.verify_env that the
+// daemon has a value for: the keys a verify job's live check may use.
+func (w *Worker) liveEnv() []string {
+	ct := w.Local.Container
+	if ct == nil || w.Getenv == nil {
+		return nil
+	}
+	var out []string
+	for _, name := range ct.VerifyEnv {
+		if executor.ValidPassEnv(name) == nil && w.Getenv(name) != "" && !contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// liveSecrets are those keys' values, which nothing the job uploads may
+// carry.
+func (w *Worker) liveSecrets() []string {
+	var out []string
+	for _, name := range w.liveEnv() {
+		out = append(out, w.Getenv(name))
+	}
+	return out
 }
 
 // runVerify runs a verify job: its clone and the pull request's state,
@@ -183,6 +213,9 @@ func (w *Worker) runVerify(ctx context.Context, j *jobRun) {
 		defer stop()
 	}
 	j.extra = []string{"SLIPDOCK_URL=" + w.Client.Server}
+	if names := vw.liveEnv(); len(names) > 0 {
+		j.extra = append(j.extra, "SLIPDOCK_LIVE_ENV="+strings.Join(names, ","))
+	}
 	if job.Token != "" {
 		j.extra = append(j.extra, "SLIPDOCK_TOKEN="+job.Token)
 	}

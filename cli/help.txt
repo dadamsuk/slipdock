@@ -805,7 +805,12 @@ WRITE
                                       mutants=n/a:<why> when nothing is worth mutating.
                                       cold_read=<A|B|C|D>:<two sentences> is the cold
                                       read: what the diff alone reads as, graded against
-                                      the bar. It only reports: no grade fails
+                                      the bar. It only reports: no grade fails.
+                                      live:<service>=ok|fail|unchecked:<what was seen>
+                                      is the live check, on a board that asks: the app run
+                                      against the real service. fail rejects; unchecked
+                                      (no key, no network) is kept as a finding;
+                                      live=n/a:<why> when the change calls none
       --checks-file F                 the same, one per line (or a JSON map of parts)
   accept <id> [--reason TEXT]  |  reject <id> --reason TEXT
                                       the same as verify <id> accept / reject
@@ -874,6 +879,7 @@ WRITE
       [--wiki-sort manual|name|modified|created] [--bar-required | --no-bar-required]
       [--evidence-required | --no-evidence-required] [--verify-work | --no-verify-work]
       [--verify-pool POOL] [--verify-rejection-limit N] [--verify-audit N]
+      [--verify-live | --no-verify-live]
       [--findings-propose-at N] [--wait-default-after TIME|off]
       [--sensitivity low|medium|high]
       [--ship-via push|pull-request]
@@ -969,6 +975,9 @@ WRITE
                                       accepted is audited by another runner in the
                                       verify pool (0, the default, none; at
                                       --sensitivity high never less than 1 in 5);
+                                      --verify-live: the verifier also runs the built
+                                      app against the real services the change calls
+                                      (live:<service> parts; off by default);
                                       --findings-propose-at N: a finding seen N times
                                       gets a handbook rule drafted as a Tidy-up
                                       proposal for a person (default 3; 0 never)
