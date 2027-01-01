@@ -29,6 +29,8 @@
    "The rejection after this many opens a wait on the board's owner (2; 0 never)."},
   {"Audit 1 in N accepted cards", "slipdock set-board B --verify-audit 10",
    "Another runner rechecks about one accepted card in N (0, the default, none; at high sensitivity at least 1 in 5)."},
+  {"Check the running app against real services", "slipdock set-board B --verify-live",
+   "The verifier runs the built app against each outside service the change calls; one that refuses the app's request is a rejection, one it couldn't reach a finding (off by default)."},
   {"An approval's proposal stands after", "slipdock set-board B --wait-default-after 4h",
    "An unanswered approval wait (kind other, with a proposed choice) goes ahead with its proposal (off by default)."}
 ]

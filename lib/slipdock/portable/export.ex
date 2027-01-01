@@ -260,6 +260,7 @@ defmodule Slipdock.Portable.Export do
       evidence_required: board.evidence_required,
       verify_work: board.verify_work,
       verify_pool: board.verify_pool,
+      verify_live: board.verify_live,
       ship_via: board.ship_via,
       # How merged work is released (#2834): a root board's.
       release_mode: board.release_mode,

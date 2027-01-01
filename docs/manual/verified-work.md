@@ -350,6 +350,42 @@ before. A spike, a card that changes no code, an epic with no pull request
 of its own and an audit have no cold read; a `docs` card gets no verify
 job at all.
 
+#### The live check
+
+**Check the running app against real services** (`slipdock set-board B
+--verify-live`, `PATCH /api/boards/:board {"verify_live": true}`, MCP
+`update_board`'s `verify_live`; off by default, and only with a second agent
+verifying) adds a step to the prompt of every verify job of a change, and
+of its audit. Tests with a fake or a local stand-in show that the code agrees
+with the stand-in, which the builder wrote too, so a request the real service
+refuses passes them all. With the switch on, the verifier lists each outside
+service whose calls the change adds or alters, runs the built app with the
+service's real address, drives the changed feature through the app's own
+screen or API, and gives each service a part:
+
+- `live:OpenRouter=ok:<what it did and saw>`: it worked. A later round
+  carries it unless the new commits touch it.
+- `live:OpenRouter=fail:<the service's words>`: the service refused the
+  app's request, or the feature gave a wrong result. A failing part, so a
+  rejection.
+- `live:OpenRouter=unchecked:<why>`: it couldn't be reached (no key, no
+  network, an outage). Not a failing part: the card can be accepted, with a
+  warning mark on the part and a `process` finding, *not checked live:
+  OpenRouter*.
+- `live=n/a:<why>`: the change calls no outside service.
+
+Each needs its note, and an agent's acceptance that gives no `live` part is
+refused (`422`), so a check nobody made never reads as one that passed. A
+person's acceptance needs none. A bar that keeps the *tests* offline
+doesn't excuse it.
+
+**Give the verifier a key**, or every service that needs one comes back
+`unchecked`: name it in the machine's `container.verify_env` (see
+[Machines](machines.md)). The verifier runs the builder's code with that
+key and a network, so make a key for it alone, with a spending cap. A runner
+whose network is off, or an allowlist without the service's host, can't
+reach the service either.
+
 **The verifier sees only the diff and the bar** (#3522). A card with a
 change to check (a pull request on a board that ships by one, else a
 submitted commit; not a spike or a card that changes no code) is verified
@@ -365,7 +401,7 @@ page history, nothing else; it works only while the job runs. On the
 machine the job runs in the `container` executor with no credentials of
 the machine's: its own clone of the repository at the submitted commit,
 the pull request's state read by the daemon's own `gh`, the agent's login
-and nothing else (see [Machines](machines.md)). So an instruction planted
+and nothing else but the test keys you name for [the live check](#the-live-check) (see [Machines](machines.md)). So an instruction planted
 in the card has to get past two agents that read different things. An
 audit, a spike, an epic with no pull request of its own and a card that
 changes no code are judged on what they left on the board: their prompt

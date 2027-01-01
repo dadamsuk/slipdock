@@ -636,6 +636,7 @@ defmodule SlipdockCLI.Render do
   defp part_name("suite"), do: "the suite"
   defp part_name("handbook_line"), do: "the Handbook line"
   defp part_name("mutants"), do: "a surviving mutant"
+  defp part_name("live"), do: "the live check"
   defp part_name(other), do: other
 
   defp quality_area(a) do
@@ -3308,6 +3309,7 @@ defmodule SlipdockCLI.Render do
          carried_note(notes["handbook_line"], carried["handbook_line"])
        ) ++
        check_part("the evidence", checks["evidence"], notes["evidence"]) ++
+       live_parts(checks["live"]) ++
        defect_parts(checks["defect_review"]) ++
        mutant_parts(checks["mutants"]) ++ not_verified_part(checks["not_verified"]))
     |> Enum.map(&check_line/1)
@@ -3342,6 +3344,19 @@ defmodule SlipdockCLI.Render do
   end
 
   defp mutant_parts(_), do: []
+
+  # The live check: the running app against each real service the change
+  # calls. Only `fail` fails; `unchecked` couldn't be reached.
+  defp live_parts(%{"n/a" => why}), do: [{"live", "n/a", why}]
+
+  defp live_parts(list) when is_list(list) do
+    for l <- list,
+        do:
+          {"live " <> to_string(l["service"]), l["result"],
+           carried_note(l["note"], l["carried_from"])}
+  end
+
+  defp live_parts(_), do: []
 
   # The cold read (#4952): what the verifier read the diff as, before the
   # bar, and its grade against it. It only reports.
@@ -3389,7 +3404,7 @@ defmodule SlipdockCLI.Render do
   defp check_line({label, result, note}) do
     mark =
       cond do
-        Enum.member?(~w(pre-existing nit unverified n/a), result) -> "○"
+        Enum.member?(~w(pre-existing nit unverified unchecked n/a), result) -> "○"
         String.starts_with?(result, "grade ") -> "○"
         Enum.member?(~w(misses fail broken disputed important survived), result) -> "✗"
         true -> "✓"

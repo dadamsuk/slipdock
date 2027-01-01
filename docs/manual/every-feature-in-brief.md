@@ -57,6 +57,10 @@ and MCP) and a link to the page that covers it.
     the reason (`slipdock verify 12 accept|reject --reason -`). Paperwork
     alone (a missing or wrong `Handbook:` line, evidence in the wrong
     format) is kept as a finding and the card accepted, not sent back.
+  - [The live check](verified-work.md#the-live-check)
+    (`slipdock set-board --verify-live`): the verifier also runs the built
+    app against each real service the change calls, so a request the service
+    refuses can't pass on tests with a stand-in.
   - The card shows the bar, the evidence and a verdict's reason as
     Markdown; click the bar, or **Edit**, to change it.
   - Evidence and

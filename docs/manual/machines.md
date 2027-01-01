@@ -819,6 +819,13 @@ optional, and with no file at all `claude` and `codex` are found on your
   ceiling's `container_images`, not this file's. `verify_image` is the
   image a verify job runs in when its runner isn't a `container` runner
   (#3522; a container runner's verify jobs use its own `image`).
+  `verify_env` names the daemon's variables a verify job gets for its
+  [live check](verified-work.md#the-live-check), such as
+  `["OPENROUTER_API_KEY"]` (none by default; `SLIPDOCK_*` and the
+  container's own are refused). Put the values where the daemon starts
+  (its service's environment), never in this file. The container runs the
+  builder's code with them and a network, so name only keys made for this,
+  each with a spending cap, and never production's.
 
 **Verify jobs run in a container** (#3522), whatever the runner's
 executor: a machine whose ceiling offers `container` and has an image for
@@ -832,9 +839,11 @@ reads the pull request's head, base and checks with the machine's `gh`,
 waiting up to 30 minutes for running checks, and gives them to the job as
 `$SLIPDOCK_PR_STATE` and `$SLIPDOCK_BASE`. The container mounts the
 agent's own login alone (no `~/.config/slipdock`, `gh` login, `~/.ssh` or
-`login` list) and passes in the agent's key alone; the job's token is
-`$SLIPDOCK_TOKEN`, with `$SLIPDOCK_URL`, and a transcript never carries
-it. A runner that isn't a container runner runs no hooks for a verify job.
+`login` list) and passes in the agent's key, and the variables
+`container.verify_env` names, alone; the job's token is
+`$SLIPDOCK_TOKEN`, with `$SLIPDOCK_URL`, and `$SLIPDOCK_LIVE_ENV` names
+the `verify_env` variables that are set (no such variable when none is). A
+transcript never carries the token or their values. A runner that isn't a container runner runs no hooks for a verify job.
 The runner's own `network` and its trust tier's apply: a verify job needs
 the network for its agent and its verdict.
 - `transcripts`, `skills_dir` and `cli` say where Claude Code's

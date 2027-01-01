@@ -141,6 +141,12 @@ type ContainerSettings struct {
 	// ceiling's container_images. A container runner's verify jobs use its
 	// own image. With neither, the machine's runners take no verify jobs.
 	VerifyImage string `json:"verify_image,omitempty"`
+	// VerifyEnv are the daemon's variables a verify job gets besides its
+	// agent's key: the test keys its live check runs the app with. The
+	// container runs the builder's code with them, so each is a key made
+	// for this, with a spending cap, never production's. None by default.
+	// SLIPDOCK_* never pass.
+	VerifyEnv []string `json:"verify_env,omitempty"`
 }
 
 // Account is a dedicated account: its name, its home, and the PATH its
@@ -229,6 +235,11 @@ func (l Local) Validate() error {
 		for _, name := range ct.Env {
 			if err := executor.ValidPassEnv(name); err != nil {
 				problems = append(problems, "container.env: "+err.Error())
+			}
+		}
+		for _, name := range ct.VerifyEnv {
+			if err := executor.ValidPassEnv(name); err != nil {
+				problems = append(problems, "container.verify_env: "+err.Error())
 			}
 		}
 		if ct.VerifyImage != "" {

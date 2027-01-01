@@ -477,8 +477,8 @@ Auto generate its own instructions: `PATCH /api/boards/:board
 defaults; the board's `GET` answers both). Agent-facing text keeps
 "Left off:".
 A board's *Verified work* switches (`bar_required`,
-`evidence_required`, `verify_work`, `verify_pool`, `ship_via`) are set the same
-way; the *Verified work* section describes them when one of your boards
+`evidence_required`, `verify_work`, `verify_pool`, `verify_live`, `ship_via`)
+are set the same way; the *Verified work* section describes them when one of your boards
 has one on. So is `profiles` (`true` gives each card an agent starts one
 word of profile, #1951); the *Profiles* section describes it then.
 

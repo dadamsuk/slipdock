@@ -307,6 +307,9 @@ func (w *Worker) secrets() []string {
 	if w.jobToken != "" {
 		s = append(s, w.jobToken)
 	}
+	if w.verify {
+		s = append(s, w.liveSecrets()...)
+	}
 	if w.Executor != nil && w.Executor.Name() == executor.User {
 		s = append(s, machineSecrets("", w.Executor.Home(), func(string) string { return "" }, w.Executor.Files())...)
 	}

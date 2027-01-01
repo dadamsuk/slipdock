@@ -1605,6 +1605,20 @@ else), and give it as `--check cold_read=<A|B|C|D>:"<the two sentences>"`
 (`verify_checks.cold_read`). It only reports: never reject or accept on
 the grade. Spikes, `--no-code` cards and audits have none.
 
+**The live check.** On a board with `verify_live` on (off by default;
+`slipdock set-board <board> --verify-live`, `update_board` or `PATCH
+/api/boards/:board` `verify_live`), a verify job of a change, and its audit,
+runs the built app against each real outside service whose calls the change
+adds or alters, never a fake or a stand-in, and through the app's own screen
+or API. Give each as `--check live:<service>=ok:"<what you saw>"`,
+`=fail:"<the service's words>"` (a failing part) or `=unchecked:"<why>"`
+(no key or network: kept as a finding, not a rejection), or `--check
+live=n/a:"<why>"` when the change calls none (`verify_checks.live`). The
+keys you may use are the variables `$SLIPDOCK_LIVE_ENV` names; never print
+one. An agent's acceptance with no `live` part is refused. As a builder on
+such a board, say in your evidence which services you only tested with a
+stand-in.
+
 **The verifier's spend.** With profiles on, completing a `docs` card on a
 verifying board queues no verify job: the server accepts it (*Accepted by
 the server*, `verify_checks.not_verified: "docs"`, your evidence's suite as

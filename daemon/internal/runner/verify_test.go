@@ -242,6 +242,44 @@ func TestAVerifyJobWhoseAllowlistCantStartIsNotRun(t *testing.T) {
 	}
 }
 
+// The live check's keys: a verify job gets the ones the machine's owner
+// names and the daemon has, and is told their names; its uploads never
+// carry a value.
+func TestAVerifyJobGetsTheKeysTheMachineNamesForItsLiveCheck(t *testing.T) {
+	const key = "plainservicekeywithnoshape"
+	r, fake, sha := verifyRig(t, Config{})
+	r.w.Local.Container.VerifyEnv = []string{"EXAMPLE_API_KEY", "NOT_SET_KEY"}
+	getenv := r.w.Getenv
+	r.w.Getenv = func(name string) string {
+		if name == "EXAMPLE_API_KEY" {
+			return key
+		}
+		return getenv(name)
+	}
+
+	f := r.runJob(fakeJob{id: 404, kind: "verify", card: 42, prompt: "Check #42", token: testJobToken, sha: sha})
+	if f.exit != 0 || f.status != "" {
+		t.Fatalf("finish = %+v", f)
+	}
+	s := fake.settings[len(fake.settings)-1]
+	if got := strings.Join(s.PassEnv, ","); got != "CLAUDE_CODE_OAUTH_TOKEN,ANTHROPIC_API_KEY,EXAMPLE_API_KEY" {
+		t.Fatalf("the container gets %s", got)
+	}
+	saw := r.agentSaw()
+	if !strings.Contains(saw, "env=SLIPDOCK_LIVE_ENV=EXAMPLE_API_KEY\n") {
+		t.Fatalf("the job isn't told which keys it may use:\n%s", saw)
+	}
+
+	vw := *r.w
+	vw.verify = true
+	if !contains(vw.secrets(), key) {
+		t.Fatal("the key isn't redacted from what a verify job uploads")
+	}
+	if contains(r.w.secrets(), key) {
+		t.Fatal("only a verify job has the key")
+	}
+}
+
 func TestAVerifyJobsTokenNeverReachesTheTranscript(t *testing.T) {
 	w := &Worker{Client: &Client{Key: "sdm_k"}, Getenv: func(string) string { return "" }, jobToken: testJobToken}
 	if !contains(w.secrets(), testJobToken) {

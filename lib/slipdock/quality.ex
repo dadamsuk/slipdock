@@ -426,6 +426,7 @@ defmodule Slipdock.Quality do
 
   defp line_part("bar " <> item, "fail"), do: [{"bar", String.trim(item)}]
   defp line_part("mutant", "survived"), do: [{"mutants", nil}]
+  defp line_part("live " <> _service, "fail"), do: [{"live", nil}]
 
   defp line_part(label, "broken") do
     case Regex.run(~r/^([A-Z][A-Z0-9]*-[0-9]+)\b/iu, label) do

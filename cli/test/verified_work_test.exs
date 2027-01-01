@@ -464,6 +464,29 @@ defmodule SlipdockCLI.VerifiedWorkTest do
     assert out =~ "✗ Handbook line disputed"
   end
 
+  test "card shows the live check: a refusal fails, a service not reached is neither" do
+    checks = %{
+      "live" => [
+        %{"service" => "OpenRouter", "result" => "fail", "note" => "400: refused"},
+        %{"service" => "Mail", "result" => "unchecked", "note" => "no key"}
+      ]
+    }
+
+    out =
+      capture_io(fn ->
+        Render.card(
+          card(%{
+            "verify_state" => "rejected",
+            "verify_by" => %{"kind" => "agent", "agent" => "checker"},
+            "verify_checks" => checks
+          })
+        )
+      end)
+
+    assert out =~ "✗ live OpenRouter: 400: refused"
+    assert out =~ "○ live Mail unchecked: no key"
+  end
+
   test "card shows the cold read's grade and reading first, marked as neither pass nor fail (#4952)" do
     checks = %{
       "cold_read" => %{"grade" => "D", "reading" => "Renames a helper. For maintainers."},

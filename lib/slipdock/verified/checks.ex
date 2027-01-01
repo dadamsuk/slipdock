@@ -97,6 +97,21 @@ defmodule Slipdock.Verified.Checks do
   stored as `"cold_read" => %{"grade" => "B", "reading" => …}`. It only
   reports: no grade is ever a failing part, and a verdict without it is
   decided as before.
+
+  A live check (`Slipdock.Verified.LiveCheck`), on a board that asks for
+  one, is the built app run against each real service the change calls:
+
+      live:OpenRouter=ok:imported the sample statement, 4 proposals
+      live:OpenRouter=fail:400, tool_choice is not supported for this model
+      live:OpenRouter=unchecked:no OPENROUTER_API_KEY on this machine
+      live=n/a:the change calls no outside service
+
+  stored as `"live" => [%{"service" => "OpenRouter", "result" => "ok" |
+  "fail" | "unchecked", "note" => …}]`, or `"live" => %{"n/a" => why}`.
+  Each says what was seen or why not, so the note is required. A `fail` is
+  a failing part. `unchecked` isn't: an acceptance may carry it, and the
+  server keeps it as a finding. An `ok` is carried to a resubmission's
+  verdict (#1944), as a bar item is.
   """
 
   @results %{
@@ -104,7 +119,8 @@ defmodule Slipdock.Verified.Checks do
     "bar" => ~w(ok fail carried),
     "rule" => ~w(ok broken n/a carried pre-existing),
     "handbook_line" => ~w(ok disputed carried),
-    "evidence" => ~w(ok disputed)
+    "evidence" => ~w(ok disputed),
+    "live" => ~w(ok fail unchecked carried)
   }
 
   @carried "carried"
@@ -114,6 +130,10 @@ defmodule Slipdock.Verified.Checks do
   @mutant_results ~w(killed survived pre-existing carried)
 
   @cold_read_grades ~w(A B C D)
+
+  # A service's name: the next verifier's prompt shows it, so it is a name
+  # and never a sentence.
+  @service_name ~r/\A[A-Za-z0-9][A-Za-z0-9 ._\/-]{0,59}\z/
 
   @doc "A cold read's grades (#4952), best first. None of them fails."
   def cold_read_grades, do: @cold_read_grades
@@ -141,7 +161,8 @@ defmodule Slipdock.Verified.Checks do
     |> Enum.reject(&(&1 == ""))
     |> Enum.reduce_while({:ok, %{}}, fn line, {:ok, acc} ->
       with {:ok, part} <- parse_line(line),
-           :ok <- mutants_fit(acc, part) do
+           :ok <- mutants_fit(acc, part),
+           :ok <- live_fits(acc, part) do
         {:cont, {:ok, put_part(acc, part)}}
       else
         {:error, _} = error -> {:halt, error}
@@ -291,6 +312,21 @@ defmodule Slipdock.Verified.Checks do
     end
   end
 
+  defp build("live", nil, "n/a", why) when is_binary(why), do: {:ok, {:live_na, why}}
+
+  defp build("live", key, result, note) when is_binary(key) do
+    with :ok <- service_ok(key),
+         :ok <- result_ok("live", result),
+         :ok <- live_said(key, result, note),
+         do: {:ok, {:live, %{"service" => key, "result" => result, "note" => note}}}
+  end
+
+  defp build("live", nil, _result, _note),
+    do:
+      {:error,
+       "check `live` names the service: `live:<service>=ok|fail|unchecked:<what was seen>`, " <>
+         "or `live=n/a:<why>` when the change calls none"}
+
   defp build("mutant", key, result, nil), do: build_mutant(key, result)
 
   defp build("cold_read", nil, grade, reading), do: build_cold_read(grade, reading)
@@ -312,7 +348,26 @@ defmodule Slipdock.Verified.Checks do
     do:
       {:error,
        "unknown check `#{part}`: use ask, bar:<n>, suite, rule:<id>, handbook_line, evidence, " <>
-         "defect:<severity>, mutant:<result>, mutants=n/a or cold_read"}
+         "defect:<severity>, mutant:<result>, mutants=n/a, live:<service>, live=n/a or cold_read"}
+
+  defp service_ok(name) do
+    if name =~ @service_name,
+      do: :ok,
+      else:
+        {:error,
+         "check `live` needs the service's name, letters, digits, spaces and . _ / - " <>
+           "(at most 60): `live:<service>=…`"}
+  end
+
+  # What was seen, or why it couldn't be: a bare `ok` claims nothing.
+  defp live_said(_key, @carried, _note), do: :ok
+  defp live_said(_key, _result, note) when is_binary(note), do: :ok
+
+  defp live_said(key, result, _note),
+    do:
+      {:error,
+       "check `live:#{key}=#{result}` needs what was seen, or why it couldn't be checked: " <>
+         "`live:#{key}=#{result}:<what>`"}
 
   # A cold read (#4952): a grade A to D and the two sentences it grades.
   defp build_cold_read(grade, reading) do
@@ -380,6 +435,17 @@ defmodule Slipdock.Verified.Checks do
       {:error,
        "check `mutants=n/a` says nothing could be mutated: give it or the mutants, not both"}
 
+  # `live=n/a` says the change calls no service, so it can't sit beside one.
+  defp live_fits(acc, {:live, _}) when is_map(:erlang.map_get("live", acc)), do: live_clash()
+  defp live_fits(acc, {:live_na, _}) when is_list(:erlang.map_get("live", acc)), do: live_clash()
+  defp live_fits(_acc, _part), do: :ok
+
+  defp live_clash,
+    do:
+      {:error,
+       "check `live=n/a` says the change calls no outside service: give it or the services, " <>
+         "not both"}
+
   defp result_ok(part, result) do
     allowed = Map.fetch!(@results, part)
 
@@ -426,6 +492,15 @@ defmodule Slipdock.Verified.Checks do
     case Map.new(na, fn {k, v} -> {to_string(k), v} end) do
       %{"n/a" => why} when is_binary(why) and why != "" -> {:ok, [{:mutants_na, why}]}
       _ -> {:error, "check `mutants` is a list of mutants, or `{\"n/a\": why}`"}
+    end
+  end
+
+  defp from_map("live", items) when is_list(items), do: list_items("live", "service", items)
+
+  defp from_map("live", %{} = na) do
+    case Map.new(na, fn {k, v} -> {to_string(k), v} end) do
+      %{"n/a" => why} when is_binary(why) and why != "" -> {:ok, [{:live_na, why}]}
+      _ -> {:error, "check `live` is a list of services, or `{\"n/a\": why}`"}
     end
   end
 
@@ -618,6 +693,9 @@ defmodule Slipdock.Verified.Checks do
 
   defp put_part(acc, {:mutants_na, why}), do: Map.put(acc, "mutants", %{"n/a" => why})
 
+  defp put_part(acc, {:live, item}), do: put_item(acc, "live", "service", item)
+  defp put_part(acc, {:live_na, why}), do: Map.put(acc, "live", %{"n/a" => why})
+
   defp put_part(acc, {:cold_read, cold_read}), do: Map.put(acc, "cold_read", cold_read)
 
   # A second `broken` line for a rule (#2046): the rule keeps every place
@@ -775,7 +853,8 @@ defmodule Slipdock.Verified.Checks do
       for(
         %{"result" => "survived"} = m <- mutants(checks),
         do: "the surviving mutant at #{m["file"]}:#{m["line"]}"
-      )
+      ) ++
+      for(%{"result" => "fail"} = l <- live(checks), do: "the live check of #{l["service"]}")
   end
 
   def failing(_), do: []
@@ -849,6 +928,7 @@ defmodule Slipdock.Verified.Checks do
         carried_note(notes["handbook_line"], carried["handbook_line"])
       ) ++
       one_line("the evidence", checks["evidence"], notes["evidence"]) ++
+      live_lines(checks["live"]) ++
       for(
         d <- checks["defect_review"] || [],
         do: {"defect", d["severity"], defect_note(d)}
@@ -869,7 +949,7 @@ defmodule Slipdock.Verified.Checks do
     checks
     |> Map.delete("notes")
     |> Map.new(fn
-      {"mutants", %{"n/a" => _}} -> {"mutants", %{"n/a" => nil}}
+      {part, %{"n/a" => _}} when part in ~w(mutants live) -> {part, %{"n/a" => nil}}
       {"cold_read", %{} = cold_read} -> {"cold_read", Map.take(cold_read, ["grade"])}
       {key, list} when is_list(list) -> {key, Enum.map(list, &drop_words/1)}
       other -> other
@@ -901,6 +981,15 @@ defmodule Slipdock.Verified.Checks do
 
   defp mutant_lines(_), do: []
 
+  defp live_lines(%{"n/a" => why}), do: [{"live", "n/a", why}]
+
+  defp live_lines(list) when is_list(list) do
+    for l <- list,
+        do: {"live #{l["service"]}", l["result"], carried_note(l["note"], l["carried_from"])}
+  end
+
+  defp live_lines(_), do: []
+
   # A cold read (#4952) reads as `grade B`, which no check counts as failing.
   defp cold_read_line(%{"grade" => grade} = cold_read),
     do: [{"cold read", "grade #{grade}", cold_read["reading"]}]
@@ -925,6 +1014,14 @@ defmodule Slipdock.Verified.Checks do
   @doc "The mutants of `checks` (#2354), in the order given: `[]` for none or `n/a`."
   def mutants(%{"mutants" => list}) when is_list(list), do: list
   def mutants(_), do: []
+
+  @doc "The services of `checks`' live check, in the order given: `[]` for none or `n/a`."
+  def live(%{"live" => list}) when is_list(list), do: list
+  def live(_), do: []
+
+  @doc "Whether `checks` says anything of the live check: a service, or `live=n/a`."
+  def live_given?(%{"live" => %{"n/a" => _}}), do: true
+  def live_given?(checks), do: live(checks) != []
 
   @doc "The pre-existing survivors of `checks` (#2354): weak tests in code the change didn't touch."
   def pre_existing_mutants(checks),
@@ -988,7 +1085,8 @@ defmodule Slipdock.Verified.Checks do
   @doc """
   The parts of `prior` (an earlier verdict, in the stored shape) that
   passed: `[{"ask", nil}, {"bar", "1"}, {"rules", "UX-4"}, {"handbook_line",
-  nil}]`. A rule passed when it was `ok` or `n/a`. The suite is never among
+  nil}]`. A rule passed when it was `ok` or `n/a`, a service of the live
+  check when it was `ok`. The suite is never among
   them: CI, or the verifier, runs it at every commit.
   """
   def passed_parts(%{} = prior) do
@@ -1000,7 +1098,8 @@ defmodule Slipdock.Verified.Checks do
         do: {"rules", id}
       ) ++
       if(prior["handbook_line"] == "ok", do: [{"handbook_line", nil}], else: []) ++
-      for(%{"result" => "killed"} = m <- mutants(prior), do: {"mutant", mutant_place(m)})
+      for(%{"result" => "killed"} = m <- mutants(prior), do: {"mutant", mutant_place(m)}) ++
+      for(%{"result" => "ok", "service" => s} <- live(prior), do: {"live", s})
   end
 
   def passed_parts(_), do: []
@@ -1045,6 +1144,7 @@ defmodule Slipdock.Verified.Checks do
   defp part_label({"bar", i}), do: "bar #{i}"
   defp part_label({"rules", id}), do: id
   defp part_label({"mutant", place}), do: "the mutant at #{place}"
+  defp part_label({"live", service}), do: "live #{service}"
 
   @doc "A carried part's name, as the card and the prompt say it."
   def carried_label(part), do: part_label(part)
@@ -1055,7 +1155,8 @@ defmodule Slipdock.Verified.Checks do
       for(%{"result" => @carried, "item" => i} <- checks["bar"] || [], do: {"bar", i}) ++
       for(%{"result" => @carried, "id" => id} <- checks["rules"] || [], do: {"rules", id}) ++
       if(checks["handbook_line"] == @carried, do: [{"handbook_line", nil}], else: []) ++
-      for(%{"result" => @carried} = m <- mutants(checks), do: {"mutant", mutant_place(m)})
+      for(%{"result" => @carried} = m <- mutants(checks), do: {"mutant", mutant_place(m)}) ++
+      for(%{"result" => @carried, "service" => s} <- live(checks), do: {"live", s})
   end
 
   defp carry_part(checks, {part, nil}, prior, sha) when part in ~w(ask handbook_line) do
@@ -1093,8 +1194,11 @@ defmodule Slipdock.Verified.Checks do
     end
   end
 
+  # A verdict that found the change calls no service now carries none.
+  defp carry_part(%{"live" => %{"n/a" => _}} = checks, {"live", _}, _prior, _sha), do: checks
+
   defp carry_part(checks, {field, key}, prior, sha) do
-    key_field = if field == "bar", do: "item", else: "id"
+    key_field = Map.fetch!(%{"bar" => "item", "rules" => "id", "live" => "service"}, field)
     list = checks[field] || []
     given = Enum.find(list, &(&1[key_field] == key))
 

@@ -96,6 +96,7 @@ defmodule Slipdock.Findings.Signals do
       checks["ask"] == "misses" -> {"process", "the ask"}
       bar != [] -> {"process", "bar " <> to_string(hd(bar)["item"])}
       survivor?(checks) -> {"process", "a surviving mutant"}
+      live_fail?(checks) -> {"process", "the live check"}
       true -> {"process", "the reason"}
     end
   end
@@ -104,6 +105,9 @@ defmodule Slipdock.Findings.Signals do
 
   defp survivor?(checks),
     do: Enum.any?(Slipdock.Verified.Checks.mutants(checks), &(&1["result"] == "survived"))
+
+  defp live_fail?(checks),
+    do: Enum.any?(Slipdock.Verified.Checks.live(checks), &(&1["result"] == "fail"))
 
   @doc """
   A runner job ended: one that timed out or failed is a finding on its card.
@@ -245,6 +249,29 @@ defmodule Slipdock.Findings.Signals do
           "Accepted with a gap in #{label}" <>
             if(notes[part], do: ": #{notes[part]}", else: "") <>
             " (paperwork: noted by the verifier, not a rejection).",
+        job_id: job_id(actor)
+      })
+    end
+
+    :ok
+  end
+
+  @doc """
+  `card` was accepted with a service its live check couldn't reach (no
+  key, no network). One `process` finding for each, source `verification`,
+  its cause naming the service, so an accepted card never reads as though
+  the service had been checked.
+  """
+  def live_unchecked(%Card{} = card, checks, actor) do
+    for %{"result" => "unchecked"} = l <- Slipdock.Verified.Checks.live(checks) do
+      record(%{
+        card: card,
+        source: "verification",
+        kind: "process",
+        cause: "not checked live: #{l["service"]}",
+        text:
+          "Accepted without running the app against the real #{l["service"]}: #{l["note"]} " <>
+            "(only tests with a stand-in cover it).",
         job_id: job_id(actor)
       })
     end

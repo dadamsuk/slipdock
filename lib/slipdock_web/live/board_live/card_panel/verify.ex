@@ -228,12 +228,13 @@ defmodule SlipdockWeb.BoardLive.CardPanel.Verify do
 
   # A part's mark: failed, passed, or a rule broken only in code the change
   # didn't touch (#1945), which is neither; nor is a cold read's grade
-  # (#4952), which only reports.
+  # (#4952), which only reports, nor a service the live check couldn't reach.
   defp check_icon("pre-existing"), do: "hero-archive-box"
+  defp check_icon("unchecked"), do: "hero-exclamation-triangle"
   defp check_icon("grade " <> _), do: "hero-eye"
   defp check_icon(result), do: if(failing_check?(result), do: "hero-x-mark", else: "hero-check")
 
-  defp check_colour("pre-existing"), do: "text-warning"
+  defp check_colour(result) when result in ~w(pre-existing unchecked), do: "text-warning"
   defp check_colour("grade " <> _), do: "text-base-content/60"
 
   defp check_colour(result),

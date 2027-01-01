@@ -152,6 +152,9 @@ defmodule Slipdock.Boards.Board do
     # Spot-checks (#1780): about 1 in N cards an agent accepted is queued
     # again for the verify pool as an audit. 0 audits none.
     field :verify_audit, :integer, default: 0
+    # The live check: a verifier runs the app against the real services a
+    # change calls (`Slipdock.Verified.LiveCheck`). Needs `verify_work`.
+    field :verify_live, :boolean, default: false
     # A finding counted this many times gets a garden proposal drafted for
     # it (#1942, `Slipdock.Findings.Promote`). 0 is off.
     field :findings_propose_at, :integer, default: 3
@@ -752,6 +755,7 @@ defmodule Slipdock.Boards.Board do
       :verify_pool,
       :verify_rejection_limit,
       :verify_audit,
+      :verify_live,
       :findings_propose_at,
       :wait_default_after,
       :sensitivity,

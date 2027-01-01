@@ -123,6 +123,8 @@ defmodule SlipdockCLI do
     verify_pool: :string,
     verify_rejection_limit: :integer,
     verify_audit: :integer,
+    # Verifiers run the app against the real services a change calls.
+    verify_live: :boolean,
     findings_propose_at: :integer,
     # An approval wait's proposal stands after this long (#2096): 4h, off.
     wait_default_after: :string,
